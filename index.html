@@ -151,7 +151,28 @@
       border-bottom-color: #b45309;
       box-shadow: 0 3px 8px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 1);
     }
-  </style>
+    #castle-table:not([hidden]) {display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-content:start}
+    #castle-table .castle-panel {padding:.85rem;border:1px solid #ffffff38;border-radius:14px;background:#052e1699;color:#fff}
+    .castle-panel:first-child,.castle-panel:last-child {grid-column:1/-1}
+    .castle-panel h3 {font-weight:700;color:#fde68a}
+    .castle-row {display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin:.4rem 0}
+    .castle-stack {display:flex;flex-direction:column;gap:2px}
+    .castle-card {min-width:3rem;height:3.8rem;border-radius:.45rem;background:ivory;color:#18241d;font-weight:800;border:2px solid transparent;box-shadow:0 2px 4px #0005}
+    .castle-card.red {color:#a91829}
+    .castle-card.back {background:repeating-linear-gradient(45deg,#214d68,#214d68 3px,#355f78 3px,#355f78 6px);color:white;border-color:#d6d3bf}
+    .castle-stack .castle-card + .back {height:1rem;font-size:.6rem}
+    .castle-card[aria-pressed=true] {outline:3px solid #fbbf24;transform:translateY(-2px)}
+    .castle-action {background:#fcd34d;color:#173027;font-weight:700;border-radius:.6rem;padding:.6rem 1rem}
+    .hearts-seats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.6rem 0}
+    .hearts-seat {background:#063c2d;padding:.6rem;border-radius:.6rem;overflow-wrap:anywhere}
+    .hearts-seat div {font-weight:bold;font-size:1.25rem}
+    .spades-seats .hearts-seat:nth-child(3) {grid-row:2;grid-column:2}
+    .spades-seats .hearts-seat:nth-child(4) {grid-row:2;grid-column:1}
+    .spades-seats .hearts-seat:nth-child(odd) {border-left:3px solid #fbbf24}
+    .spades-seats .hearts-seat:nth-child(even) {border-left:3px solid #60a5fa}
+    .hearts-card:disabled {opacity:.65}
+    .castle-action:disabled {opacity:.5}
+    </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
 
@@ -233,6 +254,10 @@
                   <option value="twist">Twist Edition (112 Tiles • Special Jokers)</option>
                   <option value="tournament">Tournament Pro (40pt Meld • 60s Timer)</option>
                   <option value="megawrap">Mega Wrap (160 Tiles • 12-13-1-2 Runs)</option>
+                  <option value="castle">Castle (Cards • 2–5 Players)</option>
+              <option value="hearts">Hearts (Cards • 4 Players)</option>
+              <option value="spades">Partnership Spades (Cards • 4 Players)</option>
+              <option value="gin">Gin Rummy (2 or 4 Players)</option>
                 </select>
                 <p id="mode-desc-home" class="text-[11px] text-emerald-300/80 mt-1">
                   Standard 106-tile Rummikub with 30-pt initial meld &amp; 2 Classic Jokers.
@@ -376,7 +401,7 @@
       <div class="mt-5">
         <div class="flex items-center justify-between mb-2">
           <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">
-            Players at Table (<span id="lobby-player-count">1</span>/8)
+            Players at Table (<span id="lobby-player-count">1</span>/<span id="seat-limit">8</span>)
           </h3>
           <button id="btn-add-bot" type="button" class="hidden px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition">
             + Add AI Bot
@@ -395,7 +420,15 @@
               <option value="twist">Twist Edition (Special Jokers)</option>
               <option value="tournament">Tournament Pro (40pt Meld)</option>
               <option value="megawrap">Mega Wrap (160 Tiles)</option>
+              <option value="castle">Castle (Cards • 2–5 Players)</option>
+              <option value="hearts">Hearts (Cards • 4 Players)</option>
+              <option value="spades">Partnership Spades (Cards • 4 Players)</option>
+              <option value="gin">Gin Rummy (2 or 4 Players)</option>
             </select>
+            <div id="gin-format-box" class="hidden mt-2">
+              <label for="gin-format">Gin format</label>
+              <select id="gin-format" class="w-full rounded-xl bg-emerald-900 text-white"><option value="2">Head-to-head · 2 players</option><option value="4">Partnership · 4 players</option></select>
+            </div>
           </div>
           <div>
             <label for="lobby-timer-select" class="block text-xs font-semibold text-emerald-300 mb-1">Turn Timer</label>
@@ -480,6 +513,7 @@
 
     <!-- Main Felt Tabletop Area -->
     <main id="tabletop-area" class="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col gap-4">
+      <div id="castle-table" hidden></div>
       <!-- Board Sets Grid -->
       <div id="board-sets-container" class="flex flex-wrap items-start gap-3 sm:gap-4 min-h-[120px]"></div>
 
@@ -600,6 +634,10 @@
         <button type="button" data-tab="modes" class="help-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-emerald-300 hover:text-white">
           Advanced Modes
         </button>
+        <button type="button" data-tab="gin" class="help-tab-btn px-3 py-2 text-xs font-bold">Gin Rummy</button>
+        <button type="button" data-tab="spades" class="help-tab-btn px-3 py-2 text-xs font-bold">Spades</button>
+        <button type="button" data-tab="hearts" class="help-tab-btn px-3 py-2 text-xs font-bold">Hearts</button>
+        <button type="button" data-tab="castle" class="help-tab-btn px-3 py-2 text-xs font-bold">Castle</button>
         <button type="button" data-tab="controls" class="help-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-emerald-300 hover:text-white">
           Controls &amp; Online
         </button>
@@ -608,6 +646,33 @@
       <!-- Tab Panels -->
       <div class="p-5 overflow-y-auto text-xs sm:text-sm text-emerald-100 space-y-4">
         <!-- Tab 1: How to Play -->
+        <div id="help-panel-gin" class="help-panel hidden space-y-3">
+          <h3>Gin Rummy</h3><p>Each player receives ten cards. The nondealer has first choice of the opening discard. If both players pass, the nondealer draws from stock. On later turns draw one card and discard one. Keep any card just taken from the discard pile for that turn.</p>
+          <p>Make sets of three or four cards of one rank, or runs of three or more in one suit. Aces are low. Unmatched cards count at face value, with face cards worth ten. Select a discard to preview your melds and deadwood.</p>
+          <p>Knock with ten or fewer deadwood points. Choose your meld arrangement, then your opponent may lay off on your melds. The lower deadwood scores the difference. The defender earns a 25-point undercut bonus on a tie or better. Zero deadwood is Gin and earns a 25-point bonus without layoffs. If the stock reaches two after a turn without a knock, the hand scores zero.</p>
+          <p>Head-to-head plays to 100. In Partnership Gin, opposite seats are teammates. Each table plays independently with its own deck. Once both finish, subtract the two teams’ table points and award the difference. First team to 125 wins. Each connected human earns 40 coins for a scoring round and winning players earn 150 more at match end.</p>
+        </div>
+        <div id="help-panel-spades" class="help-panel hidden space-y-3">
+          <h4 class="font-bold text-amber-200">Partnership Spades · four players</h4>
+          <p>Partners sit opposite. The seat left of the rotating dealer bids first and leads. Bid Nil to take zero tricks, or bid 1–13. Your team's positive bids form its contract.</p>
+          <p>Follow suit whenever possible. The highest spade wins, otherwise the highest card of the led suit wins. Lead spades after one has been played or whenever your hand is all spades.</p>
+          <p>Make the contract for 10 points per bid trick. Miss it and lose 10 per bid trick. Each extra trick earns one point and one bag; every ten bags cost 100 points. Each Nil scores +100 for no tricks or −100 otherwise. A failed Nil bidder's tricks count as bags, not toward the contract.</p>
+          <p>Highest score wins once either team reaches 500. Play another hand on a tie. Connected human finishers earn 40 coins each, plus 150 each for the winning partners at match end.</p>
+        </div>
+        <div id="help-panel-hearts" class="help-panel hidden space-y-3">
+          <h4 class="font-bold text-amber-200">Hearts · 4 players</h4>
+          <p>Each seat receives 13 cards. Choose three to pass left, right, then across on successive hands. Keep all cards on the fourth hand, then repeat.</p>
+          <p>The 2♣ opens play. Follow suit if possible. The highest card of the led suit wins and leads next. Aces are high. Avoid hearts and the Q♠ on the first trick unless you hold only penalty cards. Lead hearts only once a heart has been played or your hand contains only hearts.</p>
+          <p>Each heart counts 1 and the Q♠ counts 13. Take all 26 and each opponent adds 26 instead. At 100 or more, lowest total wins. A tie for lowest extends play.</p>
+          <p>Each connected human earns 40 Family Coins per completed hand. The match winner earns 150 more. Returning to the lobby ends this match.</p>
+        </div>
+        <div id="help-panel-castle" class="help-panel hidden space-y-3">
+          <h4 class="font-bold text-amber-200">Castle · 2–5 players</h4>
+          <p>Swap a card from your hand with a face-up card, then choose Ready. Play a card equal to or higher than the discard, or select several of the same rank. Aces are high. Refill your hand to three while the stock lasts.</p>
+          <p>A 2 resets the pile. A 10 or four consecutive cards of one rank burns it and gives you another turn. An opening 2 or 10 gives a free lead. If you cannot play, pick up the pile and end your turn.</p>
+          <p>Clear your hand, then your face-up cards, then flip one face-down card at a time. An illegal flip sends that card and the pile to your hand. Always empty your hand before returning to the castle.</p>
+          <p>The first player out wins 150 Family Coins. Other human players who finish earn 40. The opening seat rotates each round.</p>
+        </div>
         <div id="help-panel-howto" class="help-panel space-y-4">
           <p>Be the first player to empty your rack by forming valid <strong>Groups</strong> and <strong>Runs</strong> on the shared tabletop.</p>
 
@@ -817,6 +882,10 @@
     const COLOR_SYMBOLS = { red: '●', blue: '■', black: '◆', orange: '▲' };
 
     const GAME_MODES = {
+      gin: {id:"gin",name:"Gin Rummy",desc:"Build sets and runs, then knock or go Gin.",forceTimer:0},
+      spades: {id:"spades",name:"Partnership Spades",desc:"Four seats, two teams. Bid tricks and race to 500 points.",forceTimer:0},
+      hearts: {id:"hearts",name:"Hearts",desc:"Four seats · avoid hearts and the queen of spades. Lowest score wins.",forceTimer:0},
+      castle: {id:'castle', name:'Castle', desc:'Shed your hand and clear your castle. 2–5 players · 52 or 104 cards.', forceTimer:0},
       classic: {
         id: 'classic',
         name: 'Classic',
@@ -1171,6 +1240,22 @@
 
     function awardRoundCoinsIfNeeded(summary) {
       if (!summary || !gameState) return;
+      if (summary.castleId || summary.heartsId || summary.spadesId || summary.ginId) {
+        const entry = summary.scores.find(row => row.id === myPlayerId);
+        if (!entry?.eligible) { lastRoundCoinsEarned = 0; return; }
+        const key = summary.ginId || summary.spadesId || summary.heartsId || summary.castleId;
+        const receipts = summary.ginId ? 'ginReceipts' : summary.spadesId ? 'spadesReceipts' : summary.heartsId ? 'heartsReceipts' : 'castleReceipts';
+        lastRoundCoinsEarned = entry.isWinner ? (summary.castleId ? 150 : 190) : 40;
+        wallet = loadWallet();
+        wallet[receipts] ||= [];
+        if (!wallet[receipts].includes(key)) {
+          wallet[receipts].push(key);
+          wallet.coins += lastRoundCoinsEarned;
+          saveWallet();
+        }
+        updateWalletDisplays();
+        return;
+      }
       const roundKey = `${gameState.code}_${gameState.roundNumber}`;
       if (lastRewardedRoundKey === roundKey) return;
       lastRewardedRoundKey = roundKey;
@@ -1294,6 +1379,9 @@
     // 4. DECK CREATION & SET VALIDATION ENGINE (CLASSIC + ADVANCED MODES)
     // =========================================================================
     function getDeckSize(modeId, playerCount = 2) {
+      if (modeId==="gin") return playerCount===4?104:52;
+      if (isFourSeatCardGame(modeId)) return 52;
+      if (modeId === "castle") return playerCount >= 5 ? 104 : 52;
       const cfg = GAME_MODES[modeId] || GAME_MODES.classic;
       const extraCopies = playerCount >= 7 ? 2 : (playerCount >= 5 ? 1 : 0);
       const totalCopies = cfg.copies + extraCopies;
@@ -1304,6 +1392,7 @@
 
     function getModeBadgeText(modeId, playerCount = 2) {
       const cfg = GAME_MODES[modeId] || GAME_MODES.classic;
+      if (modeId==="gin") return (gameState?.ginSeats===4?"Partnership Gin · 4 seats":"Gin Rummy · 2 seats");
       const deckSize = getDeckSize(modeId, playerCount);
       return `${cfg.name} (${deckSize})`;
     }
@@ -1342,6 +1431,10 @@
         }
       }
 
+      return shuffleDeck(deck);
+    }
+
+    function shuffleDeck(deck) {
       // Fisher-Yates shuffle
       for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -1546,7 +1639,7 @@
       return {
         code,
         status: 'lobby', // 'lobby' | 'playing' | 'round_end'
-        mode: cfg.id,
+        mode: cfg.id, ginSeats:2,
         turnTimer: effectiveTimer,
         turnSecondsLeft: effectiveTimer,
         roundNumber: 0,
@@ -1602,6 +1695,810 @@
       gameState.turnInitialBoardSetUids = gameState.board.map(s => s.uid);
     }
 
+    // Castle uses the shared rack, stock, turn index, lobby and network transport.
+    const castleSuits = ['♣', '♦', '♥', '♠'];
+    let castleSelection = [];
+    let castleSelectionKey = '';
+
+    function castleCardName(card) {
+      return ({11:'J', 12:'Q', 13:'K', 14:'A'}[card.rank] || card.rank) + castleSuits[card.suit];
+    }
+
+    function startCastleRound() {
+      const count = gameState.players.length;
+      if (count > 5) return showToast('Castle seats up to five players.', 'warn');
+      clearTimeout(botTimeout);
+      stopTimer();
+      const deck = standardCardDeck(count === 5 ? 2 : 1);
+      gameState.roundNumber++;
+      gameState.turnIndex = (gameState.roundNumber - 1) % count;
+      gameState.status = 'playing';
+      gameState.lastRoundSummary = null;
+      gameState.board = [];
+      gameState.turnPlacedTileIds = [];
+      gameState.pool = deck;
+      gameState.castle = {
+        id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+        setup: true, turn: 0, discard: []
+      };
+      lastRoundCoinsEarned = 0;
+      for (const p of gameState.players) {
+        p.down = deck.splice(0, 3);
+        p.up = deck.splice(0, 3);
+        p.rack = deck.splice(0, 3);
+        p.ready = p.isBot;
+        if (p.isBot) {
+          const strength = c => [2,10].includes(c.rank) ? c.rank + 20 : c.rank;
+          const six = [...p.rack, ...p.up].sort((a,b) => strength(a) - strength(b));
+          p.rack = six.slice(0,3);
+          p.up = six.slice(3);
+        }
+      }
+      addSystemLog('Castle dealt. Arrange your cards and select Ready.');
+      broadcastState();
+    }
+
+    function castleBeginWhenReady() {
+      const c = gameState.castle;
+      if (!c.setup || !gameState.players.every(p => p.ready)) return;
+      c.setup = false;
+      const opening = gameState.pool.pop();
+      if (opening.rank !== 10) c.discard.push(opening);
+      addSystemLog('Opening card: ' + castleCardName(opening) + '. ' + gameState.players[gameState.turnIndex].name + ' leads.');
+    }
+
+    function castleSource(p) {
+      if (p.rack.length) return 'rack';
+      return p.up.some(Boolean) ? 'up' : 'down';
+    }
+
+    function castleLegal(card, pile) {
+      const top = pile[pile.length - 1];
+      return !top || top.rank === 2 || card.rank === 2 || card.rank === 10 || card.rank >= top.rank;
+    }
+
+    function finishCastleRound(winner) {
+      const c = gameState.castle;
+      gameState.status = 'round_end';
+      gameState.lastRoundSummary = {
+        castleId: c.id, winnerId: winner.id, winnerName: winner.name, roundNumber: gameState.roundNumber,
+        scores: gameState.players.map(p => ({
+          id: p.id, name: p.name, isWinner: p === winner, eligible: p.connected && !p.isBot,
+          cardsLeft: p.rack.length + p.up.filter(Boolean).length + p.down.filter(Boolean).length
+        })).sort((a,b) => Number(b.isWinner) - Number(a.isWinner))
+      };
+      addSystemLog(winner.name + ' cleared their castle and won!');
+    }
+
+    function applyCastleAction(playerId, a) {
+      const p = getPlayerById(playerId);
+      const c = gameState.castle;
+      if (!p || !p.connected || !a || a.round !== c.id) return;
+      if (c.setup) {
+        if (p.ready) return;
+        if (a.type === 'swap') {
+          const hand = p.rack.findIndex(card => card.id === a.hand);
+          const slot = p.up.findIndex(card => card.id === a.face);
+          if (hand < 0 || slot < 0) return;
+          [p.rack[hand], p.up[slot]] = [p.up[slot], p.rack[hand]];
+        } else if (a.type === 'ready') {
+          p.ready = true;
+          castleBeginWhenReady();
+        } else return;
+      } else {
+        if (gameState.players[gameState.turnIndex] !== p || a.turn !== c.turn) return;
+        const source = castleSource(p);
+        const cards = p[source];
+        let leadsAgain = false;
+        if (a.type === 'pickup') {
+          if (source === 'down' || cards.some(card => card && castleLegal(card, c.discard))) return;
+          p.rack.push(...c.discard.splice(0));
+          addSystemLog(p.name + ' picked up the pile.');
+        } else if (a.type === 'play') {
+          let chosen;
+          if (source === 'down') {
+            if (!Number.isInteger(a.slot) || !cards[a.slot]) return;
+            chosen = [cards[a.slot]];
+          } else {
+            if (!Array.isArray(a.ids) || !a.ids.length) return;
+            chosen = cards.filter(card => card && a.ids.includes(card.id));
+            if (chosen.length !== a.ids.length || !chosen.every(card => card.rank === chosen[0].rank)
+                || !castleLegal(chosen[0], c.discard)) return;
+          }
+          if (source === 'rack') p.rack = cards.filter(card => !chosen.includes(card));
+          else p[source] = cards.map(card => chosen.includes(card) ? null : card);
+          const legal = castleLegal(chosen[0], c.discard);
+          c.discard.push(...chosen);
+          if (!legal) {
+            p.rack.push(...c.discard.splice(0));
+            addSystemLog(p.name + ' revealed ' + castleCardName(chosen[0]) + ' and picked up the pile.');
+          } else {
+            const rank = chosen[0].rank;
+            leadsAgain = rank === 10 || (c.discard.length >= 4 && c.discard.slice(-4).every(card => card.rank === rank));
+            addSystemLog(p.name + ' played ' + chosen.map(castleCardName).join(', ') + (leadsAgain ? ' and burned the pile.' : '.'));
+            if (leadsAgain) c.discard.length = 0;
+            while (p.rack.length < 3 && gameState.pool.length) p.rack.push(gameState.pool.pop());
+            if (!p.rack.length && !p.up.some(Boolean) && !p.down.some(Boolean)) finishCastleRound(p);
+          }
+        } else return;
+        c.turn++;
+        if (!leadsAgain && gameState.status === 'playing') gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
+      }
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function castleBotTurn(p) {
+      const c = gameState.castle;
+      const source = castleSource(p);
+      const action = {type: 'play', round: c.id, turn: c.turn};
+      if (source === 'down') action.slot = p.down.findIndex(Boolean);
+      else {
+        const choices = p[source].filter(card => card && castleLegal(card, c.discard));
+        const priority = card => [2,10].includes(card.rank) ? 20 + card.rank : card.rank;
+        choices.sort((a,b) => priority(a) - priority(b));
+        if (choices.length) action.ids = choices.filter(card => card.rank === choices[0].rank).map(card => card.id);
+        else action.type = 'pickup';
+      }
+      applyCastleAction(p.id, action);
+    }
+
+    const passDirections = ['left', 'right', 'across', 'hold'];
+    const heartsPenalty = card => card.suit === 2 ? 1 : (card.suit === 3 && card.rank === 12 ? 13 : 0);
+    let passSelection = [];
+    let passSelectionHand = '';
+
+    function standardCardDeck(copies = 1) {
+      const deck = [];
+      for (let copy = 0; copy < copies; copy++) {
+        for (let suit = 0; suit < castleSuits.length; suit++) {
+          for (let rank = 2; rank <= 14; rank++) deck.push({id: deck.length, rank, suit});
+        }
+      }
+      shuffleDeck(deck);
+      return deck;
+    }
+
+    function isFourSeatCardGame(mode) { return mode === 'hearts' || mode === 'spades'; }
+
+    function dealTrickHand() {
+      clearTimeout(botTimeout);
+      stopTimer();
+      const deck = standardCardDeck();
+      gameState.roundNumber++;
+      gameState.status = 'playing';
+      gameState.lastRoundSummary = null;
+      gameState.pool = [];
+      gameState.board = [];
+      gameState.turnPlacedTileIds = [];
+      gameState.players.forEach(p => { p.rack = deck.splice(0,13); });
+    }
+
+    function cardPanel(root,title) {
+      const section = cardElement(root,'section','','castle-panel');
+      cardElement(section,'h3',title);
+      return section;
+    }
+
+    function spadesTeam(seat) { return seat % 2; }
+    function teamName(team) { return team === 0 ? 'Gold' : 'Blue'; }
+
+    function startSpadesHand() {
+      if (gameState.players.length !== 4) return showToast('Spades needs four seats. Invite players or add bots.', 'warn');
+      const prev = gameState.status === 'round_end' && !gameState.lastRoundSummary?.winnerId ? gameState.spades : null;
+      const hand = prev ? prev.hand + 1 : 1;
+      const dealer = (hand - 1) % 4;
+      gameState.spades = {
+        id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), hand, dealer,
+        bids:[null,null,null,null], bidding:true, tricks:[0,0,0,0], turn:0,
+        trick:[], last:null, broken:false, bags:prev ? prev.bags.slice() : [0,0],
+        totals:prev ? prev.totals.slice() : [0,0]
+      };
+      dealTrickHand();
+      gameState.turnIndex = (dealer+1)%4;
+      addSystemLog('Spades hand ' + hand + ' · ' + gameState.players[gameState.turnIndex].name + ' bids first.');
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function legalSpadesCards(hand, state) {
+      const suit = state.trick[0]?.card.suit;
+      const preferred = suit !== undefined ? hand.filter(c => c.suit === suit)
+        : state.broken ? hand : hand.filter(c => c.suit !== 3);
+      return preferred.length ? preferred : hand;
+    }
+
+    function winningSpadesPlay(plays) {
+      return plays.reduce((best,next) => {
+        if (next.card.suit === best.card.suit) return next.card.rank > best.card.rank ? next : best;
+        return next.card.suit === 3 ? next : best;
+      });
+    }
+
+    function spadesHandScore(state, team) {
+      const seats = [team,team+2];
+      let bid = 0, credited = 0, nil = 0, nilBags = 0;
+      for (const seat of seats) {
+        if (state.bids[seat] === 0) {
+          nil += state.tricks[seat] ? -100 : 100;
+          nilBags += state.tricks[seat];
+        } else {
+          bid += state.bids[seat];
+          credited += state.tricks[seat];
+        }
+      }
+      const made = credited >= bid;
+      const bagsAdded = nilBags + Math.max(0,credited-bid);
+      const bagCount = state.bags[team]+bagsAdded;
+      const penalty = 100*Math.floor(bagCount/10);
+      const delta = (made ? 10 : -10)*bid + bagsAdded + nil - penalty;
+      return {bid, credited, made, nil, bagsAdded, penalty, bags:bagCount%10, delta, total:state.totals[team]+delta};
+    }
+
+    function finishSpadesHand() {
+      const s = gameState.spades;
+      const teams = [spadesHandScore(s,0),spadesHandScore(s,1)];
+      s.totals = teams.map(t => t.total);
+      s.bags = teams.map(t => t.bags);
+      const top = Math.max(...s.totals);
+      const won = top >= 500 && s.totals[0] !== s.totals[1];
+      const winner = s.totals.indexOf(top);
+      const scores = gameState.players.map((p,i) => ({
+        id:p.id,name:p.name,team:spadesTeam(i),bid:s.bids[i],tricks:s.tricks[i],
+        eligible:p.connected && !p.isBot,isWinner:won && spadesTeam(i)===winner
+      }));
+      gameState.lastRoundSummary = {spadesId:s.id,roundNumber:s.hand,teams,scores,
+        winnerId:won ? 'team-'+winner : null,winnerName:won ? teamName(winner) : '',tied:top>=500 && !won};
+      gameState.status = 'round_end';
+    }
+
+    function applySpadesAction(playerId, action) {
+      const s = gameState.spades, seat = gameState.turnIndex;
+      const p = gameState.players[seat];
+      if (!p.connected || p.id !== playerId || action?.round !== s.id || action.turn !== s.turn) return;
+      if (s.bidding) {
+        if (action.type !== 'bid' || !Number.isInteger(action.bid) || action.bid<0 || action.bid>13 || s.bids[seat]!==null) return;
+        s.bids[seat] = action.bid;
+        s.bidding = s.bids.includes(null);
+        gameState.turnIndex = (seat+1)%4;
+      } else {
+        if (action.type !== 'play') return;
+        const card = legalSpadesCards(p.rack,s).find(c => c.id === action.card);
+        if (!card) return;
+        p.rack.splice(p.rack.indexOf(card),1);
+        s.trick.push({seat,card});
+        if (card.suit === 3) s.broken = true;
+        if (s.trick.length === 4) {
+          const winner = winningSpadesPlay(s.trick).seat;
+          s.tricks[winner]++;
+          s.last = {plays:s.trick,winner};
+          s.trick = [];
+          gameState.turnIndex = winner;
+          if (s.turn === 55) finishSpadesHand();
+        } else gameState.turnIndex = (seat+1)%4;
+      }
+      s.turn++;
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function spadesBotAction(p) {
+      const s = gameState.spades, seat = gameState.turnIndex, partner = (seat+2)%4;
+      if (s.bidding) {
+        const trumps = p.rack.filter(c => c.suit === 3);
+        const honors = p.rack.reduce((sum,c) => sum + (c.rank===14 ? 1 : c.rank===13 ? 0.65 : c.rank===12 ? 0.25 : 0),0);
+        const estimate = honors + Math.max(0,trumps.length-3)*0.8;
+        const nil = estimate<1.2 && trumps.length<=2 && !p.rack.some(c => c.rank>=13);
+        return {type:'bid',bid:nil ? 0 : Math.max(1,Math.round(estimate))};
+      }
+      const legal = legalSpadesCards(p.rack,s).slice().sort((a,b) => a.rank-b.rank);
+      const protect = s.bids[partner]===0 && s.tricks[partner]===0;
+      const avoid = s.bids[seat]===0 && s.tricks[seat]===0;
+      const team = spadesTeam(seat);
+      const contractMet = s.tricks.filter((_,i)=>spadesTeam(i)===team && s.bids[i]>0).reduce((a,b)=>a+b,0)
+        >= s.bids[team]+s.bids[team+2];
+      let card = legal[0];
+      if (s.trick.length) {
+        const best = winningSpadesPlay(s.trick);
+        const beats = c => winningSpadesPlay([best,{seat,card:c}]).seat===seat;
+        const winners = legal.filter(beats), losers = legal.filter(c=>!beats(c));
+        if (avoid || (!protect && contractMet)) card = losers.pop() || card;
+        else if (best.seat!==partner || protect) card = (protect ? winners.pop() : winners[0]) || card;
+      } else if (protect && !avoid) card = legal[legal.length-1];
+      return {type:'play',card:card.id};
+    }
+
+    function renderSpadesTable(me, active) {
+      const s=gameState.spades, players=gameState.players, root=$('castle-table');
+      root.replaceChildren();
+      if (!me) return;
+      const actor=players[gameState.turnIndex];
+      $('turn-status-text').textContent = isHostDisconnected ? 'Host disconnected.' : active
+        ? (s.bidding ? 'Your bid · choose how many tricks you can take' : s.trick.length ? 'Follow '+castleSuits[s.trick[0].card.suit]+' if you can' : 'Your lead')
+        : actor.name+(s.bidding ? ' to bid' : ' to play');
+      const table=cardPanel(root,'Hand '+s.hand+' · '+(s.bidding?'Bidding':'Trick '+Math.min(13,1+Math.floor((s.turn-4)/4))+' of 13'));
+      const seats=cardElement(table,'div','','hearts-seats spades-seats');
+      players.forEach((p,i)=>{
+        const box=cardElement(seats,'div','','hearts-seat');
+        cardElement(box,'strong',p.name+' · '+teamName(spadesTeam(i)));
+        const bid=s.bids[i];
+        const play=s.trick.find(t=>t.seat===i);
+        cardElement(box,'div',play ? castleCardName(play.card) : '—');
+        cardElement(box,'small',(i===s.dealer?'Dealer · ':'')+'Bid '+(bid===null?'pending':bid===0?'Nil':bid)+' · '+s.tricks[i]+' taken');
+      });
+      for (const team of [0,1]) {
+        const info=spadesHandScore(s,team);
+        const pending=s.bids[team]===null || s.bids[team+2]===null;
+        cardElement(table,'div',teamName(team)+' · '+info.credited+' / '+(pending?'…':info.bid)+' contract tricks · '+s.totals[team]+' points · '+s.bags[team]+' bags');
+      }
+      if (!s.bidding) cardElement(table,'small',s.broken?'Spades broken':'Spades unbroken');
+      if (s.last) {
+        const last=cardPanel(root,'Last trick · '+players[s.last.winner].name+' won');
+        cardElement(last,'div',s.last.plays.map(t=>players[t.seat].name+' '+castleCardName(t.card)).join(' · '));
+      }
+      const hand=cardPanel(root,'Your hand · partner: '+players[(players.indexOf(me)+2)%4].name);
+      const row=cardElement(hand,'div','','castle-row');
+      const legal=active && !s.bidding ? legalSpadesCards(me.rack,s) : [];
+      const submit=action=>sendAction({...action,round:s.id,turn:s.turn});
+      for (const card of me.rack.slice().sort((a,b)=>a.id-b.id)) {
+        const btn=cardElement(row,'button',castleCardName(card),'castle-card hearts-card');
+        btn.classList.toggle('red',card.suit===1 || card.suit===2);
+        btn.disabled=!legal.includes(card);
+        btn.onclick=()=>submit({type:'play',card:card.id});
+      }
+      if (s.bidding && active) {
+        const controls=cardElement(hand,'div','','castle-row');
+        for (let bid=0;bid<=13;bid++) {
+          const btn=cardElement(controls,'button',bid===0?'Nil':String(bid),'castle-action');
+          btn.onclick=()=>submit({type:'bid',bid});
+        }
+      }
+    }
+
+    function startHeartsHand() {
+      if (gameState.players.length !== 4) return showToast('Hearts needs four seats. Add bots or invite players.', 'warn');
+      clearTimeout(botTimeout);
+      stopTimer();
+      const previous = gameState.status === 'round_end' && !gameState.lastRoundSummary?.winnerId ? gameState.hearts : null;
+      const hand = previous ? previous.hand + 1 : 1;
+      const h = gameState.hearts = {
+        id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), hand,
+        passing: hand % 4 !== 0, confirmed: [false,false,false,false], broken: false,
+        turn: 0, trick: [], last: null, taken: [0,0,0,0], totals: previous ? previous.totals.slice() : [0,0,0,0]
+      };
+      gameState.heartsPasses = [null,null,null,null];
+      dealTrickHand();
+      gameState.turnIndex = h.passing ? 0 : gameState.players.findIndex(p => p.rack.some(c => c.id === 0));
+      addSystemLog('Hearts hand ' + hand + ' · ' + passDirections[(hand-1)%4] + '.');
+      fillHeartsBotPasses();
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function confirmHeartsPass(seat, ids) {
+      const h = gameState.hearts;
+      const players = gameState.players;
+      const hand = players[seat].rack;
+      if (!h.passing || h.confirmed[seat] || !Array.isArray(ids) || ids.length !== 3 ||
+          new Set(ids).size !== 3 || !ids.every(id => hand.some(c => c.id === id))) return false;
+      gameState.heartsPasses[seat] = hand.filter(c => ids.includes(c.id));
+      h.confirmed[seat] = true;
+      if (h.confirmed.every(Boolean)) {
+        const offset = [1,3,2][(h.hand-1)%4];
+        const passes = gameState.heartsPasses;
+        players.forEach((p,i) => {
+          p.rack = p.rack.filter(c => !passes[i].includes(c)).concat(passes[(i+4-offset)%4]);
+        });
+        gameState.heartsPasses = [];
+        h.passing = false;
+        gameState.turnIndex = players.findIndex(p => p.rack.some(c => c.id === 0));
+      }
+      return true;
+    }
+
+    function fillHeartsBotPasses() {
+      const h = gameState.hearts;
+      gameState.players.forEach((p,i) => {
+        if (!p.isBot || !h.passing || h.confirmed[i]) return;
+        const risk = c => c.rank + (heartsPenalty(c) === 13 ? 15 : 0);
+        const cards = p.rack.slice().sort((a,b) => risk(b)-risk(a));
+        confirmHeartsPass(i, cards.slice(0,3).map(c => c.id));
+      });
+    }
+
+    function legalHeartsCards(hand, h) {
+      if (!h.turn) return hand.filter(c => c.id === 0);
+      if (h.trick.length) {
+        const following = hand.filter(c => c.suit === h.trick[0].card.suit);
+        if (following.length) return following;
+        if (h.turn < 4) {
+          const safe = hand.filter(c => !heartsPenalty(c));
+          if (safe.length) return safe;
+        }
+      } else if (!h.broken) {
+        const other = hand.filter(c => c.suit !== 2);
+        if (other.length) return other;
+      }
+      return hand;
+    }
+
+    function finishHeartsHand() {
+      const h = gameState.hearts;
+      const moon = h.taken.indexOf(26);
+      const scores = gameState.players.map((p,i) => {
+        const delta = moon < 0 ? h.taken[i] : (moon === i ? 0 : 26);
+        h.totals[i] += delta;
+        return {id:p.id, name:p.name, taken:h.taken[i], roundDelta:delta, totalScore:h.totals[i],
+          eligible:p.connected && !p.isBot, isWinner:false};
+      });
+      const leaders = scores.filter(s => s.totalScore === Math.min(...h.totals));
+      const winner = Math.max(...h.totals) >= 100 && leaders.length === 1 ? leaders[0] : null;
+      if (winner) winner.isWinner = true;
+      gameState.lastRoundSummary = {heartsId:h.id, roundNumber:h.hand, winnerId:winner?.id || null,
+        winnerName:winner?.name, moonName:moon >= 0 ? scores[moon].name : null,
+        tied:!winner && Math.max(...h.totals) >= 100, scores};
+      gameState.status = 'round_end';
+    }
+
+    function applyHeartsAction(playerId, action) {
+      const h = gameState.hearts;
+      const seat = gameState.players.findIndex(p => p.id === playerId);
+      if (seat < 0 || !gameState.players[seat].connected || action?.round !== h.id || action.turn !== h.turn) return;
+      if (h.passing) {
+        if (action.type !== 'pass' || !confirmHeartsPass(seat,action.ids)) return;
+      } else {
+        if (action.type !== 'play' || seat !== gameState.turnIndex) return;
+        const hand = gameState.players[seat].rack;
+        const card = legalHeartsCards(hand,h).find(c => c.id === action.card);
+        if (!card) return;
+        hand.splice(hand.indexOf(card),1);
+        h.trick.push({seat,card});
+        if (card.suit === 2) h.broken = true;
+        h.turn++;
+        if (h.trick.length === 4) {
+          const best = h.trick.reduce((a,b) => b.card.suit === a.card.suit && b.card.rank > a.card.rank ? b : a);
+          const points = h.trick.reduce((sum,play) => sum + heartsPenalty(play.card),0);
+          h.taken[best.seat] += points;
+          h.last = {plays:h.trick, winner:best.seat, points};
+          h.trick = [];
+          gameState.turnIndex = best.seat;
+          if (h.turn === 52) finishHeartsHand();
+        } else gameState.turnIndex = (seat+1)%4;
+      }
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function heartsBotTurn(p) {
+      if (!p.isBot) return;
+      const h = gameState.hearts;
+      const legal = legalHeartsCards(p.rack,h).slice().sort((a,b) => a.rank-b.rank);
+      let card = legal[0];
+      if (h.trick.length) {
+        const suit = h.trick[0].card.suit;
+        const high = Math.max(...h.trick.filter(t => t.card.suit === suit).map(t => t.card.rank));
+        if (card.suit !== suit) card = legal.sort((a,b) => heartsPenalty(b)-heartsPenalty(a) || b.rank-a.rank)[0];
+        else card = legal.filter(c => c.rank < high).pop() || card;
+      }
+      applyHeartsAction(p.id,{type:'play', round:h.id, turn:h.turn, card:card.id});
+    }
+
+    function renderHeartsTable(me, active) {
+      const h = gameState.hearts;
+      const root = $('castle-table');
+      root.replaceChildren();
+      if (!me) return;
+      const seat = gameState.players.indexOf(me);
+      if (passSelectionHand !== h.id) { passSelectionHand = h.id; passSelection = []; }
+      const direction = passDirections[(h.hand-1)%4];
+      const canPass = h.passing && !h.confirmed[seat] && !isHostDisconnected;
+      const legal = active && !h.passing ? legalHeartsCards(me.rack,h) : [];
+      const actor = gameState.players[gameState.turnIndex];
+      const prompt = h.passing ? (canPass ? 'Choose 3 cards to pass ' + direction : 'Pass confirmed · waiting for the table')
+        : active ? (!h.turn ? 'Lead the 2♣' : h.trick.length ? 'Follow ' + castleSuits[h.trick[0].card.suit] + ' if you can' : 'Lead a card')
+        : actor.name + ' to play';
+      $('turn-status-text').textContent = isHostDisconnected ? 'Host disconnected.' : prompt;
+      const table = cardPanel(root,'Hand ' + h.hand + ' · ' + (h.passing ? 'Pass ' + direction : 'Trick ' + Math.min(13,Math.floor(h.turn/4)+1) + ' of 13'));
+      const justCompleted = !h.trick.length && h.last;
+      const displayed = justCompleted ? h.last.plays : h.trick;
+      if (justCompleted) cardElement(table,'div', 'Previous trick · ' + gameState.players[h.last.winner].name + ' won');
+      const seats = cardElement(table,'div','','hearts-seats');
+      gameState.players.forEach((p,i) => {
+        const box = cardElement(seats,'div','','hearts-seat');
+        cardElement(box,'strong',p.name);
+        const play = displayed.find(t => t.seat === i);
+        cardElement(box,'div',h.passing ? (h.confirmed[i] ? 'Ready' : 'Choosing') : play ? castleCardName(play.card) : '—');
+        cardElement(box,'small',h.taken[i] + ' taken · ' + h.totals[i] + ' total');
+      });
+      if (!h.passing) cardElement(table,'small',h.broken ? 'Hearts broken' : 'Hearts unbroken');
+      if (h.last) {
+        const last = cardPanel(root,'Last trick · ' + gameState.players[h.last.winner].name + ' took ' + h.last.points + ' pts');
+        cardElement(last,'div',h.last.plays.map(t => gameState.players[t.seat].name + ' ' + castleCardName(t.card)).join(' · '));
+      }
+      const hand = cardPanel(root,'Your hand');
+      const row = cardElement(hand,'div','','castle-row');
+      for (const card of me.rack.slice().sort((a,b) => a.id-b.id)) {
+        const btn = cardElement(row,'button',castleCardName(card),'castle-card hearts-card');
+        btn.classList.toggle('red',card.suit === 1 || card.suit === 2);
+        const selected = passSelection.includes(card.id);
+        btn.setAttribute('aria-pressed',String(canPass && selected));
+        btn.disabled = canPass ? (!selected && passSelection.length === 3) : !legal.includes(card);
+        btn.onclick = () => {
+          if (!canPass) return sendAction({type:'play',round:h.id,turn:h.turn,card:card.id});
+          passSelection = selected ? passSelection.filter(id => id !== card.id) : passSelection.concat(card.id);
+          renderGameTable();
+        };
+      }
+      if (canPass) {
+        const btn = cardElement(hand,'button','Pass ' + direction + ' (' + passSelection.length + '/3)','castle-action');
+        btn.disabled = passSelection.length !== 3;
+        btn.onclick = () => sendAction({type:'pass',round:h.id,turn:h.turn,ids:passSelection.slice()});
+      }
+    }
+
+    const ginRank = c => c.rank === 14 ? 1 : c.rank;
+    const ginValue = c => Math.min(10,ginRank(c));
+    const ginNames = cards => cards.map(castleCardName).join(' ');
+    const ginSeatTable = seat => Math.floor(seat/2);
+    const ginOther = seat => seat ^ 1;
+
+    function ginMelds(hand) {
+      const melds = [];
+      for (const rank of new Set(hand.map(ginRank))) {
+        const set = hand.filter(c => ginRank(c) === rank);
+        if (set.length >= 3) melds.push(set);
+        if (set.length === 4) for (const omitted of set) melds.push(set.filter(c => c !== omitted));
+      }
+      for (let suit=0; suit<4; suit++) {
+        const cards=hand.filter(c => c.suit===suit).sort((a,b)=>ginRank(a)-ginRank(b));
+        for (let i=0;i<cards.length;i++) {
+          for (let j=i+1;j<cards.length && ginRank(cards[j])===ginRank(cards[j-1])+1;j++)
+            if (j-i>=2) melds.push(cards.slice(i,j+1));
+        }
+      }
+      return melds;
+    }
+
+    function ginLayouts(hand) {
+      const candidates=ginMelds(hand);
+      const layouts=[];
+      function visit(start,left,groups) {
+        const key=groups.map(g=>g.map(c=>c.id).sort((a,b)=>a-b).join('.')).sort().join('/');
+        layouts.push({groups,left,key,dead:left.reduce((n,c)=>n+ginValue(c),0)});
+        for (let i=start;i<candidates.length;i++) {
+          const group=candidates[i];
+          if (group.every(c=>left.includes(c))) visit(i+1,left.filter(c=>!group.includes(c)),[...groups,group]);
+        }
+      }
+      visit(0,hand,[]);
+      return layouts.sort((a,b)=>a.dead-b.dead || a.key.localeCompare(b.key));
+    }
+
+    function ginFits(card,group) {
+      if (group[0].rank===group[1].rank) return group.length<4 && card.rank===group[0].rank;
+      const ranks=group.map(ginRank);
+      return card.suit===group[0].suit && (ginRank(card)===Math.min(...ranks)-1 || ginRank(card)===Math.max(...ranks)+1);
+    }
+
+    function ginDefense(hand,targets) {
+      let best;
+      for (const layout of ginLayouts(hand)) {
+        function visit(left,groups,laid,dead) {
+          if (!best || dead<best.dead) best={groups:layout.groups,left,laid,dead};
+          for (const card of left) groups.forEach((group,i)=>{
+            if (ginFits(card,group)) visit(left.filter(c=>c!==card),
+              groups.map((g,k)=>k===i?[...g,card]:g),[...laid,{card,group:i}],dead-ginValue(card));
+          });
+        }
+        visit(layout.left,targets,[],layout.dead);
+        if (best.dead===0) break;
+      }
+      return best;
+    }
+
+    function startGinHand() {
+      const count=gameState.ginSeats || 2;
+      if (gameState.players.length!==count) return showToast('Gin needs '+count+' occupied seats. Invite players or add bots.','warn');
+      clearTimeout(botTimeout);
+      stopTimer();
+      const prev=gameState.status==='round_end' && !gameState.lastRoundSummary?.winnerId ? gameState.gin : null;
+      const hand=prev?prev.hand+1:1;
+      const tables=[];
+      for (let first=0;first<count;first+=2) {
+        const stock=standardCardDeck();
+        for (const seat of [first,first+1]) gameState.players[seat].rack=stock.splice(0,10);
+        const dealer=first+(hand-1)%2;
+        tables.push({dealer,actor:ginOther(dealer),phase:'offer',passes:0,turn:0,stock,
+          discard:stock.pop(),blocked:null,knock:null,result:null});
+      }
+      gameState.gin={id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),hand,
+        totals:prev?prev.totals.slice():[0,0],tables};
+      gameState.roundNumber++;
+      Object.assign(gameState,{board:[],pool:[],turnPlacedTileIds:[],lastRoundSummary:null,status:'playing',turnIndex:0});
+      addSystemLog('Gin Rummy · hand '+hand+' dealt.');
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function ginView(seat) {
+      const g=gameState.gin;
+      return {id:g.id,hand:g.hand,totals:g.totals,tables:g.tables.map((t,i)=>{
+        if (i!==ginSeatTable(seat)) return {phase:t.phase==='done'?'done':'playing'};
+        return {dealer:t.dealer,actor:t.actor,phase:t.phase,passes:t.passes,turn:t.turn,
+          stockCount:t.stock.length,discard:t.discard,blocked:t.blocked,knock:t.knock,result:t.result};
+      })};
+    }
+
+    function finishGinRound() {
+      const g=gameState.gin;
+      if (g.tables.some(t=>t.phase!=='done')) return;
+      const net=g.tables.reduce((sum,t)=>sum+(t.result.winner%2===0?1:-1)*t.result.points,0);
+      const side=net>0?0:1;
+      g.totals[side]+=Math.abs(net);
+      const partners=g.tables.length===2;
+      const name=i=>partners?teamName(i):gameState.players[i].name;
+      const won=g.totals[side]>=(partners?125:100);
+      gameState.lastRoundSummary={ginId:g.id,roundNumber:g.hand,winnerId:won?'side-'+side:null,
+        winnerName:won?name(side):'',net,sideName:name(side),standings:[0,1].map(i=>name(i)+' '+g.totals[i]).join(' · '),
+        tables:g.tables.map(t=>t.result),scores:gameState.players.map((p,i)=>({id:p.id,name:p.name,
+          isWinner:won && i%2===side,eligible:net!==0 && p.connected && !p.isBot}))};
+      gameState.status='round_end';
+    }
+
+    function finishGinTable(t,defense) {
+      const k=t.knock;
+      if (!k) t.result={reason:'Stock exhausted',winner:null,points:0};
+      else {
+        const under=k.dead>0 && defense.dead<=k.dead;
+        const winner=under?ginOther(k.seat):k.seat;
+        t.result={reason:k.dead===0?'Gin':under?'Undercut':'Knock',winner,
+          points:Math.abs(k.dead-defense.dead)+(under||k.dead===0?25:0),
+          knocker:k.seat,knockDead:k.dead,defDead:defense.dead,groups:k.groups,
+          deadwood:k.left,defGroups:defense.groups,defLeft:defense.left,laid:defense.laid||[]};
+      }
+      t.phase='done';
+      finishGinRound();
+    }
+
+    function applyGinAction(pid,a) {
+      const seat=gameState.players.findIndex(p=>p.id===pid), g=gameState.gin;
+      if (seat<0 || !gameState.players[seat].connected || a?.round!==g.id) return;
+      const index=ginSeatTable(seat),t=g.tables[index],p=gameState.players[seat];
+      if (a.table!==index || a.turn!==t.turn || t.phase==='done' || t.actor!==seat) return;
+      if (t.phase==='offer' && a.type==='pass') {
+        if (++t.passes===2) t.phase='draw';
+        t.actor=ginOther(seat);
+      } else if (['offer','draw'].includes(t.phase)) {
+        const up=a.type==='up';
+        if ((!up && (t.phase==='offer' || a.type!=='stock')) || (up && t.passes===2)) return;
+        const card=up?t.discard:t.stock.pop();
+        t.blocked=up?card.id:null;
+        p.rack.push(card);
+        if (up) t.discard=null;
+        t.phase='discard'; t.passes=0;
+      } else if (t.phase==='discard') {
+        const card=p.rack.find(c=>c.id===a.card);
+        if (!card || card.id===t.blocked || !['discard','knock'].includes(a.type)) return;
+        const left=p.rack.filter(c=>c!==card);
+        let layout;
+        if (a.type==='knock') {
+          layout=ginLayouts(left).find(l=>l.dead<=10 && l.key===a.layout);
+          if (!layout) return;
+        }
+        p.rack=left; t.discard=card; t.blocked=null; t.actor=ginOther(seat);
+        if (layout) {
+          t.knock={seat,groups:layout.groups,left:layout.left,dead:layout.dead};
+          if (!layout.dead) finishGinTable(t,ginLayouts(gameState.players[t.actor].rack)[0]);
+          else t.phase='layoff';
+        } else if (t.stock.length===2) finishGinTable(t);
+        else t.phase='draw';
+      } else if (t.phase==='layoff' && a.type==='settle' && typeof a.lay==='boolean') {
+        finishGinTable(t,a.lay?ginDefense(p.rack,t.knock.groups):ginLayouts(p.rack)[0]);
+      } else return;
+      t.turn++;
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function ginBestDiscard(hand,blocked) {
+      let best;
+      for (const card of hand) {
+        if (card.id===blocked) continue;
+        const left=hand.filter(c=>c!==card);
+        const layout=ginLayouts(left)[0];
+        const loose=layout.left;
+        const potential=loose.reduce((n,c)=>n+loose.filter(d=>d!==c && (c.rank===d.rank ||
+          (c.suit===d.suit && Math.abs(ginRank(c)-ginRank(d))<=2))).length,0);
+        const value=100*layout.dead-2*potential-ginValue(card)/20;
+        if (!best || value<best.value) best={card,layout,value};
+      }
+      return best;
+    }
+
+    function ginBotAction(hand,t) {
+      if (t.phase==='layoff') return {type:'settle',lay:true};
+      if (t.phase==='discard') {
+        const b=ginBestDiscard(hand,t.blocked);
+        return {type:b.layout.dead<=10?'knock':'discard',card:b.card.id,layout:b.layout.key};
+      }
+      if (t.passes!==2 && t.discard && ginBestDiscard([...hand,t.discard],t.discard.id).layout.dead<ginLayouts(hand)[0].dead)
+        return {type:'up'};
+      return {type:t.phase==='offer'?'pass':'stock'};
+    }
+
+    function scheduleGinBots() {
+      const g=gameState.gin;
+      if (!g.tables.some(t=>t.phase!=='done' && gameState.players[t.actor].isBot)) return;
+      botTimeout=setTimeout(()=>{
+        if (gameState?.gin!==g || gameState.status!=='playing' || !isHost) return;
+        g.tables.forEach((t,i)=>{
+          const p=gameState.players[t.actor];
+          if (t.phase!=='done' && p.isBot) applyGinAction(p.id,{...ginBotAction(p.rack,t),round:g.id,table:i,turn:t.turn});
+        });
+      },950);
+    }
+
+    let ginSelection={};
+    function renderGinTable(me) {
+      if (!me) return;
+      const root=$('castle-table');root.replaceChildren();
+      const seat=gameState.players.indexOf(me), index=ginSeatTable(seat);
+      const g=isHost?ginView(seat):gameState.gin, t=g.tables[index];
+      const active=gameState.status==='playing' && !isHostDisconnected && seat===t.actor && t.phase!=='done';
+      const key=g.id+'/'+t.turn;
+      if (ginSelection.key!==key) ginSelection={key,card:null,layout:0};
+      const submit=a=>sendAction({...a,round:g.id,table:index,turn:t.turn});
+      function button(parent,label,fn) {
+        const el=cardElement(parent,'button',label,'castle-action');el.onclick=fn;return el;
+      }
+      const duel=g.tables.length===1;
+      const table=cardPanel(root,'Hand '+g.hand+' · '+(duel?'Gin Rummy':'Partnership Gin · Table '+(index+1)));
+      cardElement(table,'p','Opponent: '+gameState.players[ginOther(seat)].name+' · Dealer: '+gameState.players[t.dealer].name);
+      cardElement(table,'p',[0,1].map(i=>(duel?gameState.players[i].name:teamName(i))+' '+g.totals[i]).join(' · '));
+      if (!duel) cardElement(table,'p','Partner: '+gameState.players[(seat+2)%4].name+' · Other table '+(g.tables[1-index].phase==='done'?'finished':'playing'));
+      const prompts={offer:'Take the opening discard or pass',draw:t.passes===2?'Both passed · draw from stock':'Draw from stock or discard',
+        discard:'Select a card to discard',layoff:'Review layoffs and finish the hand',done:'Table finished'};
+      $('turn-status-text').textContent=isHostDisconnected?'Host disconnected.':t.phase==='done'?'Table finished':active?prompts[t.phase]:gameState.players[t.actor].name+' · '+prompts[t.phase];
+      cardElement(table,'p','Stock: '+t.stockCount+' · Discard: '+(t.discard?castleCardName(t.discard):'empty'));
+      const actions=cardElement(table,'div','','castle-row');
+      if (active && ['offer','draw'].includes(t.phase)) {
+        if (t.passes!==2) button(actions,'Take '+castleCardName(t.discard),()=>submit({type:'up'}));
+        if (t.phase==='offer') button(actions,'Pass',()=>submit({type:'pass'}));
+        else button(actions,'Draw stock',()=>submit({type:'stock'}));
+      }
+      const hand=cardPanel(root,'Your hand');
+      const row=cardElement(hand,'div','','castle-row');
+      for (const c of me.rack.slice().sort((a,b)=>a.suit-b.suit || ginRank(a)-ginRank(b))) {
+        const btn=cardElement(row,'button',castleCardName(c),'castle-card');
+        btn.classList.toggle('red',c.suit===1 || c.suit===2);
+        btn.disabled=!active || t.phase!=='discard' || c.id===t.blocked;
+        btn.setAttribute('aria-pressed',String(c.id===ginSelection.card));
+        btn.onclick=()=>{ginSelection.card=c.id;ginSelection.layout=0;renderGameTable()};
+      }
+      const selected=me.rack.find(c=>c.id===ginSelection.card);
+      const arrangements=ginLayouts(me.rack.filter(c=>c!==selected));
+      const options=arrangements.filter(l=>l.dead<=10);
+      const layout=options[ginSelection.layout]||arrangements[0];
+      cardElement(hand,'p',(selected?'After discarding '+castleCardName(selected)+' · ':'')+'Deadwood: '+layout.dead);
+      cardElement(hand,'p',layout.groups.map(ginNames).join(' / ') || 'No melds');
+      if (selected && active && t.phase==='discard') {
+        const controls=cardElement(hand,'div','','castle-row');
+        button(controls,'Discard',()=>submit({type:'discard',card:selected.id}));
+        if (options.length>1) button(controls,'Meld arrangement '+(ginSelection.layout+1)+' of '+options.length,()=>{
+          ginSelection.layout=(ginSelection.layout+1)%options.length;renderGameTable();
+        });
+        if (layout.dead<=10) button(controls,layout.dead?'Knock':'Declare Gin',()=>submit({type:'knock',card:selected.id,layout:layout.key}));
+      }
+      if (t.knock) cardElement(table,'p','Exposed melds: '+t.knock.groups.map(ginNames).join(' / ')+' · deadwood '+t.knock.dead);
+      if (active && t.phase==='layoff') {
+        const best=ginDefense(me.rack,t.knock.groups);
+        cardElement(table,'p','Best layoff: '+(best.laid.map(x=>castleCardName(x.card)).join(' ')||'none')+' · remaining deadwood '+best.dead);
+        button(actions,'Use best layoffs',()=>submit({type:'settle',lay:true}));
+        button(actions,'Finish without layoffs',()=>submit({type:'settle',lay:false}));
+      }
+      if (t.result) cardElement(table,'p',t.result.reason+' · '+t.result.points+' points');
+    }
+
     function startNewRound() {
       if (!isHost || !gameState) return;
       if (gameState.players.length < 2) {
@@ -1614,6 +2511,21 @@
         return;
       }
 
+      if (gameState.mode !== 'gin') delete gameState.gin;
+      if (gameState.mode !== 'spades') delete gameState.spades;
+      if (gameState.mode !== 'hearts') { delete gameState.hearts; delete gameState.heartsPasses; }
+      if (gameState.mode === 'castle') return startCastleRound();
+      if (gameState.castle) {
+        delete gameState.castle;
+        for (const p of gameState.players) {
+          delete p.up;
+          delete p.down;
+          delete p.ready;
+        }
+      }
+      if (gameState.mode==='gin') return startGinHand();
+      if (gameState.mode === 'spades') return startSpadesHand();
+      if (gameState.mode === 'hearts') return startHeartsHand();
       try {
         const cfg = GAME_MODES[gameState.mode] || GAME_MODES.classic;
         if (cfg.forceTimer !== null) gameState.turnTimer = cfg.forceTimer;
@@ -1748,6 +2660,10 @@
 
     function applyMoveAction(playerId, action) {
       if (!isHost || !gameState || gameState.status !== 'playing') return;
+      if (gameState.mode==='gin') return applyGinAction(playerId,action);
+      if (gameState.mode === 'spades') return applySpadesAction(playerId,action);
+      if (gameState.mode === 'hearts') return applyHeartsAction(playerId, action);
+      if (gameState.mode === 'castle') return applyCastleAction(playerId, action);
       const curPlayer = gameState.players[gameState.turnIndex];
       if (!curPlayer || curPlayer.id !== playerId) {
         sendToastToPlayer(playerId, 'It is not your turn right now.', 'warn');
@@ -1973,12 +2889,20 @@
 
     function scheduleBotIfNeeded() {
       clearTimeout(botTimeout);
+      if (isHost && gameState?.status==='playing' && gameState.mode==='gin') return scheduleGinBots();
       if (!isHost || !gameState || gameState.status !== 'playing') return;
       const curPlayer = gameState.players[gameState.turnIndex];
-      if (!curPlayer || !curPlayer.isBot) return;
+      if (gameState.mode === 'hearts' && gameState.hearts.passing) return;
+      if (!curPlayer || !curPlayer.isBot || (gameState.mode === 'castle' && gameState.castle.setup)) return;
 
       botTimeout = setTimeout(() => {
-        runBotTurn(curPlayer);
+        if (gameState.mode === 'castle') castleBotTurn(curPlayer);
+        else if (gameState.mode === 'spades') {
+          if (curPlayer.isBot && gameState.players[gameState.turnIndex] === curPlayer)
+            applyMoveAction(curPlayer.id,{...spadesBotAction(curPlayer),round:gameState.spades.id,turn:gameState.spades.turn});
+        }
+        else if (gameState.mode === 'hearts') heartsBotTurn(curPlayer);
+        else runBotTurn(curPlayer);
       }, 950);
     }
 
@@ -2115,10 +3039,12 @@
       }
     }
 
+    function seatLimit() { if (gameState.mode==="gin") return gameState.ginSeats||2; if (isFourSeatCardGame(gameState.mode)) return 4; return gameState.mode === 'castle' ? 5 : MAX_PLAYERS; }
+
     function addBotToLobby() {
       if (!isHost || !gameState || gameState.status !== 'lobby') return;
-      if (gameState.players.length >= MAX_PLAYERS) {
-        showToast(`Table is full (max ${MAX_PLAYERS} players).`, 'warn');
+      if (gameState.players.length >= seatLimit()) {
+        showToast(`Table is full (max ${seatLimit()} players).`, 'warn');
         return;
       }
       const usedNames = new Set(gameState.players.map(p => p.name));
@@ -2144,6 +3070,11 @@
       p.isBot = true;
       p.connected = true;
       if (!p.name.includes('(Bot)')) p.name = `${p.name} (Bot)`;
+      if (gameState.mode === 'castle' && gameState.castle?.setup) {
+        p.ready = true;
+        castleBeginWhenReady();
+      }
+      if (gameState.mode === 'hearts' && gameState.hearts?.passing) fillHeartsBotPasses();
       addSystemLog(`AI Bot took over for ${p.name}.`);
       broadcastState();
       scheduleBotIfNeeded();
@@ -2351,6 +3282,7 @@
     }
 
     function sanitizeStateForPlayer(targetPlayerId) {
+      const viewer=gameState.players.findIndex(p=>p.id===targetPlayerId);
       return {
         code: gameState.code,
         status: gameState.status,
@@ -2363,9 +3295,13 @@
         turnPlacedTileIds: gameState.turnPlacedTileIds,
         lastRoundSummary: gameState.lastRoundSummary,
         chat: (gameState.chat || []).slice(-40),
+        ...(gameState.mode==='gin'?{ginSeats:seatLimit(),...(gameState.gin?{gin:ginView(viewer)}:{})}:{}),
+        ...(gameState.mode === 'spades' && gameState.spades ? {spades:gameState.spades} : {}),
+        ...(gameState.mode === 'hearts' && gameState.hearts ? {hearts:gameState.hearts} : {}),
+        ...(gameState.mode === 'castle' && gameState.castle ? {castle:gameState.castle} : {}),
         poolCount: gameState.pool.length,
         pool: [], // Never reveal draw pool tiles to guests
-        players: gameState.players.map(p => ({
+        players: gameState.players.map((p,seat) => ({
           id: p.id,
           name: p.name,
           isHost: p.isHost,
@@ -2376,7 +3312,8 @@
           voiceMuted: Boolean(p.voiceMuted),
           hasMelded: p.hasMelded,
           score: p.score,
-          rackCount: p.rack.length,
+          ...(gameState.mode === 'castle' && p.down ? {up:p.up, down:p.down.map(Boolean), ready:p.ready} : {}),
+          rackCount: gameState.mode==="gin" && ginSeatTable(viewer)!==ginSeatTable(seat)?null:p.rack.length,
           rack: p.id === targetPlayerId ? p.rack : []
         }))
       };
@@ -2469,7 +3406,8 @@
       isOfflineMode = true;
       currentRoomCode = 'SOLO';
       gameState = createInitialGameState(currentRoomCode, name, modeId, timerSec);
-      addBotToLobby(); // Start with 1 AI Bot ready so user can deal immediately
+      const botCount = isFourSeatCardGame(modeId) ? 3 : 1;
+      for (let i = 0; i < botCount; i++) addBotToLobby();
       showScreen('screen-lobby');
       renderLobby();
     }
@@ -2693,8 +3631,8 @@
         // Prune any disconnected non-host guests in the lobby before checking capacity
         gameState.players = gameState.players.filter(p => p.isHost || p.isBot || p.connected);
 
-        if (gameState.players.length >= MAX_PLAYERS) {
-          sendPeerMessage(conn, { type: 'error', msg: `Room is full (max ${MAX_PLAYERS} players).` });
+        if (gameState.players.length >= seatLimit()) {
+          sendPeerMessage(conn, { type: 'error', msg: `Room is full (max ${seatLimit()} players).` });
           return;
         }
 
@@ -3153,12 +4091,13 @@
       $('lobby-mode-badge').textContent = getModeBadgeText(gameState.mode, gameState.players.length);
       $('lobby-network-badge').textContent = isOfflineMode ? 'Offline Solo Mode' : 'Peer-to-Peer Online';
       $('lobby-share-box').classList.toggle('hidden', isOfflineMode);
+      $('seat-limit').textContent = seatLimit();
       $('lobby-player-count').textContent = gameState.players.length;
 
       // Players Grid
       const list = $('lobby-players-list');
       list.innerHTML = '';
-      gameState.players.forEach(p => {
+      gameState.players.forEach((p,seat) => {
         const card = document.createElement('div');
         card.className = 'flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-emerald-900/70 border border-emerald-700/60';
         const icon = p.isBot ? '🤖' : (p.isHost ? '👑' : '👤');
@@ -3168,7 +4107,7 @@
             <span class="font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(p.name)}</span>
             ${p.id === myPlayerId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold">You</span>' : ''}
           </div>
-          <span class="text-[11px] font-semibold text-emerald-300 flex-shrink-0">${p.score} pts</span>
+          <span class="text-[11px] font-semibold text-emerald-300 flex-shrink-0">${(gameState.mode==='spades' || (gameState.mode==='gin' && seatLimit()===4)) ? teamName(spadesTeam(seat))+' · Partner: '+escapeHtml(gameState.players[(seat+2)%4]?.name || 'Open seat') : p.score+' pts'}</span>
         `;
 
         if (isHost && p.isBot) {
@@ -3187,21 +4126,25 @@
 
       // Host vs Guest Controls
       const addBotBtn = $('btn-add-bot');
-      addBotBtn.classList.toggle('hidden', !isHost || gameState.players.length >= MAX_PLAYERS);
+      addBotBtn.classList.toggle('hidden', !isHost || gameState.players.length >= seatLimit());
 
       $('lobby-host-controls').classList.toggle('hidden', !isHost);
       $('lobby-wait-msg').classList.toggle('hidden', isHost);
 
       if (isHost) {
         $('lobby-mode-select').value = gameState.mode;
+        $('gin-format-box').classList.toggle('hidden',gameState.mode!=='gin');
+        $('gin-format').value=String(gameState.ginSeats||2);
         $('lobby-timer-select').value = String(gameState.turnTimer || 0);
         $('lobby-timer-select').disabled = cfg.forceTimer !== null;
 
-        const needMore = gameState.players.length < 2;
+        const fourSeats = isFourSeatCardGame(gameState.mode) || (gameState.mode==="gin" && seatLimit()===4);
+        const needMore = gameState.players.length < (fourSeats ? 4 : 2);
+        $('lobby-need-players-hint').textContent = fourSeats ? cfg.name+' needs four seats. Invite players or add bots.' : 'Need at least 2 players to deal. Invite a player or add an AI bot.';
         $('lobby-need-players-hint').classList.toggle('hidden', !needMore);
         $('btn-start-game').textContent = needMore
-          ? 'Waiting for 2nd Player (or Add AI Bot) 🎲'
-          : `Deal Tiles & Start Game (${gameState.players.length} Players) 🎲`;
+          ? (fourSeats ? 'Waiting for four players' : 'Waiting for 2nd Player (or Add AI Bot) 🎲')
+          : `Deal ${(fourSeats || gameState.mode === "castle" || gameState.mode==="gin") ? "Cards" : "Tiles"} & Start Game (${gameState.players.length} Players) 🎲`;
       }
 
       renderVoiceUI();
@@ -3266,6 +4209,96 @@
         : 'px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-xs font-bold text-amber-200';
     }
 
+    function cardElement(parent, tag, text, className) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      el.textContent = text;
+      parent.appendChild(el);
+      return el;
+    }
+    function renderCastleTable(me, active) {
+      const c = gameState.castle;
+      const root = $('castle-table');
+      root.replaceChildren();
+      if (!me) return;
+      const selectionKey = [c.id, c.setup, c.turn].join('/');
+      if (castleSelectionKey !== selectionKey) castleSelection = [];
+      castleSelectionKey = selectionKey;
+      const source = castleSource(me);
+      const playing = active && !c.setup;
+      const arranging = c.setup && !me.ready && !isHostDisconnected;
+      const eligible = me[source].filter(card => card && source !== 'down' && castleLegal(card, c.discard));
+      const actor = gameState.players[gameState.turnIndex];
+      const instructions = {rack:'Play from your hand.', up:'Play from your face-up row.', down:'Choose a face-down card to reveal.'};
+      $('turn-status-text').textContent = isHostDisconnected ? 'Host disconnected.' : c.setup
+        ? (me.ready ? 'Ready • Waiting for the table' : 'Arrange your castle • Select a hand card, then a face-up card to swap.')
+        : playing ? 'Your turn • ' + instructions[source] : actor.name + '’s turn';
+      function cardButton(parent, card, onClick, label) {
+        const button = cardElement(parent, 'button', card ? castleCardName(card) : '◆', 'castle-card');
+        button.type = 'button';
+        button.disabled = !onClick;
+        if (card) {
+          button.classList.toggle('red', card.suit === 1 || card.suit === 2);
+          button.setAttribute('aria-pressed', String(castleSelection.includes(card.id)));
+        } else {
+          button.classList.add('back');
+          button.setAttribute('aria-label', label);
+        }
+        if (onClick) button.onclick = onClick;
+      }
+      function submit(action) {
+        castleSelection = [];
+        sendAction({...action, round:c.id, turn:c.turn});
+      }
+      function select(card) {
+        if (castleSelection.includes(card.id)) castleSelection = castleSelection.filter(id => id !== card.id);
+        else if (arranging || !me[source].some(other => other && other.rank === card.rank && castleSelection.includes(other.id))) castleSelection = [card.id];
+        else castleSelection.push(card.id);
+        renderGameTable();
+      }
+      function section(title) {
+        const panel = cardElement(root, 'section', '', 'castle-panel');
+        cardElement(panel, 'h3', title);
+        return panel;
+      }
+      const pile = section('Discard pile · ' + c.discard.length);
+      const history = cardElement(pile, 'div', '', 'castle-row');
+      for (const card of c.discard.slice(-4)) cardButton(history, card, null);
+      if (!c.discard.length) cardElement(history, 'span', c.setup ? 'Waiting for Ready' : 'Open pile · any rank');
+      else cardElement(history, 'span', '← Top card');
+      for (const p of [...gameState.players.filter(p => p !== me), me]) {
+        const panel = section(p === me ? 'Your castle' : p.name + '’s castle');
+        if (c.setup) cardElement(panel, 'small', p.ready ? 'Ready' : 'Arranging');
+        const row = cardElement(panel, 'div', '', 'castle-row');
+        for (let slot = 0; slot < 3; slot++) {
+          const stack = cardElement(row, 'div', '', 'castle-stack');
+          const face = p.up[slot];
+          if (face) {
+            let click = null;
+            if (p === me && arranging && castleSelection.length) click = () => submit({type:'swap', hand:castleSelection[0], face:face.id});
+            else if (p === me && playing && source === 'up' && eligible.includes(face)) click = () => select(face);
+            cardButton(stack, face, click);
+          }
+          if (p.down[slot]) {
+            const click = p === me && playing && source === 'down' ? () => submit({type:'play', slot}) : null;
+            cardButton(stack, null, click, 'Reveal face-down card ' + (slot + 1));
+          }
+        }
+      }
+      const hand = section('Your hand · ' + me.rack.length);
+      const row = cardElement(hand, 'div', '', 'castle-row');
+      for (const card of me.rack) {
+        const click = arranging || (playing && eligible.includes(card) && source === 'rack') ? () => select(card) : null;
+        cardButton(row, card, click);
+      }
+      if (arranging || (playing && source !== 'down')) {
+        const pickup = !arranging && !eligible.length;
+        const btn = cardElement(hand, 'button', arranging ? 'Ready' : pickup ? 'Pick up pile' : 'Play selected cards', 'castle-action');
+        btn.disabled = !arranging && !pickup && !castleSelection.length;
+        btn.onclick = () => submit(arranging ? {type:'ready'} : pickup ? {type:'pickup'} : {type:'play', ids:castleSelection.slice()});
+      }
+    }
+
     function renderGameTable() {
       const cfg = GAME_MODES[gameState.mode] || GAME_MODES.classic;
       const curPlayer = gameState.players[gameState.turnIndex];
@@ -3287,14 +4320,16 @@
       const pBar = $('game-players-bar');
       pBar.innerHTML = '';
       gameState.players.forEach((p, idx) => {
-        const isActive = idx === gameState.turnIndex && gameState.status === 'playing';
+        const own=ginSeatTable(gameState.players.indexOf(me));
+        const ownTable=gameState.mode==='gin'?gameState.gin.tables[own]:null;
+        const isActive = (ownTable?ownTable.phase!=='done' && idx===ownTable.actor:idx===gameState.turnIndex) && gameState.status === 'playing' && !gameState.hearts?.passing;
         const pill = document.createElement('div');
         pill.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border flex-shrink-0 transition ${
           isActive
             ? 'bg-amber-400 text-emerald-950 border-amber-200 shadow-md'
             : 'bg-emerald-900/80 text-emerald-100 border-emerald-700/70'
         }`;
-        const count = p.rack && p.rack.length ? p.rack.length : (p.rackCount ?? 0);
+        const count = ownTable && ginSeatTable(idx)!==own ? "—" : p.rack && p.rack.length ? p.rack.length : (p.rackCount ?? 0);
         const statusDot = !p.connected ? '🔴' : (p.isBot ? '🤖' : '');
         const voiceIcon = p.voiceActive ? (p.voiceMuted ? '🔇' : '🎙️') : '';
         pill.innerHTML = `
@@ -3317,6 +4352,27 @@
         pBar.appendChild(pill);
       });
 
+      const castleMode = gameState.mode === 'castle';
+      const heartsMode = gameState.mode === 'hearts';
+      const spadesMode = gameState.mode === 'spades';
+      const ginMode=gameState.mode==="gin";
+      const cardMode = ginMode || castleMode || heartsMode || spadesMode;
+      $('game-pool-count').parentElement.style.display = (heartsMode || ginMode) ? 'none' : '';
+      if (ginMode || heartsMode || spadesMode) $('game-round-num').textContent = gameState[gameState.mode].hand;
+      $('castle-table').hidden = !cardMode;
+      for (const id of ['board-sets-container','new-set-dropzone','rack-area']) {
+        $(id).style.display = cardMode ? 'none' : '';
+      }
+      $('game-pool-count').parentElement.title = castleMode ? 'Cards left in the draw pile' : 'Tiles remaining in draw pool';
+      if (cardMode) {
+        $('meld-progress-pill').classList.add('hidden');
+        if (ginMode) renderGinTable(me);
+        else if (spadesMode) renderSpadesTable(me, isMyTurn);
+        else if (heartsMode) renderHeartsTable(me, isMyTurn);
+        else renderCastleTable(me, isMyTurn);
+        renderGameOverlays();
+        return;
+      }
       // Compute Board Validation & Initial Meld Progress
       const placedIds = new Set(gameState.turnPlacedTileIds || []);
       let invalidSetCount = 0;
@@ -3536,7 +4592,10 @@
 
       endBtn.classList.toggle('ring-2', canEndTurnNow);
       endBtn.classList.toggle('ring-emerald-300', canEndTurnNow);
-      // Update Chat, Voice UI & Round Summary Modal
+      renderGameOverlays();
+    }
+
+    function renderGameOverlays() {
       renderChatMessages();
       renderVoiceUI();
       if (gameState.status === 'round_end' && gameState.lastRoundSummary) {
@@ -3593,11 +4652,26 @@
       const penText = typeof summary.winnerPenalty === 'number' ? ` (${summary.winnerPenalty} pts)` : '';
       $('round-end-subtitle').textContent = summary.isStalemate
         ? `Stalemate — ${summary.winnerName} wins with the lowest rack penalty points${penText}!`
-        : `${summary.winnerName} cleared their rack!`;
+        : `${summary.winnerName} cleared their ${summary.castleId ? 'castle' : 'rack'}!`;
 
+      $('btn-next-round').textContent = (summary.heartsId || summary.spadesId || summary.ginId) ? (summary.winnerId ? 'Play Again' : 'Next Hand') : 'Deal Next Round 🎲';
+      if (summary.heartsId) {
+        $('round-end-title').textContent = summary.winnerId ? summary.winnerName + ' wins Hearts!' : 'Hand ' + summary.roundNumber + ' complete';
+        const result = summary.winnerId ? 'Lowest total wins.' : summary.tied ? 'Tied for lowest. Play another hand.' : 'Play continues to 100.';
+        $('round-end-subtitle').textContent = (summary.moonName ? summary.moonName + ' shot the moon! ' : '') + result;
+      }
+      if (summary.spadesId) {
+        $('round-end-title').textContent = summary.winnerId ? summary.winnerName+' team wins Spades!' : 'Hand '+summary.roundNumber+' complete';
+        $('round-end-subtitle').textContent = summary.tied ? 'Tie at 500 or more. Play another hand.' : 'First team to 500 · higher score wins';
+      }
+      if (summary.ginId) {
+        $('round-end-title').textContent=summary.winnerId?summary.winnerName+' wins Gin Rummy!':'Gin hand '+summary.roundNumber+' complete';
+        $('round-end-subtitle').textContent=(summary.net?summary.sideName+' scores '+Math.abs(summary.net):'No points this hand')+' · '+summary.standings;
+      }
       const rewardBanner = $('round-end-coin-reward');
       if (lastRoundCoinsEarned > 0) {
         rewardBanner.textContent = `🪙 You earned +${lastRoundCoinsEarned} Family Coins this round!`;
+        if (summary.castleId || summary.heartsId || summary.spadesId || summary.ginId) rewardBanner.textContent += ` Balance: ${wallet.coins}.`;
         rewardBanner.classList.remove('hidden');
       } else {
         rewardBanner.classList.add('hidden');
@@ -3605,13 +4679,43 @@
 
       const list = $('round-end-scores');
       list.innerHTML = '';
+      if (summary.ginId) summary.tables.forEach((t,i)=>{
+        const box=cardElement(list,'section','','hearts-seat');
+        cardElement(box,'strong','Table '+(i+1)+' · '+t.reason+(t.points?' · '+gameState.players[t.winner].name+' wins '+t.points:''));
+        if (t.knocker===undefined) return;
+        for (const [seat,groups,left,dead] of [[t.knocker,t.groups,t.deadwood,t.knockDead],[ginOther(t.knocker),t.defGroups,t.defLeft,t.defDead]]) {
+          cardElement(box,'p',gameState.players[seat].name+' · Melds: '+(groups.map(ginNames).join(' / ')||'none')+' · Deadwood: '+(ginNames(left)||'none')+' ('+dead+')');
+        }
+        if (t.laid.length) cardElement(box,'p','Laid off: '+ginNames(t.laid.map(x=>x.card)));
+      });
+      if (summary.spadesId) summary.teams.forEach((t,i)=>{
+        const section=cardElement(list,'section','','hearts-seat');
+        cardElement(section,'strong',teamName(i)+' · '+t.total+' points ('+(t.delta>=0?'+':'')+t.delta+' this hand)');
+        cardElement(section,'p','Contract '+t.credited+'/'+t.bid+' · Nil '+t.nil+' · Bags +'+t.bagsAdded+' ('+t.bags+' carried) · Bag penalty '+t.penalty);
+      });
       summary.scores.forEach(row => {
+        if (summary.ginId) return;
         const div = document.createElement('div');
         div.className = `flex items-center justify-between px-3.5 py-2.5 rounded-xl border ${
           row.isWinner
             ? 'bg-amber-500/20 border-amber-400/70'
             : 'bg-emerald-900/60 border-emerald-700/60'
         }`;
+        if (summary.spadesId) {
+          div.textContent=(row.isWinner?'🏆 ':'')+row.name+' · '+teamName(row.team)+' · bid '+(row.bid===0?'Nil':row.bid)+' · '+row.tricks+' taken';
+          list.appendChild(div);
+          return;
+        }
+        if (summary.heartsId) {
+          div.textContent = (row.isWinner ? '🏆 ' : '') + row.name + ' · ' + row.taken + ' taken · +' + row.roundDelta + ' scored · ' + row.totalScore + ' total';
+          list.appendChild(div);
+          return;
+        }
+        if (summary.castleId) {
+          div.textContent = (row.isWinner ? '🏆 ' : '') + row.name + ' · ' + row.cardsLeft + ' cards left';
+          list.appendChild(div);
+          return;
+        }
         const deltaStr = row.roundDelta >= 0 ? `+${row.roundDelta}` : `${row.roundDelta}`;
         div.innerHTML = `
           <div>
@@ -3769,11 +4873,32 @@
       $('lobby-mode-select').addEventListener('change', (e) => {
         if (!isHost || !gameState) return;
         const cfg = GAME_MODES[e.target.value] || GAME_MODES.classic;
+        if ((cfg.id==='gin' || isFourSeatCardGame(cfg.id)) && gameState.players.length > 4) {
+          e.target.value = gameState.mode;
+          return showToast(cfg.name+' seats four. Reduce the roster before switching.', 'warn');
+        }
+        if (cfg.id === 'castle' && gameState.players.length > 5) {
+          e.target.value = gameState.mode;
+          return showToast('Castle seats up to five. Remove a bot or wait for a player to leave.', 'warn');
+        }
+        if (cfg.id==='gin' && gameState.players.length>2) gameState.ginSeats=4;
         gameState.mode = cfg.id;
         if (cfg.forceTimer !== null) gameState.turnTimer = cfg.forceTimer;
         broadcastState();
       });
 
+      $('gin-format').addEventListener('change', e=>{
+        if (!isHost || gameState?.status!=='lobby' || gameState.mode!=='gin') return;
+        const count=Number(e.target.value);
+        if (![2,4].includes(count)) return;
+        if (gameState.players.length>count) {
+          if (isOfflineMode) gameState.players=gameState.players.slice(0,count);
+          else {e.target.value=String(seatLimit());return showToast('Reduce the roster to two before changing format.','warn');}
+        }
+        gameState.ginSeats=count;
+        if (isOfflineMode) while (gameState.players.length<count) addBotToLobby();
+        broadcastState();
+      });
       $('lobby-timer-select').addEventListener('change', (e) => {
         if (!isHost || !gameState) return;
         gameState.turnTimer = Number(e.target.value || 0);
@@ -3919,7 +5044,12 @@
       $('btn-disconnect-home').addEventListener('click', leaveRoom);
 
       // Rules Modal & Tabs
-      const openRules = () => $('modal-rules').classList.remove('hidden');
+      const openRules = () => {
+        const mode = gameState?.mode || $('select-game-mode').value;
+        if (mode === 'gin' || mode === 'castle' || isFourSeatCardGame(mode)) document.querySelector('[data-tab="' + mode + '"]').click();
+        else if (['castle','hearts','spades','gin'].some(id => !$('help-panel-' + id).classList.contains('hidden'))) document.querySelector('[data-tab="howto"]').click();
+        $('modal-rules').classList.remove('hidden');
+      };
       const closeRules = () => $('modal-rules').classList.add('hidden');
       $('btn-show-rules-home').addEventListener('click', openRules);
       $('btn-show-rules-lobby').addEventListener('click', openRules);
