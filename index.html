@@ -169,7 +169,14 @@
     .castle-panel h3 {font-weight:700;color:#fde68a}
     .castle-row {display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin:.4rem 0}
     .castle-stack {display:flex;flex-direction:column;gap:2px}
-    .castle-card {min-width:3rem;height:3.8rem;border-radius:.45rem;background:ivory;color:#18241d;font-weight:800;border:2px solid transparent;box-shadow:0 2px 4px #0005}
+    .castle-card {position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:3rem;height:3.8rem;padding:.3rem;border-radius:.4rem;background:#fffef9;color:#151515;font-family:Georgia,serif;font-weight:700;border:1px solid #d4d0c6;box-shadow:0 2px 4px #0006}
+    .castle-card[data-rank]::before,.castle-card[data-rank]::after {position:absolute;white-space:pre;content:attr(data-rank) "\a" attr(data-suit);font-family:Georgia,serif;font-size:.63rem;font-weight:700;line-height:.9;text-align:center}
+    .castle-card[data-rank]::before {top:.22rem;left:.22rem}
+    .castle-card[data-rank]::after {bottom:.22rem;right:.22rem;transform:rotate(180deg)}
+    .standard-card-center {display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:.9;font-size:1.45rem}
+    .face-art {font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif;font-size:1.35rem;line-height:1}
+    .standard-card-center .face-rank {font-size:.75rem;line-height:1}
+    .castle-card:focus-visible {outline:3px solid #fbbf24;outline-offset:2px}
     /* UNO cards: colored borders, tilted white center and corner marks. */
     .uno-card { position:relative; display:inline-flex; align-items:center; justify-content:center; width:4.3rem; height:6.4rem; padding:0; overflow:hidden; flex:0 0 auto; border:3px solid #fff; border-radius:.55rem; background:var(--uno-color); color:#fff; box-shadow:0 2px 5px #0009; font-family:Arial,sans-serif; font-weight:900; }
     .uno-card::before { content:""; position:absolute; width:3rem; height:5rem; border-radius:50%; background:#fff; transform:rotate(32deg); }
@@ -998,6 +1005,12 @@
           <div id="shop-cardbacks-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">Face Cards · Character Collection</h4>
+          <p class="text-xs text-emerald-200 mb-2">Choose artwork for jacks, queens and kings on this device. Card ranks and suits stay visible.</p>
+          <div id="shop-cardfaces-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
         <!-- Profile Backup / Restore (Helpful for Google Sites Embeds & Device Transfers) -->
         <div class="bg-emerald-900/50 border border-emerald-700/60 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -1005,7 +1018,7 @@
             <span id="shop-embed-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">Preview Sandbox</span>
           </div>
           <p class="text-[11px] text-emerald-200/80">
-            Save your coins, unlocked themes, card backs, name, and TURN settings across preview reloads or devices.
+            Save your coins, unlocked themes, card backs, face cards, name, and TURN settings across preview reloads or devices.
           </p>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-export-profile" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-emerald-100 text-xs font-bold transition">
@@ -1223,6 +1236,8 @@
 
     // Group Voice Chat State (PeerJS WebRTC Mesh Audio)
     let localVoiceStream = null;
+    let voiceStartPending = false;
+    let voiceStartGeneration = 0;
     let voiceCalls = {};        // { remotePeerId: MediaConnection }
     let voiceAudioEls = {};     // { remotePeerId: HTMLAudioElement }
     let isVoiceActive = false;
@@ -1257,8 +1272,28 @@
       {id:'ice',name:'Frost Snowflake',cost:550,colors:['#122946','#d9fbff','#5ba6e3'],shape:2},
       {id:'rose',name:'Rose Nebula',cost:600,colors:['#320c26','#ffc4dd','#f25599'],shape:3}
     ];
+    const SHOP_CARD_FACES = [
+      {id:'classic',name:'Classic Suits',cost:0, art:null},
+      {id:'woodland',name:'Woodland Court',cost:250,art:['🦊','🦉','🦌'], color:'#e8d3aa'},
+      {id:'chess',name:'Chess Royalty',cost:300,art:['♞','♛','♚'],color:'#e8e2d2'},
+      {id:'wonderland',name:'Wonderland Tea Party',cost:350,art:['🐇','👸','🎩'],color:'#ecd6ee'},
+      {id:'ocean',name:'Ocean Kingdom',cost:400,art:['🐬','🧜','🐙'],color:'#cbe9ed'},
+      {id:'safari',name:'Safari Royals',cost:450,art:['🦓','🦒','🦁'],color:'#f4dca8'},
+      {id:'garden',name:'Garden Masquerade',cost:500,art:['🦋','🌹','🌻'],color:'#f3dce5'},
+      {id:'cosmos',name:'Celestial Court',cost:550,art:['🚀','🌙','☀️'],color:'#dce2f5'},
+      {id:'dragons',name:'Mythic Dragons',cost:600,art:['🐉','🦄','🐲'],color:'#e2ead7'}
+    ];
+    function equippedFace() { return SHOP_CARD_FACES.find(x=>x.id===wallet.equippedCardFace && (wallet.ownedCardFaces||[]).includes(x.id)) || SHOP_CARD_FACES[0]; }
+    function paintFace(el, item) {
+      const center=el.querySelector('.standard-card-center'); if(!center || !['J','Q','K'].includes(el.dataset.rank)) return;
+      center.replaceChildren();
+      if(item.art){const icon=document.createElement('span');icon.className='face-art';icon.textContent=item.art[['J','Q','K'].indexOf(el.dataset.rank)];center.appendChild(icon);el.style.backgroundColor=item.color;}
+      else {const r=document.createElement('span');r.className='face-rank';r.textContent=el.dataset.rank;center.appendChild(r);center.appendChild(document.createTextNode(el.dataset.suit));el.style.backgroundColor='';}
+    }
     // Deterministic, offline vector fractals; artwork is embedded in the single HTML file.
+    const cardBackArtCache = new Map();
     function cardBackArt(item) {
+      if(cardBackArtCache.has(item.id)) return cardBackArtCache.get(item.id);
       if(item.id==='crosshatch')return 'repeating-linear-gradient(45deg,transparent 0 3px,#5c5c5c 3px 4px),repeating-linear-gradient(-45deg,#101010 0 3px,#5c5c5c 3px 4px)';
       const [bg,a,b]=item.colors;let paths='';
       function branch(x,y,len,angle,depth){if(!depth)return;const rad=angle*Math.PI/180,x2=x+Math.cos(rad)*len,y2=y+Math.sin(rad)*len;
@@ -1266,7 +1301,9 @@
         const spread=[29,37,51,67][item.shape];branch(x2,y2,len*.68,angle-spread,depth-1);branch(x2,y2,len*.68,angle+spread,depth-1);}
       const rays=[6,8,6,10][item.shape];for(let i=0;i<rays;i++)branch(50,70,24,i*360/rays,5);
       const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect width="100" height="140" fill="${bg}"/><rect x="5" y="5" width="90" height="130" rx="8" fill="none" stroke="${a}" stroke-width="1"/><g stroke-linecap="round">${paths}</g><circle cx="50" cy="70" r="3" fill="${a}"/></svg>`;
-      return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+      const art='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+      cardBackArtCache.set(item.id,art);
+      return art;
     }
 
     function loadWallet() {
@@ -1277,7 +1314,7 @@
         ownedTiles: ['ivory'],
         equippedTheme: 'classic',
         equippedTiles: 'ivory',
-        ownedCardBacks: ['crosshatch'], equippedCardBack: 'crosshatch', winStreak:0, streakBonusReceipts:[]
+        ownedCardBacks: ['crosshatch'], equippedCardBack: 'crosshatch', ownedCardFaces:['classic'], equippedCardFace:'classic', winStreak:0, streakBonusReceipts:[]
       };
       try {
         const raw = storageGet('ftr_wallet_v1');
@@ -1310,6 +1347,7 @@
       }
       const back=SHOP_CARD_BACKS.find(x=>x.id===wallet.equippedCardBack && (wallet.ownedCardBacks||[]).includes(x.id))||SHOP_CARD_BACKS[0];
       document.body.style.setProperty('--card-back',cardBackArt(back));
+      document.querySelectorAll('.castle-card[data-rank]').forEach(el=>paintFace(el,equippedFace()));
       if (wallet.equippedTiles && wallet.equippedTiles !== 'ivory') {
         document.body.classList.add('tiles-' + wallet.equippedTiles);
       }
@@ -1444,6 +1482,19 @@
         const btn=document.createElement('button');btn.type='button';btn.className='px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold';btn.textContent=equipped?'Active ✓':owned?'Equip':'Unlock';btn.disabled=equipped;
         btn.onclick=()=>{wallet=loadWallet();wallet.ownedCardBacks ||= ['crosshatch'];if(!wallet.ownedCardBacks.includes(item.id)){if(wallet.coins<item.cost)return showToast('Need '+(item.cost-wallet.coins)+' more coins.','warn');wallet.coins-=item.cost;wallet.ownedCardBacks.push(item.id);}wallet.equippedCardBack=item.id;saveWallet();applyCosmetics();renderShopModal();showToast('Equipped '+item.name+'!','info');};
         card.appendChild(btn);backGrid.appendChild(card);
+      }
+      const faceGrid=$('shop-cardfaces-grid');faceGrid.replaceChildren();
+      wallet.ownedCardFaces ||= ['classic'];
+      for(const item of SHOP_CARD_FACES) {
+        const owned=wallet.ownedCardFaces.includes(item.id),equipped=wallet.equippedCardFace===item.id;
+        const card=document.createElement('div');card.className='p-3 rounded-2xl border flex items-center justify-between gap-3 '+(equipped?'bg-amber-500/15 border-amber-400':'bg-emerald-900/50 border-emerald-700/60');
+        const info=document.createElement('div');info.className='flex items-center gap-2.5 min-w-0';
+        const sample=cardElement(info,'span','K♠','castle-card');paintFace(sample,item);sample.setAttribute('aria-label',item.name+' preview');
+        const label=document.createElement('div');const title=document.createElement('div');title.className='font-bold text-xs text-white';title.textContent=item.name;
+        const status=document.createElement('div');status.className='text-xs text-emerald-300';status.textContent=owned?(equipped?'Equipped':'Owned'):item.cost+' 🪙';label.append(title,status);info.appendChild(label);card.appendChild(info);
+        const btn=document.createElement('button');btn.type='button';btn.className='px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold';btn.textContent=equipped?'Active ✓':owned?'Equip':'Unlock';btn.disabled=equipped;
+        btn.onclick=()=>{wallet=loadWallet();wallet.ownedCardFaces ||= ['classic'];if(!wallet.ownedCardFaces.includes(item.id)){if(wallet.coins<item.cost)return showToast('Need '+(item.cost-wallet.coins)+' more coins.','warn');wallet.coins-=item.cost;wallet.ownedCardFaces.push(item.id);}wallet.equippedCardFace=item.id;saveWallet();applyCosmetics();renderShopModal();showToast('Equipped '+item.name+'!','info');};
+        card.appendChild(btn);faceGrid.appendChild(card);
       }
     }
 
@@ -4274,8 +4325,12 @@
         return;
       }
 
+      if (voiceStartPending || isVoiceActive) return;
+      voiceStartPending = true;
+      const generation = ++voiceStartGeneration;
+      let stream;
       try {
-        localVoiceStream = await navigator.mediaDevices.getUserMedia({
+        stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
             noiseSuppression: true,
@@ -4284,6 +4339,8 @@
           video: false
         });
       } catch (err) {
+        voiceStartPending = false;
+        if (generation !== voiceStartGeneration) return;
         const reason = err && err.name === 'NotAllowedError'
           ? 'Microphone permission was denied (or blocked by an iframe embed).'
           : 'Could not access microphone. Check your browser audio settings.';
@@ -4291,6 +4348,9 @@
         return;
       }
 
+      voiceStartPending = false;
+      if (generation !== voiceStartGeneration || !peer || peer.destroyed || !gameState) { stream.getTracks().forEach(t=>t.stop()); return; }
+      localVoiceStream = stream;
       isVoiceActive = true;
       isVoiceMuted = false;
       localVoiceStream.getAudioTracks().forEach(t => { t.enabled = true; });
@@ -4303,6 +4363,7 @@
 
     function stopVoiceChat(silent = false) {
       const wasActive = isVoiceActive;
+      ++voiceStartGeneration;
       isVoiceActive = false;
       isVoiceMuted = false;
 
@@ -4336,6 +4397,13 @@
       if (!isVoiceActive || !localVoiceStream) return;
       isVoiceMuted = !isVoiceMuted;
       localVoiceStream.getAudioTracks().forEach(t => { t.enabled = !isVoiceMuted; });
+      // Also apply the state to the actual outgoing tracks in every active connection.
+      Object.values(voiceCalls).forEach(call => {
+        const pc = call.peerConnection;
+        if (pc && typeof pc.getSenders === 'function') pc.getSenders().forEach(sender => {
+          if (sender.track && sender.track.kind === 'audio') sender.track.enabled = !isVoiceMuted;
+        });
+      });
       publishMyVoiceStatus();
       renderVoiceUI();
       showToast(isVoiceMuted ? '🔇 Microphone muted.' : '🎤 Microphone live!', 'info');
@@ -4735,7 +4803,28 @@
     function cardElement(parent, tag, text, className) {
       const el = document.createElement(tag);
       if (className) el.className = className;
-      el.textContent = text;
+      const cardMatch = className && className.split(/\s+/).includes('castle-card') && typeof text === 'string'
+        ? text.match(/^(10|[2-9JQKA])([♣♦♥♠])$/) : null;
+      if (cardMatch) {
+        const [, rank, suit] = cardMatch;
+        el.dataset.rank = rank;
+        el.dataset.suit = suit;
+        const suitNames = {'♣':'clubs', '♦':'diamonds', '♥':'hearts', '♠':'spades'};
+        const rankNames = {'A':'ace', 'J':'jack', 'Q':'queen', 'K':'king'};
+        el.setAttribute('aria-label', (rankNames[rank] || rank) + ' of ' + suitNames[suit]);
+        const center = document.createElement('span');
+        center.className = 'standard-card-center';
+        center.setAttribute('aria-hidden', 'true');
+        if (['J', 'Q', 'K'].includes(rank)) {
+          const faceRank = document.createElement('span');
+          faceRank.className = 'face-rank';
+          faceRank.textContent = rank;
+          center.appendChild(faceRank);
+        }
+        center.appendChild(document.createTextNode(suit));
+        el.appendChild(center);
+        paintFace(el,equippedFace());
+      } else el.textContent = text;
       parent.appendChild(el);
       return el;
     }
@@ -4908,7 +4997,7 @@
       const unoMode=gameState.mode==="uno";
       const cardMode = unoMode || cribMode || ginMode || castleMode || heartsMode || spadesMode;
       renderTableSeats(me, cardMode);
-      $('game-pool-count').parentElement.style.display = (heartsMode || ginMode || cribMode || unoMode) ? 'none' : '';
+      $('game-pool-count').parentElement.style.display = (heartsMode || spadesMode || ginMode || cribMode || unoMode) ? 'none' : '';
       if (unoMode || cribMode || ginMode || heartsMode || spadesMode) $('game-round-num').textContent = gameState[gameState.mode].hand;
       $('castle-table').hidden = !cardMode;
       $('card-hand-dock').hidden = !cardMode;
@@ -5163,6 +5252,8 @@
       }
     }
 
+    let renderedChatBox = null;
+    let renderedChatSignature = null;
     function renderChatMessages() {
       const chatBox = $('chat-messages');
       const drawerHidden = $('chat-drawer').classList.contains('hidden');
@@ -5189,6 +5280,10 @@
       badge.textContent = unreadChatCount;
       badge.classList.toggle('hidden', unreadChatCount <= 0);
 
+      const signature = JSON.stringify(msgs);
+      if (chatBox === renderedChatBox && signature === renderedChatSignature) return;
+      renderedChatBox = chatBox;
+      renderedChatSignature = signature;
       chatBox.innerHTML = '';
       msgs.forEach(m => {
         const row = document.createElement('div');
