@@ -484,7 +484,7 @@
         <span>Zero tracking • Zero ads • Runs right in your browser</span>
         <div class="flex items-center gap-2">
           <button id="btn-toggle-turn-settings" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-900/80 hover:bg-emerald-800 text-emerald-200 font-semibold border border-emerald-700/70 transition">
-            ⚙️ Network / TURN
+            ⚙️ Connection Check
           </button>
           <button id="btn-show-rules-home" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-amber-200 font-bold border border-emerald-600/60 transition">
             ❓ How to Play &amp; Modes
@@ -492,29 +492,11 @@
         </div>
       </div>
 
-      <!-- Optional Custom TURN Relay Settings (for strict cellular/Wi-Fi NATs) -->
       <div id="turn-settings-panel" class="hidden mt-4 p-4 rounded-2xl bg-emerald-900/60 border border-emerald-700/70 text-xs space-y-2.5">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <strong class="text-amber-200">Cellular / Firewall TURN Relay (Optional)</strong>
-          <span class="text-[11px] text-emerald-300/80">Built-in STUN/TURN is enabled by default</span>
-        </div>
-        <p class="text-[11px] text-emerald-200/80">
-          Cellular networks often require a working TURN relay. Click <strong>Test Relay</strong> to verify relay connectivity, or paste your own free TURN server (e.g., Metered.ca or Cloudflare Calls).
-        </p>
-        <p id="turn-embed-note" class="hidden text-[11px] text-amber-200/90 bg-amber-500/15 border border-amber-400/40 rounded-lg px-2.5 py-1.5">
-          Note: Google Sites preview reloads in a temporary sandbox address, which resets browser storage. Publish to a permanent URL (or use Save Code in the Coins menu) to keep settings across reloads.
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="input-turn-url" type="text" placeholder="turn:host:443?transport=tcp" class="px-3 py-1.5 rounded-lg bg-emerald-950 border border-emerald-700 text-white placeholder-emerald-500" />
-          <input id="input-turn-user" type="text" placeholder="Username" class="px-3 py-1.5 rounded-lg bg-emerald-950 border border-emerald-700 text-white placeholder-emerald-500" />
-          <input id="input-turn-pass" type="password" placeholder="Credential / Password" class="px-3 py-1.5 rounded-lg bg-emerald-950 border border-emerald-700 text-white placeholder-emerald-500" />
-        </div>
-        <div id="turn-test-result" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-950/80 border border-emerald-700 text-emerald-200"></div>
-        <div class="flex flex-wrap items-center justify-end gap-2">
-          <button id="btn-test-turn" type="button" class="px-3 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold">Test Relay</button>
-          <button id="btn-clear-turn" type="button" class="px-3 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-800 text-emerald-300 border border-emerald-700 font-semibold">Reset Default</button>
-          <button id="btn-save-turn" type="button" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold">Save Relay</button>
-        </div>
+        <strong class="text-amber-200">Connection check</strong>
+        <p class="text-emerald-200">The game configures the connection automatically.</p>
+        <div id="turn-test-result" class="hidden text-xs px-2.5 py-1.5 rounded-lg bg-emerald-950/80 border border-emerald-700 text-emerald-200"></div>
+        <button id="btn-test-turn" type="button" class="px-3 py-1 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold">Test Connection</button>
       </div>
     </div>
   </section>
@@ -3659,43 +3641,16 @@
     }
 
     function getPeerConfig() {
-      const iceServers = [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' },
-        { urls: 'stun:stun.relay.metered.ca:80' },
-        // Public OpenRelay TURN servers (UDP & TCP 80/443) for cellular / symmetric NAT traversal
-        {
-          urls: 'turn:openrelay.metered.ca:80',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        },
-        {
-          urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-          username: 'openrelayproject',
-          credential: 'openrelayproject'
-        }
-      ];
-
-      const custom = loadCustomTurn();
-      if (custom && custom.urls) {
-        iceServers.unshift({
-          urls: custom.urls,
-          username: custom.username || undefined,
-          credential: custom.credential || undefined
-        });
-      }
-
-      return {
-        config: {
-          iceServers
-        }
-      };
+      const relay = {username: '04fae0158f810f6b93e4fb49', credential: 'sGjN7qzMZ+3H8zI3'};
+      return {config: {iceServers: [
+        {urls: 'stun:stun.l.google.com:19302'},
+        {urls: 'stun:stun.cloudflare.com:3478'},
+        {urls: 'stun:stun.relay.metered.ca:80'},
+        {...relay, urls: 'turn:global.relay.metered.ca:80'},
+        {...relay, urls: 'turn:global.relay.metered.ca:80?transport=tcp'},
+        {...relay, urls: 'turn:global.relay.metered.ca:443'},
+        {...relay, urls: 'turns:global.relay.metered.ca:443?transport=tcp'}
+      ]}};
     }
 
     function testTurnRelayConfig() {
@@ -3704,7 +3659,7 @@
       if (!resultEl || !btn) return;
 
       resultEl.classList.remove('hidden');
-      resultEl.textContent = 'Testing STUN & TURN ICE candidates (up to 5s)...';
+      resultEl.textContent = 'Testing STUN & TURN candidates (up to 15 seconds)...';
       btn.disabled = true;
 
       let pc = null;
@@ -3719,10 +3674,10 @@
         const hasRelay = foundTypes.has('relay');
         const hasSrflx = foundTypes.has('srflx');
         if (hasRelay) {
-          resultEl.textContent = `✓ Relay Ready! Gathered: ${Array.from(foundTypes).join(', ')}. Cellular multiplayer is supported.`;
+          resultEl.textContent = `✓ A TURN relay candidate was gathered (${Array.from(foundTypes).join(', ')}). Test a connection between two devices to confirm it works.`;
           resultEl.className = 'text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-400 text-emerald-200';
         } else if (hasSrflx) {
-          resultEl.textContent = `⚠ STUN works (${Array.from(foundTypes).join(', ')}), but NO TURN relay candidate responded. Wi-Fi play works, but cellular NAT may need a custom TURN server.`;
+          resultEl.textContent = `⚠ STUN responded (${Array.from(foundTypes).join(', ')}), but no TURN relay candidate was gathered. The connection service may be temporarily unavailable.`;
           resultEl.className = 'text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-950/90 border border-amber-400 text-amber-200';
         } else {
           resultEl.textContent = '✕ No external STUN or TURN candidates gathered. Your network or firewall may block WebRTC.';
@@ -3744,7 +3699,7 @@
           if (foundTypes.has('relay')) finish();
         };
         pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => finish());
-        setTimeout(finish, 5000);
+        setTimeout(finish, 15000);
       } catch (err) {
         resultEl.textContent = 'WebRTC test error: ' + (err && err.message ? err.message : 'unavailable');
         btn.disabled = false;
@@ -4012,7 +3967,7 @@
         cleanupNetworking();
         const relayNote = sawRelayCandidate
           ? 'A TURN relay was reached, but the host did not respond.'
-          : 'No TURN relay responded — cellular/strict NAT connections may need your own TURN server in "⚙️ Network / TURN".';
+          : 'The connection service did not respond. Please try again.';
         setHomeConnBanner(`Timed out connecting to room "${code}". ${relayNote}`);
         showToast(`Connection to room ${code} timed out. Please retry.`, 'error');
       }, 24000);
@@ -5422,39 +5377,9 @@
         if (e.key === 'Enter') joinOnlineRoom();
       });
 
-      // Network / Custom TURN Settings Panel
-      $('btn-toggle-turn-settings').addEventListener('click', () => {
-        const panel = $('turn-settings-panel');
-        panel.classList.toggle('hidden');
-        if (!panel.classList.contains('hidden')) {
-          const saved = loadCustomTurn();
-          $('input-turn-url').value = saved?.urls || '';
-          $('input-turn-user').value = saved?.username || '';
-          $('input-turn-pass').value = saved?.credential || '';
-          $('turn-embed-note').classList.toggle('hidden', !isEmbeddedEnvironment());
-        }
-      });
+      // Connection check uses the same automatic settings as room connections.
+      $('btn-toggle-turn-settings').addEventListener('click', () => $('turn-settings-panel').classList.toggle('hidden'));
       $('btn-test-turn').addEventListener('click', testTurnRelayConfig);
-      $('btn-save-turn').addEventListener('click', () => {
-        const urls = $('input-turn-url').value.trim();
-        const username = $('input-turn-user').value.trim();
-        const credential = $('input-turn-pass').value.trim();
-        if (!urls) {
-          showToast('Enter a TURN server URL (e.g., turn:host:443?transport=tcp) or click Reset Default.', 'warn');
-          return;
-        }
-        storageSet('ftr_custom_turn', JSON.stringify({ urls, username, credential }));
-        $('turn-settings-panel').classList.add('hidden');
-        showToast('Custom TURN relay saved! It will be used for your next room.', 'info');
-      });
-      $('btn-clear-turn').addEventListener('click', () => {
-        storageRemove('ftr_custom_turn');
-        $('input-turn-url').value = '';
-        $('input-turn-user').value = '';
-        $('input-turn-pass').value = '';
-        $('turn-test-result').classList.add('hidden');
-        showToast('Reverted to built-in STUN/TURN relay.', 'info');
-      });
 
       // Lobby Buttons
       $('btn-start-game').addEventListener('click', startNewRound);
