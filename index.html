@@ -3970,7 +3970,7 @@
           : 'The connection service did not respond. Please try again.';
         setHomeConnBanner(`Timed out connecting to room "${code}". ${relayNote}`);
         showToast(`Connection to room ${code} timed out. Please retry.`, 'error');
-      }, 24000);
+      }, 75000);
 
       try {
         peer = new Peer(undefined, getPeerConfig());
@@ -4087,14 +4087,14 @@
           }
         });
 
-        // Auto-retry once if the first handshake stalls (resolves transient same-network ICE stalls)
+        // Give ICE and relay negotiation time before replacing a stalled connection.
         if (attemptNum === 1) {
           clearTimeout(joinRetryTimer);
           joinRetryTimer = setTimeout(() => {
             if (myToken === joinAttemptToken && !handshakeComplete) {
               openHostConnection(2);
             }
-          }, 9500);
+          }, 30000);
         }
       };
 
@@ -4206,7 +4206,7 @@
 
     function handleGuestDisconnect(conn) {
       const pid = conn._playerId;
-      if (!pid || !gameState) return;
+      if (!pid || !gameState || guestConns[pid] !== conn) return;
       const p = getPlayerById(pid);
       if (!p) return;
 
