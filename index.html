@@ -176,6 +176,7 @@
     .standard-card-center {display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:.9;font-size:1.45rem}
     .face-art {font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif;font-size:1.35rem;line-height:1}
     .standard-card-center .face-rank {font-size:.75rem;line-height:1}
+    .number-card-art {font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:.72rem;line-height:1}
     .castle-card:focus-visible {outline:3px solid #fbbf24;outline-offset:2px}
     /* UNO cards: colored borders, tilted white center and corner marks. */
     .uno-card { position:relative; display:inline-flex; align-items:center; justify-content:center; width:4.3rem; height:6.4rem; padding:0; overflow:hidden; flex:0 0 auto; border:3px solid #fff; border-radius:.55rem; background:var(--uno-color); color:#fff; box-shadow:0 2px 5px #0009; font-family:Arial,sans-serif; font-weight:900; }
@@ -347,6 +348,10 @@
     }
     @media(max-height:540px) {
       #card-hand-dock {max-height:none;overflow:visible;}
+    }
+    /* Enlarge game pieces and table controls on tablets and desktops. */
+    @media (min-width:701px) {
+      #tabletop-area > *, #card-hand-dock > *, #rack-area > * { zoom:1.25; }
     }
   </style>
 </head>
@@ -1285,10 +1290,16 @@
     ];
     function equippedFace() { return SHOP_CARD_FACES.find(x=>x.id===wallet.equippedCardFace && (wallet.ownedCardFaces||[]).includes(x.id)) || SHOP_CARD_FACES[0]; }
     function paintFace(el, item) {
-      const center=el.querySelector('.standard-card-center'); if(!center || !['J','Q','K'].includes(el.dataset.rank)) return;
+      const center=el.querySelector('.standard-card-center'); if(!center) return;
       center.replaceChildren();
-      if(item.art){const icon=document.createElement('span');icon.className='face-art';icon.textContent=item.art[['J','Q','K'].indexOf(el.dataset.rank)];center.appendChild(icon);el.style.backgroundColor=item.color;}
-      else {const r=document.createElement('span');r.className='face-rank';r.textContent=el.dataset.rank;center.appendChild(r);center.appendChild(document.createTextNode(el.dataset.suit));el.style.backgroundColor='';}
+      const faceIndex=['J','Q','K'].indexOf(el.dataset.rank);
+      if(item.art && faceIndex>=0){const icon=document.createElement('span');icon.className='face-art';icon.textContent=item.art[faceIndex];center.appendChild(icon);}
+      else {
+        if(faceIndex>=0){const r=document.createElement('span');r.className='face-rank';r.textContent=el.dataset.rank;center.appendChild(r);}
+        center.appendChild(document.createTextNode(el.dataset.suit));
+        if(item.art){const icon=document.createElement('span');icon.className='number-card-art';icon.textContent=item.art[['♣','♦','♥','♠'].indexOf(el.dataset.suit)%item.art.length];center.appendChild(icon);}
+      }
+      el.style.backgroundColor=item.art ? item.color : '';
     }
     // Deterministic, offline vector fractals; artwork is embedded in the single HTML file.
     const cardBackArtCache = new Map();
