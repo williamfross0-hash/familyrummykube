@@ -521,6 +521,22 @@
       .table-seats:not([hidden]) { grid-template-columns:repeat(4,minmax(0,1fr)); }
       .table-seat-name { overflow-wrap:anywhere; }
     }
+    .crib-board-track { grid-template-columns:3.8rem repeat(10,minmax(0,1fr)); align-items:center; }
+    .crib-board-row-label { grid-column:auto; margin:0; border:0; }
+    @media (min-width:701px) {
+      #castle-table .castle-panel:has(.crib-board) { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); align-content:start; align-items:start; column-gap:.7rem; }
+      .castle-panel:has(.crib-board) > :not(.crib-board) { grid-column:1; }
+      .castle-panel .crib-board { grid-column:2; grid-row:1 / span 12; width:100%; margin:0; }
+    }
+    @media (min-width:640px) and (max-height:480px) {
+      #screen-game:not(.hidden):not(.castle-game):not(.skipbo-game):has(#card-hand-dock:not([hidden])) {
+        display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr);
+      }
+      #screen-game > header, #meld-status-banner { grid-column:1/-1; }
+      #card-hand-dock { min-height:0; max-height:none; overflow-y:auto; }
+      #tabletop-area { padding:.25rem; gap:.25rem; }
+      #tabletop-area .table-seats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
@@ -3361,7 +3377,7 @@
       renderCountedDeck(decks,'Discard pile',u.discardCount);
       makeUnoCard(discardRow,u.top,false);
       cardElement(discardRow,'p','Current color: '+(u.color||'choose')+' · '+(u.direction===1?'Clockwise':'Counterclockwise'));
-      cardElement(panel,'p',gameState.players.map((p,i)=>p.name+' '+u.totals[i]).join(' · ')+' · First to 500');if(u.message)cardElement(panel,'p',u.message);if(u.reveal)cardElement(panel,'p','Challenged hand: '+(u.reveal.map(c=>(c.color||'Wild')+' '+c.kind).join(', ')||'empty'));
+      cardElement(panel,'p','First to 500');if(u.message)cardElement(panel,'p',u.message);if(u.reveal)cardElement(panel,'p','Challenged hand: '+(u.reveal.map(c=>(c.color||'Wild')+' '+c.kind).join(', ')||'empty'));
       $('turn-status-text').textContent=active?'Your turn':gameState.players[u.actor].name+"'s turn";
       const controls=cardElement(panel,'div','','castle-row');
       const button=(parent,label,fn)=>{const b=cardElement(parent,'button',label,'castle-action');b.onclick=fn;return b;};
@@ -5254,7 +5270,8 @@
       } else {
         const unit=cardMode?'card':'tile';
         const hand=cardElement(box,'div','','seat-hand-info');
-        cardElement(hand,'small',count+' '+unit+(count===1?'':'s'));
+        const points=gameState.mode==='uno'?' · '+gameState.uno.totals[seat]+' pts':'';
+        cardElement(hand,'small',count+' '+unit+(count===1?'':'s')+points);
         renderSeatHandFan(hand,count,!cardMode);
       }
       if (!player.connected) {
