@@ -423,6 +423,8 @@
       #castle-table .castle-panel { padding:.65rem; }
       .crib-board-track { grid-template-columns: 4.5rem repeat(10, minmax(0, 1fr)); align-items: center; }
       .crib-board-row-label { grid-column: auto; margin: 0; border: 0; }
+    }
+    @media (min-width:601px) and (min-height:501px) {
       #desktop-shop-tabs { display:flex; flex-wrap:wrap; gap:.4rem; padding:.6rem 1.25rem; border-bottom:1px solid #065f46; }
       #desktop-shop-tabs button { padding:.45rem .8rem; border-radius:.5rem; background:#065f46; color:#d1fae5; font-size:.8rem; font-weight:700; }
       #desktop-shop-tabs button[aria-pressed="true"] { background:#fcd34d; color:#052e16; }
@@ -439,7 +441,7 @@
       #shop-themes-grid, #shop-tiles-grid, #shop-cardbacks-grid, #shop-cardfaces-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
     }
     #desktop-shop-tabs { display:none; }
-    @media (min-width: 1100px) and (min-height: 700px) { #desktop-shop-tabs { display:flex; } }
+    @media (min-width:601px) and (min-height:501px) { #desktop-shop-tabs { display:flex; } }
     /* Enlarge game pieces and table controls on tablets and desktops. */
     @media (min-width:701px) and (min-height:600px) {
       #tabletop-area > *, #card-hand-dock > *, #rack-area > * { zoom:1.25; }
@@ -645,6 +647,35 @@
       .status-deck .counted-deck { width:1.25rem; height:1.55rem; }
     }
     .gin-own-status { flex-wrap:wrap; }
+    @media (min-width:768px) and (min-height:501px) and (max-height:800px) {
+      #screen-home { padding-block:.75rem; }
+      #screen-home > div { padding-block:1rem; }
+      #screen-home .mb-6 { margin-bottom:.75rem; }
+    }
+    @media (min-width:360px) and (max-width:600px) {
+      .skipbo-seat .skipbo-seat-head { flex-direction:row; align-items:center; gap:.3rem; }
+      .skipbo-seat-decks { order:-1; gap:.35rem; }
+    }
+    @media (max-width:600px), (max-height:500px) {
+      .skipbo-game #tabletop-area { padding:.22rem; }
+      .skipbo-game #castle-table > .castle-panel { padding:.25rem; }
+      .skipbo-seat { padding:.17rem; }
+      .skipbo-seat-head { margin-bottom:.15rem; }
+      .skipbo-seat-decks { padding-bottom:.1rem; }
+      .skipbo-seat-decks .counted-pile { gap:.1rem; line-height:1.1; }
+      .skipbo-game #card-hand-dock .castle-panel { display:flex; align-items:center; flex-wrap:wrap; gap:.15rem .45rem; }
+    }
+    @media (orientation:landscape) and (max-height:500px) and (max-width:950px) {
+      #screen-home { padding-block:0; }
+      #screen-home > div { padding-block:.2rem; }
+      #screen-home .mb-6 { margin-bottom:.2rem; }
+    }
+    @media (max-width:380px), (orientation:landscape) and (max-height:500px) {
+      #screen-lobby { padding-block:.15rem; }
+      #screen-lobby > div { padding-block:.3rem; }
+      #lobby-host-controls, #screen-lobby .mt-5 { margin-top:.2rem; }
+      #lobby-host-controls > :not(:first-child) { margin-top:.3rem; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
