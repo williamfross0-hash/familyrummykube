@@ -204,7 +204,15 @@
     .skipbo-card-history .skipbo-card-corner { display:none; }
     .skipbo-history-detail { max-width:10rem; font-size:.65rem; }
     .skipbo-history-detail summary { cursor:pointer; }
-    .skipbo-seat { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; margin:.25rem 0; }
+    .skipbo-players { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.45rem; margin-top:.45rem; align-items:start; }
+    .skipbo-seat { min-width:0; padding:.35rem; border:1px solid #ffffff35; border-radius:.5rem; background:#06432e; }
+    .skipbo-seat-head { display:flex; align-items:center; gap:.35rem; min-width:0; margin-bottom:.25rem; }
+    .skipbo-seat-head strong { flex:1; min-width:0; overflow-wrap:anywhere; line-height:1.15; font-size:.8rem; }
+    .skipbo-discards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.15rem; align-items:start; }
+    .skipbo-discards .skipbo-pile { min-width:0; }
+    .skipbo-discards .skipbo-pile > span { font-size:.6rem; white-space:nowrap; }
+    @media(max-width:600px) { .skipbo-players { grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.3rem; } .skipbo-seat { padding:.25rem; } .skipbo-seat-head strong { font-size:.75rem; } .skipbo-table-head { gap:.35rem; } .skipbo-builds { gap:.25rem; } .skipbo-builds .skipbo-pile { min-width:3.5rem; flex-basis:3.5rem; } }
+
     .skipbo-seat .skipbo-card { width:2.4rem; height:3.4rem; }
     .skipbo-seat .skipbo-card-main { font-size:1.65rem; }
     .skipbo-seat .skipbo-card[data-value="wild"] .skipbo-card-main { font-size:.56rem; }
@@ -3097,9 +3105,10 @@
       if(g.lastPlay){const last=cardElement(header,'div','','skipbo-pile');cardElement(last,'strong','Last played');skipboCard(last,g.lastPlay.card,'Last played '+name(g.lastPlay.card));cardElement(last,'span',gameState.players[g.lastPlay.seat].name+' · '+(g.lastPlay.destination==='build'?'Build ':'Discard ')+(g.lastPlay.pile+1)+(g.lastPlay.completed?' · completed':''));}
       const builds=cardElement(header,'div','','skipbo-builds');g.builds.forEach((b,i)=>{const wrap=cardElement(builds,'div','','skipbo-pile');cardElement(wrap,'span','Build '+(i+1)+' · next '+(b.count+1));skipboCard(wrap,b.top,'Build '+(i+1)+(b.top?' top '+name(b.top):', empty'),()=>send({type:'build',...skipboSelected,pile:i}),active&&!!skipboSelected);
         if(b.cards?.length>1){const hist=cardElement(wrap,'div','','skipbo-card-history');hist.setAttribute('aria-label','Cards in building pile '+(i+1));b.cards.slice(0,-1).forEach((c,j)=>skipboCard(hist,c,'Position '+(j+1)+' '+name(c)));}});
-      for(let i=0;i<gameState.players.length;i++){const ps=cardElement(panel,'div','','skipbo-seat'),st=g.stocks[i];cardElement(ps,'strong',gameState.players[i].name+' · Stock '+st.count);
-        skipboCard(ps,st.top,gameState.players[i].name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
-        g.discards[i].forEach((d,j)=>{const wrap=cardElement(ps,'div','','skipbo-pile');cardElement(wrap,'span','Discard '+(j+1)+' · '+d.count);
+      const players=cardElement(panel,'div','','skipbo-players');
+      for(let i=0;i<gameState.players.length;i++){const ps=cardElement(players,'section','','skipbo-seat'),st=g.stocks[i],seatHead=cardElement(ps,'div','','skipbo-seat-head');cardElement(seatHead,'strong',gameState.players[i].name+' · Stock '+st.count);
+        skipboCard(seatHead,st.top,gameState.players[i].name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
+        const discards=cardElement(ps,'div','','skipbo-discards');g.discards[i].forEach((d,j)=>{const wrap=cardElement(discards,'div','','skipbo-pile');cardElement(wrap,'span','Discard '+(j+1)+' · '+d.count);
           const discardHand=active&&i===seat&&skipboSelected?.source==='hand';
           const fn=i===seat?(discardHand?()=>send({type:'discard',card:skipboSelected.card,pile:j}):d.top?()=>select('discard',d.top,j):null):null;
           skipboCard(wrap,d.top,discardHand?'Discard selected hand card to pile '+(j+1):'Discard '+(j+1)+' '+name(d.top),fn,active,selected('discard',d.top,j));
