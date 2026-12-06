@@ -446,6 +446,29 @@
     @media (min-width:701px) and (min-height:600px) {
       #tabletop-area > *, #card-hand-dock > *, #rack-area > * { zoom:1.25; }
     }
+    @media (max-height:600px) {
+      #screen-game.castle-game { height:100dvh; min-height:0; overflow:hidden; }
+      .castle-game #tabletop-area { flex:1 1 0; min-height:0; padding:.25rem; overflow-y:auto; }
+      .castle-game #castle-table:not([hidden]) { gap:.2rem; }
+      .castle-game #castle-table .castle-panel { padding:.2rem; }
+      .castle-game .castle-seat-header { flex-wrap:nowrap; line-height:1.05; }
+      .castle-game .castle-seat-header h3 { font-size:.72rem; }
+      .castle-game .castle-seat-header .table-seat-hand { width:1.7rem; }
+      .castle-game #castle-table .castle-panel > small { display:none; }
+      .castle-game #castle-table .castle-row { margin:.12rem 0 0; gap:.18rem; }
+      .castle-game #castle-table .castle-card { width:2.45rem; min-width:0; height:2.75rem; padding:.15rem; }
+      .castle-game #castle-table .castle-stack .castle-card + .back { height:.55rem; min-height:0; }
+      .castle-game .castle-pile-status { font-size:.74rem; line-height:1.12; }
+      .castle-game .counted-deck { width:2.15rem; height:2.9rem; }
+      .castle-game #card-hand-dock { padding:.15rem .3rem; }
+      .castle-game #card-hand-dock .castle-panel { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem .4rem; padding:0; }
+      .castle-game #card-hand-dock .castle-row { margin:.1rem 0; min-width:0; }
+      .castle-game #card-hand-dock .castle-card { min-width:2.3rem; min-height:2.75rem; height:2.75rem; }
+      .castle-game #card-hand-dock .castle-action { margin:0; }
+    }
+    @media (min-width:701px) and (max-height:600px) {
+      .castle-game #castle-table:not([hidden]) { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    }
     .skipbo-builds button:enabled { outline:2px solid #ffdd44; outline-offset:2px; }
     #screen-game.skipbo-game { height:100dvh; min-height:0; overflow:hidden; }
     .skipbo-game #tabletop-area { flex:1 1 0%; min-height:0; overflow-y:auto; }
