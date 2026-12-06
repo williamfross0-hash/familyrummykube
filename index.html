@@ -349,6 +349,27 @@
     @media(max-height:540px) {
       #card-hand-dock {max-height:none;overflow:visible;}
     }
+    /* Desktop: use the width of the screen to keep the cribbage track and shop in view. */
+    @media (min-width: 1100px) and (min-height: 700px) {
+      .crib-board-track { grid-template-columns: 4.5rem repeat(10, minmax(0, 1fr)); align-items: center; }
+      .crib-board-row-label { grid-column: auto; margin: 0; border: 0; }
+      #desktop-shop-tabs { display:flex; flex-wrap:wrap; gap:.4rem; padding:.6rem 1.25rem; border-bottom:1px solid #065f46; }
+      #desktop-shop-tabs button { padding:.45rem .8rem; border-radius:.5rem; background:#065f46; color:#d1fae5; font-size:.8rem; font-weight:700; }
+      #desktop-shop-tabs button[aria-pressed="true"] { background:#fcd34d; color:#052e16; }
+      #modal-shop > div { max-width: min(72rem, 94vw); }
+      #shop-content > [data-shop-section] { display:none; }
+      #modal-shop[data-section="overview"] #shop-content > [data-shop-section="overview"],
+      #modal-shop[data-section="themes"] #shop-content > [data-shop-section="themes"],
+      #modal-shop[data-section="tiles"] #shop-content > [data-shop-section="tiles"],
+      #modal-shop[data-section="backs"] #shop-content > [data-shop-section="backs"],
+      #modal-shop[data-section="faces"] #shop-content > [data-shop-section="faces"],
+      #modal-shop[data-section="profile"] #shop-content > [data-shop-section="profile"] { display:block; }
+      #modal-shop[data-section="overview"] #shop-content > .grid { display:grid; }
+      #modal-shop[data-section="overview"] #shop-content > .flex { display:flex; }
+      #shop-themes-grid, #shop-tiles-grid, #shop-cardbacks-grid, #shop-cardfaces-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    }
+    #desktop-shop-tabs { display:none; }
+    @media (min-width: 1100px) and (min-height: 700px) { #desktop-shop-tabs { display:flex; } }
     /* Enlarge game pieces and table controls on tablets and desktops. */
     @media (min-width:701px) and (min-height:600px) {
       #tabletop-area > *, #card-hand-dock > *, #rack-area > * { zoom:1.25; }
@@ -947,12 +968,12 @@
   </div>
 
   <!-- ==================== MODAL: FAMILY COINS & THEMES SHOP ==================== -->
-  <div id="modal-shop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+  <div id="modal-shop" data-section="overview" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-emerald-950 border border-amber-500/50 rounded-3xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl animate-pop">
       <div class="px-5 py-4 border-b border-emerald-800 flex items-center justify-between gap-2">
         <div>
           <h3 class="font-display text-xl font-bold text-amber-200">🪙 Family Coins &amp; Themes</h3>
-          <p class="text-xs text-emerald-300/80">100% free virtual coins earned by playing — zero ads, zero purchases.</p>
+          <p class="text-xs text-emerald-300/80">Free virtual coins earned by playing.</p>
         </div>
         <div class="flex items-center gap-2">
           <div class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-200 font-bold text-sm">
@@ -962,9 +983,17 @@
         </div>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+      <nav id="desktop-shop-tabs" aria-label="Shop sections">
+        <button type="button" data-shop-tab="overview" aria-pressed="true">Coins</button>
+        <button type="button" data-shop-tab="themes" aria-pressed="false">Table themes</button>
+        <button type="button" data-shop-tab="tiles" aria-pressed="false">Tile styles</button>
+        <button type="button" data-shop-tab="backs" aria-pressed="false">Card backs</button>
+        <button type="button" data-shop-tab="faces" aria-pressed="false">Face cards</button>
+        <button type="button" data-shop-tab="profile" aria-pressed="false">Backup</button>
+      </nav>
+      <div id="shop-content" class="p-5 overflow-y-auto space-y-5 text-sm">
         <!-- Daily Check-in Bonus -->
-        <div class="bg-gradient-to-r from-amber-500/20 to-emerald-900/60 border border-amber-400/50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div data-shop-section="overview" class="bg-gradient-to-r from-amber-500/20 to-emerald-900/60 border border-amber-400/50 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div class="font-bold text-amber-200 text-base">🎁 Daily Family Bonus</div>
             <p id="daily-bonus-status" class="text-xs text-emerald-200/90 mt-0.5">Claim +200 free coins once every day!</p>
@@ -975,7 +1004,7 @@
         </div>
 
         <!-- How Coins Are Earned -->
-        <div class="grid grid-cols-3 gap-2 text-center text-xs">
+        <div data-shop-section="overview" class="grid grid-cols-3 gap-2 text-center text-xs">
           <div class="bg-emerald-900/50 border border-emerald-700/50 rounded-xl p-2.5">
             <div class="font-bold text-amber-300">+150 🪙</div>
             <div class="text-emerald-200/80 mt-0.5">Winner Bonus</div>
@@ -990,34 +1019,34 @@
           </div>
         </div>
 
-        <p class="text-xs text-amber-200">🎉 Win three games in a row to earn 300 bonus coins! Each additional three-win milestone earns another bonus. A completed loss resets your streak.</p>
+        <p data-shop-section="overview" class="text-xs text-amber-200">🎉 Win three games in a row to earn 300 bonus coins! Each additional three-win milestone earns another bonus. A completed loss resets your streak.</p>
 
         <!-- Table Felt Themes -->
-        <div>
+        <div data-shop-section="themes">
           <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">Table Felt Themes</h4>
           <div id="shop-themes-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
         <!-- Tile Styles -->
-        <div>
+        <div data-shop-section="tiles">
           <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">Tile Styles</h4>
           <div id="shop-tiles-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-        <div>
+        <div data-shop-section="backs">
           <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">Card Backs · Fractal Collection</h4>
           <p class="text-xs text-emerald-200 mb-2">Your selection appears on face-down cards on this device. Save or restore your profile to transfer purchases.</p>
           <div id="shop-cardbacks-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-        <div>
+        <div data-shop-section="faces">
           <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2">Face Cards · Character Collection</h4>
           <p class="text-xs text-emerald-200 mb-2">Choose artwork for jacks, queens and kings on this device. Card ranks and suits stay visible.</p>
           <div id="shop-cardfaces-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
         <!-- Profile Backup / Restore (Helpful for Google Sites Embeds & Device Transfers) -->
-        <div class="bg-emerald-900/50 border border-emerald-700/60 rounded-2xl p-3.5 space-y-2">
+        <div data-shop-section="profile" class="bg-emerald-900/50 border border-emerald-700/60 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-xs text-amber-200">💾 Backup &amp; Restore Profile</span>
             <span id="shop-embed-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">Preview Sandbox</span>
@@ -5732,6 +5761,11 @@
       });
 
       // Coins & Themes Shop Modal
+      document.querySelectorAll('[data-shop-tab]').forEach(button => button.addEventListener('click', () => {
+        $('modal-shop').dataset.section = button.dataset.shopTab;
+        document.querySelectorAll('[data-shop-tab]').forEach(tab => tab.setAttribute('aria-pressed', String(tab === button)));
+        $('shop-content').scrollTop = 0;
+      }));
       $('btn-open-shop-home').addEventListener('click', openShopModal);
       $('btn-open-shop-lobby').addEventListener('click', openShopModal);
       $('btn-open-shop-game').addEventListener('click', openShopModal);
