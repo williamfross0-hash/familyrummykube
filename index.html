@@ -525,10 +525,13 @@
     }
     .crib-board-track { grid-template-columns:3.8rem repeat(10,minmax(0,1fr)); align-items:center; }
     .crib-board-row-label { grid-column:auto; margin:0; border:0; }
+    .castle-panel .crib-board { margin-inline:0; }
+    .castle-panel:has(.crib-board) > .counted-pile { align-items:flex-start; justify-self:start; }
     @media (min-width:701px) {
-      #castle-table .castle-panel:has(.crib-board) { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); align-content:start; align-items:start; column-gap:.7rem; }
-      .castle-panel:has(.crib-board) > :not(.crib-board) { grid-column:1; }
-      .castle-panel .crib-board { grid-column:2; grid-row:1 / span 12; width:100%; margin:0; }
+      #castle-table .castle-panel:has(.crib-board) { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-content:start; align-items:start; column-gap:.7rem; }
+      .castle-panel:has(.crib-board) > :not(.crib-board,.counted-pile) { grid-column:2; }
+      .castle-panel:has(.crib-board) > .counted-pile { grid-column:1; grid-row:1; }
+      .castle-panel .crib-board { grid-column:1; grid-row:2 / span 12; width:100%; margin:0; }
     }
     @media (min-width:640px) and (max-height:480px) {
       #screen-game:not(.hidden):not(.castle-game):not(.skipbo-game):has(#card-hand-dock:not([hidden])) {
