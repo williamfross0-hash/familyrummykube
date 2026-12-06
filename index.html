@@ -416,6 +416,18 @@
     @media (min-width:701px) and (min-height:600px) {
       #tabletop-area > *, #card-hand-dock > *, #rack-area > * { zoom:1.25; }
     }
+    .skipbo-builds button:enabled { outline:2px solid #ffdd44; outline-offset:2px; }
+    #screen-game.skipbo-game { height:100dvh; min-height:0; overflow:hidden; }
+    .skipbo-game #tabletop-area { flex:1 1 0%; min-height:0; overflow-y:auto; }
+    .skipbo-game #card-hand-dock { flex:none; max-height:34dvh; overflow-y:auto; }
+    .skipbo-game #card-hand-dock .castle-row { margin:.15rem 0; }
+    @media (min-width:701px) and (max-height:850px) {
+      .skipbo-game #tabletop-area > *, .skipbo-game #card-hand-dock > * { zoom:1; }
+      .skipbo-players { grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
+    }
+    @media (max-height:540px) {
+      .skipbo-game #card-hand-dock .skipbo-card { width:2.5rem; height:3.2rem; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
@@ -3083,14 +3095,31 @@
       }else if(a.type==='discard'){if(!Number.isInteger(a.pile)||a.pile<0||a.pile>3)return;const idx=p.rack.findIndex(c=>c.id===a.card);if(idx<0)return;const c=p.rack.splice(idx,1)[0];g.discards[seat][a.pile].push(c);g.lastPlay={seat,card:c,destination:'discard',pile:a.pile,completed:false};g.actor=(seat+1)%gameState.players.length;gameState.turnIndex=g.actor;skipboRefill(g.actor);
       }else if(a.type==='pass'&&!p.rack.length&&!g.draw.length){g.actor=(seat+1)%gameState.players.length;gameState.turnIndex=g.actor;skipboRefill(g.actor);}else return;
       g.turn++;broadcastState();scheduleBotIfNeeded();}
+    function chooseSkipboDiscard(hand, piles) {
+      let best = null;
+      for (const card of hand) {
+        for (const [index, pile] of piles.entries()) {
+          const top = pile[pile.length - 1];
+          let rank = 3;
+          if (!top) rank = 2;
+          else if (top.value === card.value + 1) rank = 0;
+          else if (top.value === card.value) rank = 1;
+          if (!best || rank < best.rank || (rank === best.rank && pile.length < best.depth)) {
+            best = {card:card.id, pile:index, rank, depth:pile.length};
+          }
+        }
+      }
+      return best ? {type:'discard', card:best.card, pile:best.pile} : {type:'pass'};
+    }
+
     function skipboBotTurn(p){const g=gameState.skipbo,seat=g.actor;const sources=[['stock',g.stocks[seat][g.stocks[seat].length-1]],...g.discards[seat].map((a,i)=>['discard',a[a.length-1],i]),...p.rack.map(c=>['hand',c])];
       for(const [source,c,index] of sources){if(!c)continue;const pile=g.builds.findIndex(x=>skipboLegal(c,x));if(pile>=0)return applySkipboAction(p.id,{type:'build',source,index,card:c.id,pile,round:g.id,turn:g.turn});}
-      const c=p.rack[0];applySkipboAction(p.id,c?{type:'discard',card:c.id,pile:0,round:g.id,turn:g.turn}:{type:'pass',round:g.id,turn:g.turn});}
+      applySkipboAction(p.id,{...chooseSkipboDiscard(p.rack,g.discards[seat]),round:g.id,turn:g.turn});}
     let skipboSelected=null;
     function skipboCard(parent,card,label,fn,enabled=true,selected=false){
       const el=cardElement(parent,fn?'button':'div','','skipbo-card'+(!card?' empty':'')+(selected?' selected':''));
       if(fn){el.type='button';el.disabled=!enabled;el.onclick=fn;}el.setAttribute('aria-label',label);
-      if(!card){cardElement(el,'span',label,'skipbo-card-main');return el;}
+      if(!card)return el;
       const v=card.value,face=v===0?'SKIP-BO':String(v);el.dataset.value=v===0?'wild':String(v);
       el.style.setProperty('--skipbo-color',v<=4?'#1279b3':v<=8?'#138c5a':'#df3035');
       cardElement(el,'span',v===0?'★':String(v),'skipbo-card-corner');cardElement(el,'span',face,'skipbo-card-main');cardElement(el,'span',v===0?'★':String(v),'skipbo-card-corner bottom');return el;
@@ -3099,15 +3128,28 @@
       if(skipboSelected && skipboSelected.key!==g.id+'/'+g.turn)skipboSelected=null;
       const send=a=>sendAction({...a,round:g.id,turn:g.turn});const name=c=>c?(c.value===0?'Skip-Bo wild':String(c.value)):'empty';
       const button=(parent,label,fn,enabled=true)=>{const b=cardElement(parent,'button',label,'castle-action');b.disabled=!enabled;b.onclick=fn;return b;};
-      const select=(source,c,index)=>{skipboSelected={source,card:c.id,index,key:g.id+'/'+g.turn};renderGameTable();};
+      const select=(source,c,index)=>{skipboSelected={source,card:c.id,value:c.value,index,key:g.id+'/'+g.turn};renderGameTable();};
       const selected=(source,c,index)=>!!c&&skipboSelected?.source===source&&skipboSelected.card===c.id&&(source!=='discard'||skipboSelected.index===index);
-      const panel=cardPanel(root,'Skip-Bo · '+gameState.players[g.actor].name+'’s turn · Draw '+g.drawCount);cardElement(panel,'p','Select a card, then a building pile. Select a hand card and a discard pile to end your turn.','skipbo-instructions');
+      const turnText = active ? 'Your turn' : 'Waiting for '+gameState.players[g.actor].name;
+      $('turn-status-text').textContent = isHostDisconnected ? 'Connection lost' :
+        gameState.status === 'round_end' ? 'Round complete' : turnText;
+      const canBuild = pile => active && skipboSelected &&
+        (skipboSelected.value === 0 || skipboSelected.value === pile.count + 1);
+      const panel=cardPanel(root,'Skip-Bo · Draw '+g.drawCount);
+      cardElement(panel,'p','Select a card, then a building pile. Select a hand card and a discard pile to end your turn.','skipbo-instructions');
+      if (active && skipboSelected && !g.builds.some(canBuild)) {
+        const hint = cardElement(panel,'p','No build pile accepts this '+skipboSelected.value+'.');
+        hint.setAttribute('role','status');
+      }
       const header=cardElement(panel,'div','','skipbo-table-head');
       if(g.lastPlay){const last=cardElement(header,'div','','skipbo-pile');cardElement(last,'strong','Last played');skipboCard(last,g.lastPlay.card,'Last played '+name(g.lastPlay.card));cardElement(last,'span',gameState.players[g.lastPlay.seat].name+' · '+(g.lastPlay.destination==='build'?'Build ':'Discard ')+(g.lastPlay.pile+1)+(g.lastPlay.completed?' · completed':''));}
-      const builds=cardElement(header,'div','','skipbo-builds');g.builds.forEach((b,i)=>{const wrap=cardElement(builds,'div','','skipbo-pile');cardElement(wrap,'span','Build '+(i+1)+' · next '+(b.count+1));skipboCard(wrap,b.top,'Build '+(i+1)+(b.top?' top '+name(b.top):', empty'),()=>send({type:'build',...skipboSelected,pile:i}),active&&!!skipboSelected);
+      const builds=cardElement(header,'div','','skipbo-builds');g.builds.forEach((b,i)=>{const wrap=cardElement(builds,'div','','skipbo-pile');cardElement(wrap,'span','Build '+(i+1)+' · next '+(b.count+1));skipboCard(wrap,b.top,'Build '+(i+1)+(b.top?' top '+name(b.top):', empty'),()=>send({type:'build',...skipboSelected,pile:i}),canBuild(b));
         if(b.cards?.length>1){const hist=cardElement(wrap,'div','','skipbo-card-history');hist.setAttribute('aria-label','Cards in building pile '+(i+1));b.cards.slice(0,-1).forEach((c,j)=>skipboCard(hist,c,'Position '+(j+1)+' '+name(c)));}});
       const players=cardElement(panel,'div','','skipbo-players');
-      for(let i=0;i<gameState.players.length;i++){const ps=cardElement(players,'section','','skipbo-seat'),st=g.stocks[i],seatHead=cardElement(ps,'div','','skipbo-seat-head');cardElement(seatHead,'strong',gameState.players[i].name+' · Stock '+st.count);
+      for(let i=0;i<gameState.players.length;i++){const ps=cardElement(players,'section','','skipbo-seat'),st=g.stocks[i],seatHead=cardElement(ps,'div','','skipbo-seat-head');const player = gameState.players[i];
+        const handCount = isHost || i===seat ? player.rack.length : player.rackCount;
+        cardElement(seatHead,'strong',player.name+' · Stock '+st.count+' · Hand '+handCount+
+          (i===g.actor && gameState.status==='playing' ? ' · Playing' : ''));
         skipboCard(seatHead,st.top,gameState.players[i].name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
         const discards=cardElement(ps,'div','','skipbo-discards');g.discards[i].forEach((d,j)=>{const wrap=cardElement(discards,'div','','skipbo-pile');cardElement(wrap,'span','Discard '+(j+1)+' · '+d.count);
           const discardHand=active&&i===seat&&skipboSelected?.source==='hand';
@@ -4668,33 +4710,33 @@
       // Lobby Voice Button
       const lobbyBtn = $('btn-voice-lobby');
       if (lobbyBtn) {
-        lobbyBtn.classList.toggle('hidden', !online);
         lobbyBtn.textContent = isVoiceActive
           ? (isVoiceMuted ? `🔇 Voice Muted (${count})` : `🎙️ Voice On (${count})`)
           : (count > 0 ? `🎙️ Join Voice (${count})` : '🎙️ Join Voice');
         lobbyBtn.className = isVoiceActive
           ? 'px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-xs font-extrabold border border-emerald-300 shadow transition'
           : 'px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-100 text-xs font-bold border border-emerald-600/70 transition';
+        lobbyBtn.classList.toggle('hidden', !online);
       }
 
       // Game HUD Voice & Mute Buttons
       const hudBtn = $('btn-voice-hud');
       const muteHudBtn = $('btn-mute-hud');
       if (hudBtn) {
-        hudBtn.classList.toggle('hidden', !online);
         hudBtn.textContent = isVoiceActive
           ? `🎙️ Live (${count})`
           : (count > 0 ? `🎙️ (${count})` : '🎙️ Voice');
         hudBtn.className = isVoiceActive
           ? 'px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 border border-emerald-300 text-emerald-950 text-xs font-extrabold shadow transition'
           : 'px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-emerald-600/70 text-emerald-100 text-xs font-bold transition';
+        hudBtn.classList.toggle('hidden', !online);
       }
       if (muteHudBtn) {
-        muteHudBtn.classList.toggle('hidden', !online || !isVoiceActive);
         muteHudBtn.textContent = isVoiceMuted ? '🔇' : '🎤';
         muteHudBtn.className = isVoiceMuted
           ? 'px-2.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 border border-rose-400 text-white text-xs font-bold transition'
           : 'px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-emerald-600/70 text-emerald-100 text-xs font-bold transition';
+        muteHudBtn.classList.toggle('hidden', !online || !isVoiceActive);
       }
 
       // Chat Drawer Voice Panel
@@ -4718,20 +4760,20 @@
 
       const muteDrawerBtn = $('btn-mute-drawer');
       if (muteDrawerBtn) {
-        muteDrawerBtn.classList.toggle('hidden', !isVoiceActive);
         muteDrawerBtn.textContent = isVoiceMuted ? '🔇 Muted' : '🎤 Live';
         muteDrawerBtn.className = isVoiceMuted
           ? 'px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 border border-rose-400 text-white text-[11px] font-bold transition'
           : 'px-2 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-emerald-100 text-[11px] font-bold transition';
+        muteDrawerBtn.classList.toggle('hidden', !isVoiceActive);
       }
 
       const deafenBtn = $('btn-deafen-drawer');
       if (deafenBtn) {
-        deafenBtn.classList.toggle('hidden', !isVoiceActive);
         deafenBtn.textContent = isVoiceDeafened ? '🔇' : '🔊';
         deafenBtn.className = isVoiceDeafened
           ? 'px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 border border-amber-300 text-white text-[11px] font-bold transition'
           : 'px-2 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 border border-emerald-600 text-emerald-100 text-[11px] font-bold transition';
+        deafenBtn.classList.toggle('hidden', !isVoiceActive);
       }
 
       const listEl = $('voice-participants-list');
@@ -5144,7 +5186,9 @@
       const unoMode=gameState.mode==="uno";
       const skipboMode=gameState.mode==="skipbo";
       const cardMode = skipboMode || unoMode || cribMode || ginMode || castleMode || heartsMode || spadesMode;
-      renderTableSeats(me, cardMode);
+      $('screen-game').classList.toggle('skipbo-game',skipboMode);
+      if (skipboMode) $('table-seats').hidden = true;
+      else renderTableSeats(me, cardMode);
       $('game-pool-count').parentElement.style.display = (heartsMode || spadesMode || ginMode || cribMode || unoMode || skipboMode) ? 'none' : '';
       if (skipboMode || unoMode || cribMode || ginMode || heartsMode || spadesMode) $('game-round-num').textContent = gameState[gameState.mode].hand;
       $('castle-table').hidden = !cardMode;
