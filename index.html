@@ -537,6 +537,23 @@
       #tabletop-area { padding:.25rem; gap:.25rem; }
       #tabletop-area .table-seats { grid-template-columns:repeat(4,minmax(0,1fr)); }
     }
+    @media (max-width:1050px), (max-height:600px) {
+      .skipbo-players { grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
+      .skipbo-seat-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.1rem .2rem; }
+      .skipbo-seat-head > .skipbo-card { grid-column:2; grid-row:1 / span 2; }
+      .skipbo-seat-head .table-seat-hand { min-height:0; justify-content:start; padding:0; }
+      .skipbo-seat-head .table-seat-card { width:.75rem; height:1rem; margin-left:-.45rem; }
+      .skipbo-seat-head .table-seat-card:first-child { margin-left:0; }
+      .skipbo-seat .skipbo-card { width:min(100%,2.25rem); height:2.8rem; }
+      .skipbo-seat-head > .skipbo-card { width:2.15rem; }
+      .skipbo-discards .skipbo-pile > span { white-space:normal; text-align:center; }
+      .skipbo-builds { flex:1 1 14rem; }
+    }
+    @media (max-width:480px) {
+      .skipbo-players { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .skipbo-builds .skipbo-pile { min-width:0; flex:1 1 0%; }
+      .skipbo-builds .skipbo-card { max-width:100%; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
