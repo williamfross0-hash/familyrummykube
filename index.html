@@ -194,6 +194,16 @@
     .skipbo-card:focus-visible { outline:3px solid #ffdd44; outline-offset:2px; }
     .skipbo-card:disabled { cursor:default; }
     .skipbo-pile { display:inline-flex; flex-direction:column; align-items:center; gap:.15rem; font-size:.68rem; line-height:1.15; }
+    .skipbo-table-head { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.8rem; }
+    .skipbo-builds { display:flex; flex:1 1 24rem; flex-wrap:wrap; gap:.5rem; }
+    .skipbo-builds .skipbo-pile { min-width:4.4rem; flex:1 1 4.4rem; }
+    .skipbo-card-history { display:flex; flex-wrap:wrap; justify-content:center; gap:2px; max-width:9rem; }
+    .skipbo-card-history .skipbo-card { width:1.45rem; height:2rem; border-width:1px; border-radius:.2rem; }
+    .skipbo-card-history .skipbo-card-main { font-size:.85rem; }
+    .skipbo-card-history .skipbo-card[data-value="wild"] .skipbo-card-main { font-size:.33rem; }
+    .skipbo-card-history .skipbo-card-corner { display:none; }
+    .skipbo-history-detail { max-width:10rem; font-size:.65rem; }
+    .skipbo-history-detail summary { cursor:pointer; }
     .skipbo-seat { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; margin:.25rem 0; }
     .skipbo-seat .skipbo-card { width:2.4rem; height:3.4rem; }
     .skipbo-seat .skipbo-card-main { font-size:1.65rem; }
@@ -3050,18 +3060,18 @@
     function skipboRefill(seat){const g=gameState.skipbo,p=gameState.players[seat];while(p.rack.length<5&&g.draw.length)p.rack.push(g.draw.pop());}
     function startSkipbo(){clearTimeout(botTimeout);stopTimer();const d=skipboDeck(),n=gameState.players.length,count=n<=4?30:20;
       gameState.players.forEach(p=>p.rack=[]);const stocks=gameState.players.map(()=>d.splice(0,count));
-      gameState.skipbo={id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),hand:1,turn:0,actor:0,draw:d,stocks,discards:gameState.players.map(()=>[[],[],[],[]]),builds:[[],[],[],[]],message:''};
+      gameState.skipbo={id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),hand:1,turn:0,actor:0,draw:d,stocks,discards:gameState.players.map(()=>[[],[],[],[]]),builds:[[],[],[],[]],lastPlay:null,message:''};
       gameState.roundNumber++;Object.assign(gameState,{status:'playing',board:[],pool:[],turnPlacedTileIds:[],lastRoundSummary:null,turnIndex:0});skipboRefill(0);addSystemLog('Skip-Bo dealt.');broadcastState();scheduleBotIfNeeded();}
-    function skipboView(){const g=gameState.skipbo;return {id:g.id,hand:g.hand,turn:g.turn,actor:g.actor,drawCount:g.draw.length,stocks:g.stocks.map(a=>({count:a.length,top:a[a.length-1]||null})),discards:g.discards.map(ds=>ds.map(a=>({count:a.length,top:a[a.length-1]||null}))),builds:g.builds.map(a=>({count:a.length,top:a[a.length-1]||null})),message:g.message};}
+    function skipboView(){const g=gameState.skipbo;return {id:g.id,hand:g.hand,turn:g.turn,actor:g.actor,drawCount:g.draw.length,stocks:g.stocks.map(a=>({count:a.length,top:a[a.length-1]||null})),discards:g.discards.map(ds=>ds.map(a=>({count:a.length,top:a[a.length-1]||null,cards:a.slice()}))),builds:g.builds.map(a=>({count:a.length,top:a[a.length-1]||null,cards:a.slice()})),lastPlay:g.lastPlay,message:g.message};}
     function skipboLegal(c,pile){return c && (c.value===0 || c.value===pile.length+1);}
     function applySkipboAction(pid,a){const g=gameState.skipbo,seat=gameState.players.findIndex(p=>p.id===pid);if(!g||gameState.status!=='playing'||seat!==g.actor||seat<0||!gameState.players[seat].connected||a?.round!==g.id||a.turn!==g.turn)return;
       const p=gameState.players[seat];
       if(a.type==='build'){if(!Number.isInteger(a.pile)||a.pile<0||a.pile>3)return;let src;if(a.source==='hand')src=p.rack;else if(a.source==='stock')src=g.stocks[seat];else if(a.source==='discard'&&Number.isInteger(a.index)&&a.index>=0&&a.index<4)src=g.discards[seat][a.index];else return;
-        const idx=a.source==='hand'?src.findIndex(c=>c.id===a.card):src.length-1;const c=src[idx];if(!c||c.id!==a.card||!skipboLegal(c,g.builds[a.pile]))return;src.splice(idx,1);g.builds[a.pile].push(c);
+        const idx=a.source==='hand'?src.findIndex(c=>c.id===a.card):src.length-1;const c=src[idx];if(!c||c.id!==a.card||!skipboLegal(c,g.builds[a.pile]))return;src.splice(idx,1);g.builds[a.pile].push(c);g.lastPlay={seat,card:c,destination:'build',pile:a.pile,completed:g.builds[a.pile].length===12};
         if(g.builds[a.pile].length===12){g.draw.push(...g.builds[a.pile]);g.builds[a.pile]=[];shuffleDeck(g.draw);}
         if(a.source==='stock'&&!g.stocks[seat].length){gameState.lastRoundSummary={skipboId:g.id,roundNumber:gameState.roundNumber,winnerId:p.id,winnerName:p.name,scores:gameState.players.map((x,i)=>({id:x.id,name:x.name,cardsLeft:g.stocks[i].length,isWinner:i===seat,eligible:x.connected&&!x.isBot}))};gameState.status='round_end';}
         else if(!p.rack.length)skipboRefill(seat);
-      }else if(a.type==='discard'){if(!Number.isInteger(a.pile)||a.pile<0||a.pile>3)return;const idx=p.rack.findIndex(c=>c.id===a.card);if(idx<0)return;g.discards[seat][a.pile].push(p.rack.splice(idx,1)[0]);g.actor=(seat+1)%gameState.players.length;gameState.turnIndex=g.actor;skipboRefill(g.actor);
+      }else if(a.type==='discard'){if(!Number.isInteger(a.pile)||a.pile<0||a.pile>3)return;const idx=p.rack.findIndex(c=>c.id===a.card);if(idx<0)return;const c=p.rack.splice(idx,1)[0];g.discards[seat][a.pile].push(c);g.lastPlay={seat,card:c,destination:'discard',pile:a.pile,completed:false};g.actor=(seat+1)%gameState.players.length;gameState.turnIndex=g.actor;skipboRefill(g.actor);
       }else if(a.type==='pass'&&!p.rack.length&&!g.draw.length){g.actor=(seat+1)%gameState.players.length;gameState.turnIndex=g.actor;skipboRefill(g.actor);}else return;
       g.turn++;broadcastState();scheduleBotIfNeeded();}
     function skipboBotTurn(p){const g=gameState.skipbo,seat=g.actor;const sources=[['stock',g.stocks[seat][g.stocks[seat].length-1]],...g.discards[seat].map((a,i)=>['discard',a[a.length-1],i]),...p.rack.map(c=>['hand',c])];
@@ -3083,13 +3093,17 @@
       const select=(source,c,index)=>{skipboSelected={source,card:c.id,index,key:g.id+'/'+g.turn};renderGameTable();};
       const selected=(source,c,index)=>!!c&&skipboSelected?.source===source&&skipboSelected.card===c.id&&(source!=='discard'||skipboSelected.index===index);
       const panel=cardPanel(root,'Skip-Bo · '+gameState.players[g.actor].name+'’s turn · Draw '+g.drawCount);cardElement(panel,'p','Select a card, then a building pile. Select a hand card and a discard pile to end your turn.');
-      const builds=cardElement(panel,'div','','castle-row');g.builds.forEach((b,i)=>{const wrap=cardElement(builds,'div','','skipbo-pile');cardElement(wrap,'span','Build '+(i+1)+' · next '+(b.count+1));skipboCard(wrap,b.top,'Build '+(i+1)+(b.top?' top '+name(b.top):', empty'),()=>send({type:'build',...skipboSelected,pile:i}),active&&!!skipboSelected);});
+      const header=cardElement(panel,'div','','skipbo-table-head');
+      if(g.lastPlay){const last=cardElement(header,'div','','skipbo-pile');cardElement(last,'strong','Last played');skipboCard(last,g.lastPlay.card,'Last played '+name(g.lastPlay.card));cardElement(last,'span',gameState.players[g.lastPlay.seat].name+' · '+(g.lastPlay.destination==='build'?'Build ':'Discard ')+(g.lastPlay.pile+1)+(g.lastPlay.completed?' · completed':''));}
+      const builds=cardElement(header,'div','','skipbo-builds');g.builds.forEach((b,i)=>{const wrap=cardElement(builds,'div','','skipbo-pile');cardElement(wrap,'span','Build '+(i+1)+' · next '+(b.count+1));skipboCard(wrap,b.top,'Build '+(i+1)+(b.top?' top '+name(b.top):', empty'),()=>send({type:'build',...skipboSelected,pile:i}),active&&!!skipboSelected);
+        if(b.cards?.length>1){const hist=cardElement(wrap,'div','','skipbo-card-history');hist.setAttribute('aria-label','Cards in building pile '+(i+1));b.cards.slice(0,-1).forEach((c,j)=>skipboCard(hist,c,'Position '+(j+1)+' '+name(c)));}});
       for(let i=0;i<gameState.players.length;i++){const ps=cardElement(panel,'div','','skipbo-seat'),st=g.stocks[i];cardElement(ps,'strong',gameState.players[i].name+' · Stock '+st.count);
         skipboCard(ps,st.top,gameState.players[i].name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
-        g.discards[i].forEach((d,j)=>{const wrap=cardElement(ps,'div','','skipbo-pile');cardElement(wrap,'span','Discard '+(j+1));
+        g.discards[i].forEach((d,j)=>{const wrap=cardElement(ps,'div','','skipbo-pile');cardElement(wrap,'span','Discard '+(j+1)+' · '+d.count);
           const discardHand=active&&i===seat&&skipboSelected?.source==='hand';
           const fn=i===seat?(discardHand?()=>send({type:'discard',card:skipboSelected.card,pile:j}):d.top?()=>select('discard',d.top,j):null):null;
-          skipboCard(wrap,d.top,discardHand?'Discard selected hand card to pile '+(j+1):'Discard '+(j+1)+' '+name(d.top),fn,active,selected('discard',d.top,j));});}
+          skipboCard(wrap,d.top,discardHand?'Discard selected hand card to pile '+(j+1):'Discard '+(j+1)+' '+name(d.top),fn,active,selected('discard',d.top,j));
+          if(d.cards?.length>1){const detail=cardElement(wrap,'details','','skipbo-history-detail');cardElement(detail,'summary','View pile');const hist=cardElement(detail,'div','','skipbo-card-history');d.cards.forEach((c,k)=>skipboCard(hist,c,'Discard '+(j+1)+' card '+(k+1)+' '+name(c)));}});}
       const hand=cardPanel(root,'Your hand'+(skipboSelected?' · Card selected':''));const row=cardElement(hand,'div','','castle-row');for(const c of me.rack)skipboCard(row,c,'Select '+name(c),()=>select('hand',c),active,selected('hand',c));
       if(active&&!me.rack.length&&!g.drawCount)button(row,'Pass',()=>send({type:'pass'}));}
 
