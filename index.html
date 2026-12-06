@@ -526,7 +526,7 @@
     .crib-board-track { grid-template-columns:3.8rem repeat(10,minmax(0,1fr)); align-items:center; }
     .crib-board-row-label { grid-column:auto; margin:0; border:0; }
     .castle-panel .crib-board { margin-inline:0; }
-    .castle-panel:has(.crib-board) > .counted-pile { align-items:flex-start; justify-self:start; }
+    .castle-panel:has(.crib-board) > .counted-pile { align-items:flex-start; justify-self:start; margin-block-end:.5rem; }
     @media (min-width:701px) {
       #castle-table .castle-panel:has(.crib-board) { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-content:start; align-items:start; column-gap:.7rem; }
       .castle-panel:has(.crib-board) > :not(.crib-board,.counted-pile) { grid-column:2; }
