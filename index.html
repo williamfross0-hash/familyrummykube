@@ -198,7 +198,7 @@
     .castle-pile-summary { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .85rem; }
     .castle-pile-overview { display:flex; align-items:center; gap:.6rem; max-width:100%; }
     .castle-pile-status { min-width:0; max-width:22rem; font-size:.85rem; overflow-wrap:anywhere; }
-    .castle-game #meld-status-banner, .castle-game #game-players-bar, .skipbo-game #game-players-bar { display:none; }
+    .castle-game #meld-status-banner { display:none; }
     .castle-seat-header { display:flex; align-items:center; justify-content:space-between; gap:.3rem; }
     :is(.castle-seat-header,.skipbo-seat-head) .table-seat-hand { flex:none; min-height:0; padding:0; }
     :is(.castle-seat-header,.skipbo-seat-head) .table-seat-card { width:.95rem; height:1.4rem; margin-left:-.67rem; }
@@ -303,7 +303,7 @@
     #castle-table, #castle-table > *, #chat-input, input, select { min-width: 0; }
     #castle-table, #castle-table select, #castle-table button { max-width: 100%; }
     #board-sets-container > div { max-width: 100%; flex-wrap: wrap; }
-    #game-players-bar, #player-rack { overscroll-behavior-x: contain; }
+    #player-rack { overscroll-behavior-x: contain; }
     #rack-area { padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
     #modal-round-end > div, #modal-host-disconnected > div {
       max-height: 100%; overflow-y: auto;
@@ -317,7 +317,6 @@
       #screen-home > div, #screen-lobby > div { padding: .875rem; }
       #screen-game header > div:last-child, #rack-area > div:first-child > div,
       #screen-lobby .flex.items-center, #screen-home .flex.items-center { flex-wrap: wrap; }
-      #game-players-bar { order: 1; width: 100%; }
       .rules-tabs { padding: .375rem .5rem; }
       .rules-tabs button { padding: .375rem .5rem; }
       #modal-rules > div > div, #modal-shop > div > div { padding-left: .75rem; padding-right: .75rem; }
@@ -360,7 +359,6 @@
       #screen-game header {gap:.3rem;padding:.35rem .5rem;}
       #screen-game header > div:last-child {flex-wrap:nowrap;gap:.25rem;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;}
       #screen-game header button {flex:none;}
-      #game-players-bar {order:2;width:100%;padding:0;gap:.25rem;}
       #meld-status-banner {padding:.3rem .5rem;gap:.25rem;}
       #tabletop-area {padding:.45rem;gap:.45rem;}
       .table-seats {flex-wrap:nowrap;justify-content:flex-start;align-items:stretch;gap:.3rem;padding:.3rem;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
@@ -480,6 +478,39 @@
     }
     @media (max-height:540px) {
       .skipbo-game #card-hand-dock .skipbo-card { width:2.5rem; height:3.2rem; }
+    }
+    .table-seats:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,6.8rem),1fr)); align-items:stretch; gap:.25rem; padding:.25rem; overflow:visible; }
+    .table-seats .table-seat { min-width:0; max-width:none; padding:.2rem .25rem; }
+    .seat-hand-info { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.22rem; }
+    .seat-hand-info .table-seat-hand { min-height:0; padding:.1rem 0; }
+    .seat-hand-info .table-seat-card { width:.95rem; height:1.3rem; margin-left:-.64rem; }
+    .seat-hand-info .table-seat-card:first-child { margin-left:0; }
+    .seat-hand-info small { font-size:.7rem; line-height:1; }
+    .hearts-seat.active { outline:2px solid #fbbf24; outline-offset:-2px; }
+    @media (min-width:701px) {
+      .hearts-seats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+      .spades-seats .hearts-seat:nth-child(n) { grid-column:auto; grid-row:auto; }
+    }
+    #screen-game { height:100dvh; min-height:0; overflow:hidden; }
+    #tabletop-area { flex:1 1 0%; min-height:0; overflow:auto; }
+    @media (max-width:1050px), (max-height:850px) {
+      #screen-game:not(.castle-game):not(.skipbo-game) #tabletop-area > *,
+      #screen-game:not(.castle-game):not(.skipbo-game) #card-hand-dock > *,
+      #rack-area > * { zoom:1; }
+      #card-hand-dock .castle-row:has(> .castle-card), #card-hand-dock .castle-row:has(> .uno-card) { flex-wrap:wrap; gap:.18rem; overflow:visible; }
+      #player-rack { flex-wrap:wrap; gap:.18rem; min-height:0; }
+      #player-rack .rummy-tile { width:2.45rem; height:3rem; }
+    }
+    @media (max-width:700px), (max-height:600px) {
+      #card-hand-dock { max-height:39dvh; overflow-y:auto; }
+      #rack-area { max-height:43dvh; overflow-y:auto; padding:.2rem .4rem; }
+      .table-seats:not([hidden]) { grid-template-columns:repeat(auto-fit,minmax(min(100%,5.3rem),1fr)); }
+      #card-hand-dock .castle-row > .castle-card + .castle-card { margin-left:-.95rem; }
+      #card-hand-dock .castle-row > .castle-card:first-child { margin-left:0; }
+      #card-hand-dock .castle-row:has(> .castle-card) { padding-left:1rem; }
+      .hearts-seats { margin:.2rem 0; gap:.2rem; }
+      .hearts-seat { padding:.25rem; }
+      .crib-board { margin:.25rem auto; }
     }
   </style>
 </head>
@@ -769,8 +800,6 @@
         <span class="text-[11px] font-semibold text-emerald-300">Rd <span id="game-round-num">1</span></span>
       </div>
 
-      <!-- Center: Players Strip -->
-      <div id="game-players-bar" class="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5"></div>
 
       <!-- Right Utility Buttons -->
       <div class="flex items-center gap-1.5">
@@ -814,7 +843,7 @@
 
     <!-- Main Felt Tabletop Area -->
     <main id="tabletop-area" class="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col gap-4">
-      <section id="table-seats" class="table-seats" aria-label="Other players around the table"></section>
+      <section id="table-seats" class="table-seats" aria-label="Players around the table"></section>
       <div id="castle-table" hidden></div>
       <!-- Board Sets Grid -->
       <div id="board-sets-container" class="flex flex-wrap items-start gap-3 sm:gap-4 min-h-[120px]"></div>
@@ -2442,6 +2471,7 @@
       players.forEach((p,i)=>{
         const box=cardElement(seats,'div','','hearts-seat');
         cardElement(box,'strong',p.name+' · '+teamName(spadesTeam(i)));
+        renderPlayerHand(box,p,me,true);
         const bid=s.bids[i];
         const play=s.trick.find(t=>t.seat===i);
         cardElement(box,'div',play ? castleCardName(play.card) : '—');
@@ -2627,6 +2657,7 @@
       gameState.players.forEach((p,i) => {
         const box = cardElement(seats,'div','','hearts-seat');
         cardElement(box,'strong',p.name);
+        renderPlayerHand(box,p,me,true);
         const play = displayed.find(t => t.seat === i);
         cardElement(box,'div',h.passing ? (h.confirmed[i] ? 'Ready' : 'Choosing') : play ? castleCardName(play.card) : '—');
         cardElement(box,'small',h.taken[i] + ' taken · ' + h.totals[i] + ' total');
@@ -2880,9 +2911,9 @@
       const prompts={offer:'Take the opening discard or pass',draw:t.passes===2?'Both passed · draw from stock':'Draw from stock or discard',
         discard:'Select a card to discard',layoff:'Review layoffs and finish the hand',done:'Table finished'};
       $('turn-status-text').textContent=isHostDisconnected?'Host disconnected.':t.phase==='done'?'Table finished':active?prompts[t.phase]:gameState.players[t.actor].name+' · '+prompts[t.phase];
-      renderFaceDownPile(table,'Stock',t.stockCount);
-      cardElement(table,'p','Stock: '+t.stockCount+' · Discard: '+(t.discard?castleCardName(t.discard):'empty'));
-      if(t.discard){const disc=cardElement(table,'div','','castle-row');const face=cardElement(disc,'span',castleCardName(t.discard),'castle-card');face.style.display='inline-flex';face.style.alignItems='center';face.style.justifyContent='center';if(t.discard.suit===1||t.discard.suit===2)face.classList.add('red');face.setAttribute('aria-label','Top discard '+castleCardName(t.discard));}
+      const disc=cardElement(table,'div','','castle-pile-summary');
+      renderCountedDeck(disc,'Stock',t.stockCount);
+      if(t.discard){const face=cardElement(disc,'span',castleCardName(t.discard),'castle-card');face.style.display='inline-flex';face.style.alignItems='center';face.style.justifyContent='center';if(t.discard.suit===1||t.discard.suit===2)face.classList.add('red');face.setAttribute('aria-label','Top discard '+castleCardName(t.discard));}
       const actions=cardElement(table,'div','','castle-row');
       if (active && ['offer','draw'].includes(t.phase)) {
         if (t.passes!==2) button(actions,'Take '+castleCardName(t.discard),()=>submit({type:'up'}));
@@ -3078,14 +3109,7 @@
       cardElement(deck,'span',String(count),'deck-count');
     }
 
-    function renderFaceDownPile(parent,label,count) {
-      const pile=cardElement(parent,'div','','table-pile');
-      pile.setAttribute('aria-label',label+': '+count+' face-down card'+(count===1?'':'s'));
-      const stack=cardElement(pile,'div','','table-pile-stack');stack.setAttribute('aria-hidden','true');
-      for(let i=0;i<Math.min(count,4);i++)cardElement(stack,'span','','table-pile-back');
-      cardElement(pile,'span',label+' · '+count+' card'+(count===1?'':'s'),'table-pile-label');
-      return pile;
-    }
+
     function renderCribBoard(parent,g) {
       const board=cardElement(parent,'section','','crib-board');
       board.setAttribute('aria-label','Cribbage peg board, race to 121');
@@ -3119,7 +3143,7 @@
       const submit=a=>sendAction({...a,round:g.id,turn:g.turn});
       const panel=cardPanel(root,'Cribbage · Hand '+g.hand);
       cardElement(panel,'p',(g.seats===4?['Gold: '+g.totals[0],'Blue: '+g.totals[1]]:gameState.players.map((p,i)=>p.name+': '+g.totals[i])).join(' · ')+' · First to 121');
-      renderFaceDownPile(panel,"Dealer’s crib (face down)",g.cribCount||0);
+      renderCountedDeck(panel,'Dealer’s crib',g.cribCount||0);
       renderCribBoard(panel,g);
       if(g.seats===4) cardElement(panel,'p','Your team: '+teamName(cribTeam(seat))+' · Partner: '+gameState.players[(seat+2)%4].name);
       cardElement(panel,'p','Dealer: '+gameState.players[g.dealer].name+' · Starter: '+(g.cut?castleCardName(g.cut):'face down'));
@@ -5202,34 +5226,46 @@
       }
     }
 
-    function renderSeatHandFan(header,handCount) {
+    function renderSeatHandFan(header,handCount,tiles=false) {
       const fan = cardElement(header,'div','','table-seat-hand');
       fan.setAttribute('aria-hidden','true');
-      for (let i=0;i<Math.min(handCount,6);i++) cardElement(fan,'span','','table-seat-card');
+      for (let i=0;i<Math.min(handCount,6);i++) cardElement(fan,'span','',tiles?'table-seat-card tile':'table-seat-card');
     }
 
-    function renderTableSeats(me, cardMode) {
-      const root=$('table-seats'); root.replaceChildren();
-      if (!me) return;
-      const players=gameState.players, mySeat=players.indexOf(me);
-      // Seating is relative to the viewer, with the viewer's own hand below.
-      for (let offset=1; offset<players.length; offset++) {
-        const seat=(mySeat+offset)%players.length, player=players[seat];
-        const separateGin=gameState.mode==='gin' && ginSeatTable(seat)!==ginSeatTable(mySeat);
-        const count=separateGin ? null : (isHost ? player.rack.length : player.rackCount);
-        const box=cardElement(root,'section','','table-seat');
-        box.classList.toggle('active', seat===gameState.turnIndex && gameState.status==='playing');
-        cardElement(box,'div',player.name+(separateGin?' · other table':''),'table-seat-name');
-        const hand=cardElement(box,'div','','table-seat-hand'); hand.setAttribute('aria-hidden','true');
-        if (Number.isInteger(count) && count>0) {
-          // The count remains exact even if a very large hand must be visually compressed.
-          for(let i=0;i<Math.min(count,30);i++) cardElement(hand,'span','','table-seat-card'+(cardMode?'':' tile'));
-        }
+    function renderPlayerHand(box,player,me,cardMode) {
+      const viewer=gameState.players.indexOf(me);
+      const seat=gameState.players.indexOf(player);
+      const ginTable=gameState.mode==='gin' ? gameState.gin.tables[ginSeatTable(viewer)] : null;
+      const privateSeat=ginTable && ginSeatTable(viewer)!==ginSeatTable(seat);
+      const count=isHost || player===me ? player.rack.length : player.rackCount;
+      const active=ginTable ? ginTable.phase!=='done' && seat===ginTable.actor : seat===gameState.turnIndex;
+      box.classList.toggle('active',active && gameState.status==='playing' && !gameState.hearts?.passing);
+      if (privateSeat) {
+        cardElement(box,'small','Other table');
+      } else {
         const unit=cardMode?'card':'tile';
-        cardElement(box,'div',count===null || count===undefined ? 'Hand not visible' : count+' '+unit+(count===1?'':'s'),'table-seat-count');
-        box.setAttribute('aria-label',player.name+': '+(count===null || count===undefined?'hand not visible':count+' '+unit+(count===1?'':'s')));
+        const hand=cardElement(box,'div','','seat-hand-info');
+        cardElement(hand,'small',count+' '+unit+(count===1?'':'s'));
+        renderSeatHandFan(hand,count,!cardMode);
       }
-      root.hidden=players.length<2;
+      if (!player.connected) {
+        cardElement(box,'small','Disconnected');
+        if (isHost && !player.isBot) appendBotTakeover(box,player);
+      }
+    }
+
+    function renderTableSeats(me,cardMode) {
+      const root=$('table-seats');
+      root.replaceChildren();
+      root.hidden=!me;
+      if (!me) return;
+      const players=gameState.players, viewer=players.indexOf(me);
+      for (let offset=1;offset<=players.length;offset++) {
+        const player=players[(viewer+offset)%players.length];
+        const box=cardElement(root,'section','','table-seat');
+        cardElement(box,'strong',player.name+(player===me?' (you)':''),'table-seat-name');
+        renderPlayerHand(box,player,me,cardMode);
+      }
     }
 
     function appendBotTakeover(parent,player) {
@@ -5257,32 +5293,7 @@
       updateTimerUI();
 
       const castleMode = gameState.mode === 'castle';
-      // Render Top Players Bar
-      const pBar = $('game-players-bar');
-      pBar.innerHTML = '';
       const skipboMode = gameState.mode === 'skipbo';
-      if (!castleMode && !skipboMode) gameState.players.forEach((p, idx) => {
-        const own=ginSeatTable(gameState.players.indexOf(me));
-        const ownTable=gameState.mode==='gin'?gameState.gin.tables[own]:null;
-        const isActive = (ownTable?ownTable.phase!=='done' && idx===ownTable.actor:idx===gameState.turnIndex) && gameState.status === 'playing' && !gameState.hearts?.passing;
-        const pill = document.createElement('div');
-        pill.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border flex-shrink-0 transition ${
-          isActive
-            ? 'bg-amber-400 text-emerald-950 border-amber-200 shadow-md'
-            : 'bg-emerald-900/80 text-emerald-100 border-emerald-700/70'
-        }`;
-        const count = ownTable && ginSeatTable(idx)!==own ? "—" : p.rack && p.rack.length ? p.rack.length : (p.rackCount ?? 0);
-        const statusDot = !p.connected ? '🔴' : (p.isBot ? '🤖' : '');
-        const voiceIcon = p.voiceActive ? (p.voiceMuted ? '🔇' : '🎙️') : '';
-        pill.innerHTML = `
-          <span>${statusDot}${voiceIcon}</span>
-          <span class="max-w-[90px] truncate">${escapeHtml(p.name)}</span>
-          <span class="px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-emerald-950/20 text-emerald-950' : 'bg-emerald-950/70 text-amber-300'}">${count}</span>
-        `;
-        if (isHost && !p.connected && !p.isBot) appendBotTakeover(pill,p);
-        pBar.appendChild(pill);
-      });
-
       const heartsMode = gameState.mode === 'hearts';
       const spadesMode = gameState.mode === 'spades';
       const ginMode=gameState.mode==="gin";
@@ -5291,7 +5302,7 @@
       const cardMode = skipboMode || unoMode || cribMode || ginMode || castleMode || heartsMode || spadesMode;
       $('screen-game').classList.toggle('skipbo-game',skipboMode);
       $('screen-game').classList.toggle('castle-game',castleMode);
-      if (skipboMode || castleMode) $('table-seats').hidden = true;
+      if (skipboMode || castleMode || heartsMode || spadesMode) $('table-seats').hidden = true;
       else renderTableSeats(me, cardMode);
       $('game-pool-count').parentElement.style.display = cardMode ? 'none' : '';
       if (skipboMode || unoMode || cribMode || ginMode || heartsMode || spadesMode) $('game-round-num').textContent = gameState[gameState.mode].hand;
