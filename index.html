@@ -628,15 +628,12 @@
     }
     .skipbo-seat-decks { display:flex; align-items:flex-start; gap:.65rem; padding-bottom:.2rem; }
     .skipbo-seat-decks .counted-pile { margin:0; }
-    .skipbo-seat-decks .counted-deck, .skipbo-stock-stack .skipbo-card { width:2.25rem; height:2.85rem; }
+    .skipbo-seat-decks .counted-deck, .skipbo-stock-stack .skipbo-card { box-sizing:border-box; width:3rem; height:4rem; }
     .skipbo-stock-stack { position:relative; display:flex; border-radius:.4rem; }
     .skipbo-stock-stack.stacked { box-shadow:2px 2px #343434,3px 3px #eee5ce,4px 4px #343434; }
-    .skipbo-stock-stack > .deck-count { position:absolute; bottom:-.12rem; right:-.28rem; pointer-events:none; font-size:.64rem; padding:.04rem .22rem; line-height:1; }
-    @media (max-width:600px), (orientation:landscape) and (max-height:500px) and (max-width:950px) {
-      .skipbo-seat-decks { gap:.6rem; }
-      .skipbo-seat-decks .counted-deck { width:1.35rem; height:1.8rem; }
-      .skipbo-seat-decks .counted-deck .deck-count { font-size:.7rem; padding:.04rem .15rem; }
-    }
+    .skipbo-seat-decks .deck-count { min-width:2.2ch; padding:.04rem .2rem; font-size:.88rem; line-height:1.1; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .skipbo-stock-stack > .deck-count { position:absolute; bottom:.12rem; right:.12rem; pointer-events:none; }
+    .skipbo-stock-stack .skipbo-card-corner.bottom { display:none; }
     .player-status-header, .castle-seat-header { display:flex; align-items:center; justify-content:flex-start; gap:.4rem; min-width:0; text-align:left; }
     .status-deck { flex:none; }
     .status-deck .counted-pile { display:flex; gap:.1rem; font:600 .65rem/1.1 sans-serif; }
