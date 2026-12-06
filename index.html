@@ -676,6 +676,10 @@
       #lobby-host-controls, #screen-lobby .mt-5 { margin-top:.2rem; }
       #lobby-host-controls > :not(:first-child) { margin-top:.3rem; }
     }
+    @media (min-width:360px) and (max-width:600px) {
+      .skipbo-table-head:has(> .skipbo-pile) { display:grid; grid-template-columns:3rem 3.5rem minmax(0,1fr); gap:.3rem; }
+      .skipbo-table-head > .skipbo-pile { text-align:center; overflow-wrap:anywhere; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
