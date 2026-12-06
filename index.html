@@ -194,6 +194,7 @@
     .skipbo-card:focus-visible { outline:3px solid #ffdd44; outline-offset:2px; }
     .skipbo-card:disabled { cursor:default; }
     .skipbo-pile { display:inline-flex; flex-direction:column; align-items:center; gap:.15rem; font-size:.68rem; line-height:1.15; }
+    .skipbo-instructions { margin:0; padding-block-end:1lh; }
     .skipbo-table-head { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.8rem; }
     .skipbo-builds { display:flex; flex:1 1 24rem; flex-wrap:wrap; gap:.5rem; }
     .skipbo-builds .skipbo-pile { min-width:4.4rem; flex:1 1 4.4rem; }
@@ -3100,7 +3101,7 @@
       const button=(parent,label,fn,enabled=true)=>{const b=cardElement(parent,'button',label,'castle-action');b.disabled=!enabled;b.onclick=fn;return b;};
       const select=(source,c,index)=>{skipboSelected={source,card:c.id,index,key:g.id+'/'+g.turn};renderGameTable();};
       const selected=(source,c,index)=>!!c&&skipboSelected?.source===source&&skipboSelected.card===c.id&&(source!=='discard'||skipboSelected.index===index);
-      const panel=cardPanel(root,'Skip-Bo · '+gameState.players[g.actor].name+'’s turn · Draw '+g.drawCount);cardElement(panel,'p','Select a card, then a building pile. Select a hand card and a discard pile to end your turn.');
+      const panel=cardPanel(root,'Skip-Bo · '+gameState.players[g.actor].name+'’s turn · Draw '+g.drawCount);cardElement(panel,'p','Select a card, then a building pile. Select a hand card and a discard pile to end your turn.','skipbo-instructions');
       const header=cardElement(panel,'div','','skipbo-table-head');
       if(g.lastPlay){const last=cardElement(header,'div','','skipbo-pile');cardElement(last,'strong','Last played');skipboCard(last,g.lastPlay.card,'Last played '+name(g.lastPlay.card));cardElement(last,'span',gameState.players[g.lastPlay.seat].name+' · '+(g.lastPlay.destination==='build'?'Build ':'Discard ')+(g.lastPlay.pile+1)+(g.lastPlay.completed?' · completed':''));}
       const builds=cardElement(header,'div','','skipbo-builds');g.builds.forEach((b,i)=>{const wrap=cardElement(builds,'div','','skipbo-pile');cardElement(wrap,'span','Build '+(i+1)+' · next '+(b.count+1));skipboCard(wrap,b.top,'Build '+(i+1)+(b.top?' top '+name(b.top):', empty'),()=>send({type:'build',...skipboSelected,pile:i}),active&&!!skipboSelected);
