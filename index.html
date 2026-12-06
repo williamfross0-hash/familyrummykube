@@ -637,6 +637,16 @@
       .skipbo-seat-decks .counted-deck { width:1.35rem; height:1.8rem; }
       .skipbo-seat-decks .counted-deck .deck-count { font-size:.7rem; padding:.04rem .15rem; }
     }
+    .player-status-header, .castle-seat-header { display:flex; align-items:center; justify-content:flex-start; gap:.4rem; min-width:0; text-align:left; }
+    .status-deck { flex:none; }
+    .status-deck .counted-pile { display:flex; gap:.1rem; font:600 .65rem/1.1 sans-serif; }
+    .status-deck .counted-deck { width:1.7rem; height:2.2rem; }
+    .status-deck .deck-count { min-width:0; font-size:.78rem; line-height:1; }
+    .tile-deck .counted-deck:not(.empty) { background:linear-gradient(135deg,#dacda7,#f8eed4); border-color:#a99567; }
+    @media (max-width:600px), (max-height:500px) {
+      .player-status-header,.castle-seat-header { gap:.22rem; }
+      .status-deck .counted-deck { width:1.25rem; height:1.55rem; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
@@ -2601,8 +2611,7 @@
       const seats=cardElement(table,'div','','hearts-seats spades-seats');
       players.forEach((p,i)=>{
         const box=cardElement(seats,'div','','hearts-seat');
-        cardElement(box,'strong',p.name+' · '+teamName(spadesTeam(i)));
-        renderPlayerHand(box,p,me,true);
+        renderPlayerHand(box,p,me,true,p.name+' · '+teamName(spadesTeam(i)));
         const bid=s.bids[i];
         const play=s.trick.find(t=>t.seat===i);
         cardElement(box,'div',play ? castleCardName(play.card) : '—');
@@ -2787,8 +2796,7 @@
       const seats = cardElement(table,'div','','hearts-seats');
       gameState.players.forEach((p,i) => {
         const box = cardElement(seats,'div','','hearts-seat');
-        cardElement(box,'strong',p.name);
-        renderPlayerHand(box,p,me,true);
+        renderPlayerHand(box,p,me,true,p.name);
         const play = displayed.find(t => t.seat === i);
         cardElement(box,'div',h.passing ? (h.confirmed[i] ? 'Ready' : 'Choosing') : play ? castleCardName(play.card) : '—');
         cardElement(box,'small',h.taken[i] + ' taken · ' + h.totals[i] + ' total');
@@ -3229,14 +3237,14 @@
       applyCribAction(p.id,{...action,round:g.id,turn:g.turn});
     }
     let cribSelection={};
-    function renderCountedDeck(parent,label,count) {
+    function renderCountedDeck(parent,label,count,unit='card') {
       const pile = cardElement(parent,'div','','counted-pile');
       cardElement(pile,'span',label);
       const deck = cardElement(pile,'div','','counted-deck');
       deck.classList.toggle('stacked',count > 1);
       deck.classList.toggle('empty',count === 0);
       deck.setAttribute('role','img');
-      deck.setAttribute('aria-label',label+': '+count+(count === 1 ? ' card' : ' cards'));
+      deck.setAttribute('aria-label',label+': '+count+' '+unit+(count===1?'':'s'));
       cardElement(deck,'span',String(count),'deck-count');
     }
 
@@ -5327,9 +5335,8 @@
         const panel = cardElement(root,'section','','castle-panel');
         panel.classList.toggle('current-seat',!c.setup && p === actor);
         const header = cardElement(panel,'div','','castle-seat-header');
-        const title=cardElement(header,'h3',p.name);
-        cardElement(title,'span',' · '+handCount+(handCount===1?' card':' cards'),'full-hand-count');
-        renderSeatHandFan(header,handCount);
+        if(p!==me) renderStatusDeck(header,handCount,true);
+        cardElement(header,'h3',p.name);
         if (!p.connected) {
           cardElement(panel,'small','Disconnected');
           if (isHost && !p.isBot) appendBotTakeover(panel,p);
@@ -5365,18 +5372,12 @@
       }
     }
 
-    function renderSeatHandFan(header,handCount,tiles=false) {
-      const badge=cardElement(header,'span','','phone-hand-count');
-      const icon=cardElement(badge,'span',tiles?'▦':'🂠');
-      icon.setAttribute('aria-hidden','true');
-      cardElement(badge,'span',String(handCount));
-      cardElement(badge,'span',tiles?' tiles in hand':' cards in hand','sr-only');
-      const fan = cardElement(header,'div','','table-seat-hand');
-      fan.setAttribute('aria-hidden','true');
-      for (let i=0;i<Math.min(handCount,6);i++) cardElement(fan,'span','',tiles?'table-seat-card tile':'table-seat-card');
+    function renderStatusDeck(parent,count,cardMode) {
+      const wrap=cardElement(parent,'div','',cardMode?'status-deck':'status-deck tile-deck');
+      renderCountedDeck(wrap,cardMode?'Hand':'Rack',count,cardMode?'card':'tile');
     }
 
-    function renderPlayerHand(box,player,me,cardMode) {
+    function renderPlayerHand(box,player,me,cardMode,name) {
       const viewer=gameState.players.indexOf(me);
       const seat=gameState.players.indexOf(player);
       const ginTable=gameState.mode==='gin' ? gameState.gin.tables[ginSeatTable(viewer)] : null;
@@ -5384,17 +5385,11 @@
       const count=isHost || player===me ? player.rack.length : player.rackCount;
       const active=ginTable ? ginTable.phase!=='done' && seat===ginTable.actor : seat===gameState.turnIndex;
       box.classList.toggle('active',active && gameState.status==='playing' && !gameState.hearts?.passing);
-      if (privateSeat) {
-        cardElement(box,'small','Other table');
-      } else {
-        const unit=cardMode?'card':'tile';
-        const hand=cardElement(box,'div','','seat-hand-info');
-        const points=gameState.mode==='uno'?' · '+gameState.uno.totals[seat]+' pts':'';
-        const summary=cardElement(hand,'small','','seat-count-summary');
-        cardElement(summary,'span',count+' '+unit+(count===1?'':'s'),'full-hand-count');
-        if(points) cardElement(summary,'span',points);
-        renderSeatHandFan(hand,count,!cardMode);
-      }
+      const header=cardElement(box,'div','','player-status-header');
+      if(!privateSeat && player!==me) renderStatusDeck(header,count,cardMode);
+      cardElement(header,'strong',name,'table-seat-name');
+      if(privateSeat) cardElement(box,'small','Other table');
+      if(gameState.mode==='uno') cardElement(box,'small',gameState.uno.totals[seat]+' pts');
       if (!player.connected) {
         cardElement(box,'small','Disconnected');
         if (isHost && !player.isBot) appendBotTakeover(box,player);
@@ -5410,8 +5405,7 @@
       for (let offset=1;offset<=players.length;offset++) {
         const player=players[(viewer+offset)%players.length];
         const box=cardElement(root,'section','','table-seat');
-        cardElement(box,'strong',player.name+(player===me?' (you)':''),'table-seat-name');
-        renderPlayerHand(box,player,me,cardMode);
+        renderPlayerHand(box,player,me,cardMode,player.name+(player===me?' (you)':''));
       }
     }
 
