@@ -647,6 +647,7 @@
       .player-status-header,.castle-seat-header { gap:.22rem; }
       .status-deck .counted-deck { width:1.25rem; height:1.55rem; }
     }
+    .gin-own-status { flex-wrap:wrap; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
@@ -3387,7 +3388,7 @@
         skipboCard(stack,st.top,player.name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
         const stockCount=cardElement(stack,'span',String(st.count),'deck-count');
         stockCount.setAttribute('aria-label',st.count+' cards remaining in stock');
-        if(i!==seat) renderCountedDeck(decks,'Hand',handCount);
+        renderCountedDeck(decks,'Hand',handCount);
         if (!player.connected) {
           cardElement(ps,'small','Disconnected');
           if (isHost && !player.isBot) appendBotTakeover(ps,player);
@@ -5335,7 +5336,7 @@
         const panel = cardElement(root,'section','','castle-panel');
         panel.classList.toggle('current-seat',!c.setup && p === actor);
         const header = cardElement(panel,'div','','castle-seat-header');
-        if(p!==me) renderStatusDeck(header,handCount,true);
+        renderStatusDeck(header,handCount,true);
         cardElement(header,'h3',p.name);
         if (!p.connected) {
           cardElement(panel,'small','Disconnected');
@@ -5386,7 +5387,12 @@
       const active=ginTable ? ginTable.phase!=='done' && seat===ginTable.actor : seat===gameState.turnIndex;
       box.classList.toggle('active',active && gameState.status==='playing' && !gameState.hearts?.passing);
       const header=cardElement(box,'div','','player-status-header');
-      if(!privateSeat && player!==me) renderStatusDeck(header,count,cardMode);
+      if(!privateSeat) renderStatusDeck(header,count,cardMode);
+      if(ginTable && player===me) {
+        header.classList.add('gin-own-status');
+        const stock=cardElement(header,'div','','status-deck');
+        renderCountedDeck(stock,'Stock',isHost ? ginTable.stock.length : ginTable.stockCount);
+      }
       cardElement(header,'strong',name,'table-seat-name');
       if(privateSeat) cardElement(box,'small','Other table');
       if(gameState.mode==='uno') cardElement(box,'small',gameState.uno.totals[seat]+' pts');
