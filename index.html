@@ -195,6 +195,14 @@
     .skipbo-card:disabled { cursor:default; }
     .skipbo-pile { display:inline-flex; flex-direction:column; align-items:center; gap:.15rem; font-size:.68rem; line-height:1.15; }
     .skipbo-instructions { margin:0; padding-block-end:1lh; }
+    .castle-pile-summary { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .85rem; }
+    .castle-pile-overview { display:flex; align-items:center; gap:.6rem; max-width:100%; }
+    .castle-pile-status { min-width:0; max-width:22rem; font-size:.85rem; overflow-wrap:anywhere; }
+    .castle-game #meld-status-banner { display:none; }
+    .castle-game #castle-table > .castle-panel:last-child:not(:first-child) { grid-column:auto; }
+    @media (min-width:701px) and (max-height:850px) {
+      .castle-game #tabletop-area > *, .castle-game #card-hand-dock > * { zoom:1; }
+    }
     .castle-pile-pair { display:flex; align-items:flex-start; gap:.8rem; }
     .counted-pile { display:inline-flex; flex-direction:column; align-items:center; gap:.2rem; font-size:.75rem; }
     .counted-deck { display:inline-grid; place-items:center; width:2.8rem; height:3.9rem; border:2px solid #f7ead0; border-radius:.35rem; background:var(--card-back); background-size:cover; background-position:center; }
@@ -3270,8 +3278,12 @@
     function renderUnoTable(me){if(!me)return;const root=$('castle-table');root.replaceChildren();const seat=gameState.players.indexOf(me),u=isHost?unoView(seat):gameState.uno,active=seat===u.actor&&!isHostDisconnected&&gameState.status==='playing';
       const key=u.id+'/'+u.turn;if(unoDeclaration.key!==key)unoDeclaration={key,called:false};
       const send=a=>sendAction({...a,round:u.id,turn:u.turn}),panel=cardPanel(root,'UNO · Hand '+u.hand);
-      const discardRow=cardElement(panel,'div','','castle-row');renderFaceDownPile(discardRow,'Stock',u.stockCount);renderFaceDownPile(discardRow,'Discard pile beneath top card',Math.max(0,(u.discardCount||1)-1));makeUnoCard(discardRow,u.top,false);
-      cardElement(discardRow,'p','Discard · Current color: '+(u.color||'choose')+' · '+(u.direction===1?'Clockwise':'Counterclockwise')+' · Stock: '+u.stockCount);
+      const discardRow=cardElement(panel,'div','','castle-pile-summary');
+      const decks=cardElement(discardRow,'div','','castle-pile-pair');
+      renderCountedDeck(decks,'Stock',u.stockCount);
+      renderCountedDeck(decks,'Discard pile',u.discardCount);
+      makeUnoCard(discardRow,u.top,false);
+      cardElement(discardRow,'p','Current color: '+(u.color||'choose')+' · '+(u.direction===1?'Clockwise':'Counterclockwise'));
       cardElement(panel,'p',gameState.players.map((p,i)=>p.name+' '+u.totals[i]).join(' · ')+' · First to 500');if(u.message)cardElement(panel,'p',u.message);if(u.reveal)cardElement(panel,'p','Challenged hand: '+(u.reveal.map(c=>(c.color||'Wild')+' '+c.kind).join(', ')||'empty'));
       $('turn-status-text').textContent=active?'Your turn':gameState.players[u.actor].name+"'s turn";
       const controls=cardElement(panel,'div','','castle-row');
@@ -5050,9 +5062,7 @@
       const eligible = me[source].filter(card => card && source !== 'down' && castleLegal(card, c.discard));
       const actor = gameState.players[gameState.turnIndex];
       const instructions = {rack:'Play from your hand.', up:'Play from your face-up row.', down:'Choose a face-down card to reveal.'};
-      $('turn-status-text').textContent = isHostDisconnected ? 'Host disconnected.' : c.setup
-        ? (me.ready ? 'Ready • Waiting for the table' : 'Arrange your castle • Select a hand card, then a face-up card to swap.')
-        : playing ? 'Your turn • ' + instructions[source] : actor.name + '’s turn';
+
       function cardButton(parent, card, onClick, label) {
         const button = cardElement(parent, 'button', card ? castleCardName(card) : '◆', 'castle-card');
         button.type = 'button';
@@ -5083,15 +5093,32 @@
       }
       const pile = cardElement(root,'section','','castle-panel');
       pile.setAttribute('aria-label','Castle draw and discard piles');
-      const decks = cardElement(pile,'div','','castle-pile-pair');
+      const summary = cardElement(pile,'div','','castle-pile-summary');
+      const overview = cardElement(summary,'div','','castle-pile-overview');
+      const status = cardElement(overview,'div','','castle-pile-status');
+      status.setAttribute('role','status');
+      if (isHostDisconnected) {
+        status.textContent = 'Host disconnected.';
+      } else if (c.setup) {
+        const pending = gameState.players.filter(player => !player.ready).map(player => player.name);
+        cardElement(status,'strong',pending.length ? 'Waiting for '+pending.join(', ')+' to select Ready.' : 'Everyone is ready.');
+        if (arranging) cardElement(status,'p','Select a hand card and a face-up card to swap, or select Ready.');
+      } else {
+        cardElement(status,'strong',playing ? 'Your turn' : actor.name+'’s turn');
+        if (playing) cardElement(status,'p',instructions[source]);
+        if (!c.discard.length) cardElement(status,'p','Open pile · any rank');
+      }
+      const decks = cardElement(overview,'div','','castle-pile-pair');
       renderCountedDeck(decks,'Draw pile',drawCount);
       renderCountedDeck(decks,'Discard pile',c.discard.length);
-      const history = cardElement(pile, 'div', '', 'castle-row');
-      for (const card of c.discard.slice(-4)) cardButton(history, card, null);
-      if (!c.discard.length) cardElement(history, 'span', c.setup ? 'Waiting for Ready' : 'Open pile · any rank');
-      else cardElement(history, 'span', '← Top card');
+      if (c.discard.length) {
+        const history = cardElement(summary,'div','','castle-row');
+        for (const card of c.discard.slice(-4)) cardButton(history,card,null);
+        cardElement(history,'span','← Top card');
+      }
       for (const p of [...gameState.players.filter(p => p !== me), me]) {
-        const panel = section(p === me ? 'Your castle' : p.name + '’s castle');
+        const handCount = isHost || p === me ? p.rack.length : p.rackCount;
+        const panel = section((p === me ? 'Your castle' : p.name + '’s castle')+' · Hand '+handCount);
         if (c.setup) cardElement(panel, 'small', p.ready ? 'Ready' : 'Arranging');
         const row = cardElement(panel, 'div', '', 'castle-row');
         for (let slot = 0; slot < 3; slot++) {
@@ -5209,7 +5236,8 @@
       const skipboMode=gameState.mode==="skipbo";
       const cardMode = skipboMode || unoMode || cribMode || ginMode || castleMode || heartsMode || spadesMode;
       $('screen-game').classList.toggle('skipbo-game',skipboMode);
-      if (skipboMode) $('table-seats').hidden = true;
+      $('screen-game').classList.toggle('castle-game',castleMode);
+      if (skipboMode || castleMode) $('table-seats').hidden = true;
       else renderTableSeats(me, cardMode);
       $('game-pool-count').parentElement.style.display = cardMode ? 'none' : '';
       if (skipboMode || unoMode || cribMode || ginMode || heartsMode || spadesMode) $('game-round-num').textContent = gameState[gameState.mode].hand;
