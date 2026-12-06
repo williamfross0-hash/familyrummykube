@@ -351,6 +351,8 @@
     }
     /* Desktop: use the width of the screen to keep the cribbage track and shop in view. */
     @media (min-width: 1100px) and (min-height: 700px) {
+      #tabletop-area { padding:.625rem; gap:.5rem; }
+      #castle-table .castle-panel { padding:.65rem; }
       .crib-board-track { grid-template-columns: 4.5rem repeat(10, minmax(0, 1fr)); align-items: center; }
       .crib-board-row-label { grid-column: auto; margin: 0; border: 0; }
       #desktop-shop-tabs { display:flex; flex-wrap:wrap; gap:.4rem; padding:.6rem 1.25rem; border-bottom:1px solid #065f46; }
