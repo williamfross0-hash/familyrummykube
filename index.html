@@ -195,6 +195,10 @@
     .skipbo-card:disabled { cursor:default; }
     .skipbo-pile { display:inline-flex; flex-direction:column; align-items:center; gap:.15rem; font-size:.68rem; line-height:1.15; }
     .skipbo-instructions { margin:0; padding-block-end:1lh; }
+    .skipbo-draw-deck { display:inline-grid; place-items:center; width:2.8rem; height:3.9rem; border:2px solid #f7ead0; border-radius:.35rem; background:var(--card-back); background-size:cover; background-position:center; }
+    .skipbo-draw-deck.stacked { box-shadow:2px 2px #343434,3px 3px #eee5ce,4px 4px #343434; }
+    .skipbo-draw-deck.empty { border-style:dashed; border-color:#9ccdb6; background:transparent; }
+    .skipbo-draw-count { min-width:1.7em; padding:.08em .18em; border-radius:.22em; background:#171717; color:white; text-align:center; font:bold 1.05rem/1.2 Arial,sans-serif; }
     .skipbo-table-head { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.8rem; }
     .skipbo-builds { display:flex; flex:1 1 24rem; flex-wrap:wrap; gap:.5rem; }
     .skipbo-builds .skipbo-pile { min-width:4.4rem; flex:1 1 4.4rem; }
@@ -3135,13 +3139,22 @@
         gameState.status === 'round_end' ? 'Round complete' : turnText;
       const canBuild = pile => active && skipboSelected &&
         (skipboSelected.value === 0 || skipboSelected.value === pile.count + 1);
-      const panel=cardPanel(root,'Skip-Bo · Draw '+g.drawCount);
+      const panel=cardElement(root,'section','','castle-panel');
+      panel.setAttribute('aria-label','Skip-Bo table');
       cardElement(panel,'p','Select a card, then a building pile. Select a hand card and a discard pile to end your turn.','skipbo-instructions');
       if (active && skipboSelected && !g.builds.some(canBuild)) {
         const hint = cardElement(panel,'p','No build pile accepts this '+skipboSelected.value+'.');
         hint.setAttribute('role','status');
       }
       const header=cardElement(panel,'div','','skipbo-table-head');
+      const drawPile = cardElement(header,'div','','skipbo-pile');
+      cardElement(drawPile,'span','Draw pile');
+      const deck = cardElement(drawPile,'div','','skipbo-draw-deck');
+      deck.classList.toggle('stacked',g.drawCount > 1);
+      deck.classList.toggle('empty',g.drawCount === 0);
+      deck.setAttribute('role','img');
+      deck.setAttribute('aria-label','Draw pile: '+g.drawCount+(g.drawCount === 1 ? ' card' : ' cards'));
+      cardElement(deck,'span',String(g.drawCount),'skipbo-draw-count');
       if(g.lastPlay){const last=cardElement(header,'div','','skipbo-pile');cardElement(last,'strong','Last played');skipboCard(last,g.lastPlay.card,'Last played '+name(g.lastPlay.card));cardElement(last,'span',gameState.players[g.lastPlay.seat].name+' · '+(g.lastPlay.destination==='build'?'Build ':'Discard ')+(g.lastPlay.pile+1)+(g.lastPlay.completed?' · completed':''));}
       const builds=cardElement(header,'div','','skipbo-builds');g.builds.forEach((b,i)=>{const wrap=cardElement(builds,'div','','skipbo-pile');cardElement(wrap,'span','Build '+(i+1)+' · next '+(b.count+1));skipboCard(wrap,b.top,'Build '+(i+1)+(b.top?' top '+name(b.top):', empty'),()=>send({type:'build',...skipboSelected,pile:i}),canBuild(b));
         if(b.cards?.length>1){const hist=cardElement(wrap,'div','','skipbo-card-history');hist.setAttribute('aria-label','Cards in building pile '+(i+1));b.cards.slice(0,-1).forEach((c,j)=>skipboCard(hist,c,'Position '+(j+1)+' '+name(c)));}});
