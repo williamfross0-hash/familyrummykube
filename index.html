@@ -464,6 +464,7 @@
               <option value="gin">Gin Rummy (2 or 4 Players)</option>
               <option value="cribbage">Cribbage (2 or 4 Players)</option>
               <option value="uno">UNO (2–8 Players)</option>
+              <option value="skipbo">Skip-Bo (2–6 Players)</option>
                 </select>
                 <p id="mode-desc-home" class="text-[11px] text-emerald-300/80 mt-1">
                   Standard 106-tile Rummikub with 30-pt initial meld &amp; 2 Classic Jokers.
@@ -614,6 +615,7 @@
               <option value="gin">Gin Rummy (2 or 4 Players)</option>
               <option value="cribbage">Cribbage (2 or 4 Players)</option>
               <option value="uno">UNO (2–8 Players)</option>
+              <option value="skipbo">Skip-Bo (2–6 Players)</option>
             </select>
             <div id="crib-format-box" class="hidden mt-2">
               <label for="crib-format">Cribbage format</label>
@@ -832,6 +834,7 @@
         <button type="button" data-tab="modes" class="help-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-emerald-300 hover:text-white">
           Advanced Modes
         </button>
+        <button type="button" data-tab="skipbo" class="help-tab-btn px-3 py-2 text-xs font-bold">Skip-Bo</button>
         <button type="button" data-tab="uno" class="help-tab-btn px-3 py-2 text-xs font-bold">UNO</button>
         <button type="button" data-tab="cribbage" class="help-tab-btn px-3 py-2 text-xs font-bold">Cribbage</button>
         <button type="button" data-tab="gin" class="help-tab-btn px-3 py-2 text-xs font-bold">Gin Rummy</button>
@@ -846,6 +849,7 @@
       <!-- Tab Panels -->
       <div class="p-5 overflow-y-auto text-xs sm:text-sm text-emerald-100 space-y-4">
         <!-- Tab 1: How to Play -->
+        <div id="help-panel-skipbo" class="help-panel hidden space-y-3"><h3>Skip-Bo</h3><p>Be first to empty your stock pile. Each player starts with 30 stock cards (20 with five or six players). Only the top card is visible. The first seat plays first.</p><p>On your turn draw up to five cards. Build up to four shared piles in order from 1 through 12 using your hand, your stock top, or the top of one of your four discard piles. A Skip-Bo wild represents the needed number. Completed piles are recycled. If you play all five hand cards, draw up to five and keep playing.</p><p>End your turn by placing one hand card onto any of your discard piles. You may only play the top card of each discard pile. If no hand card or draw card is available, pass.</p></div>
         <div id="help-panel-uno" class="help-panel hidden space-y-3"><h3>UNO</h3><p>Each player receives seven cards. Match the discard by color or number or action, or play a Wild. Draw one if you choose; if playable, you may play only the drawn card or keep it.</p><p>Skip skips the next player; Reverse changes direction (in two-player play it skips the opponent); Draw Two makes the next player draw two and lose the turn. Wild changes color. Wild Draw Four may only be played without a card matching the current color. Its target may accept four or challenge; a guilty player draws four, while an unsuccessful challenger draws six and loses their turn.</p><p>Call UNO before playing your next-to-last card; another player may catch you before the next turn starts. The hand winner scores the other hands: number cards face value, colored action cards 20 and Wilds 50. First to 500 wins. Draw cards are not stacked.</p></div>
         <div id="help-panel-cribbage" class="help-panel hidden space-y-3"><h3>Cribbage</h3><p>Two players or two partnerships race to 121. In two-player play each receives six cards and sends two to the crib. In partnership play each receives five cards and sends one to the crib; opposite seats are partners. The starter is turned; a jack awards the dealer two points.</p><p>Starting with the nondealer, play cards without the running total exceeding 31. Aces count one and face cards ten. Score two for 15 or 31, two per pair, and points for runs. Say Go when unable to play. The last card scores one unless it makes 31.</p><p>After pegging, count each hand starting left of the dealer, then the dealer’s crib, using the starter. Partners share a score. Fifteens and pairs score two; runs score their length; flushes and a matching jack score too. The game ends immediately at 121. Each eligible human earns 40 coins per completed hand and the match winner earns 150 more.</p></div>
         <div id="help-panel-gin" class="help-panel hidden space-y-3">
@@ -1106,6 +1110,7 @@
     const COLOR_SYMBOLS = { red: '●', blue: '■', black: '◆', orange: '▲' };
 
     const GAME_MODES = {
+      skipbo: {id:"skipbo",name:"Skip-Bo",desc:"Build sequences and be first to clear your stock pile.",forceTimer:0},
       uno: {id:"uno",name:"UNO",desc:"Match colors and numbers in the classic card game, first to 500.",forceTimer:0},
       cribbage: {id:"cribbage",name:"Cribbage",desc:"Two players or four partners peg and count hands to 121.",forceTimer:0},
       gin: {id:"gin",name:"Gin Rummy",desc:"Build sets and runs, then knock or go Gin.",forceTimer:0},
@@ -1559,8 +1564,8 @@
       if(!summary||!gameState)return;
       const entry=summary.scores.find(row=>row.id===myPlayerId);
       if(!entry||entry.eligible===false){lastRoundCoinsEarned=0;lastStreakBonus=0;return;}
-      const key=summary.unoId||summary.cribbageId||summary.ginId||summary.spadesId||summary.heartsId||summary.castleId||summary.tileRoundId||`${gameState.code}_${gameState.roundNumber}`;
-      const receipts=summary.unoId?'unoReceipts':summary.cribbageId?'cribbageReceipts':summary.ginId?'ginReceipts':summary.spadesId?'spadesReceipts':summary.heartsId?'heartsReceipts':summary.castleId?'castleReceipts':'tileReceipts';
+      const key=summary.skipboId||summary.unoId||summary.cribbageId||summary.ginId||summary.spadesId||summary.heartsId||summary.castleId||summary.tileRoundId||`${gameState.code}_${gameState.roundNumber}`;
+      const receipts=summary.skipboId?'skipboReceipts':summary.unoId?'unoReceipts':summary.cribbageId?'cribbageReceipts':summary.ginId?'ginReceipts':summary.spadesId?'spadesReceipts':summary.heartsId?'heartsReceipts':summary.castleId?'castleReceipts':'tileReceipts';
       const won=summary.castleId||receipts==='tileReceipts'?summary.winnerId===myPlayerId:!!entry.isWinner;
       const finishedGame=!!summary.winnerId;
       const base=won?190:40;
@@ -1687,6 +1692,7 @@
     // 4. DECK CREATION & SET VALIDATION ENGINE (CLASSIC + ADVANCED MODES)
     // =========================================================================
     function getDeckSize(modeId, playerCount = 2) {
+      if (modeId==="skipbo") return 162;
       if (modeId==="uno") return 108;
       if (modeId==="cribbage") return 52;
       if (modeId==="gin") return playerCount===4?104:52;
@@ -3017,6 +3023,42 @@
     }
 
     // UNO uses host-authoritative actions; stock and opponents' racks stay private.
+
+    // Skip-Bo: host owns hidden stock and draw piles; clients receive only public tops.
+    function skipboDeck(){const d=[];for(let n=1;n<=12;n++)for(let i=0;i<12;i++)d.push({id:d.length,value:n});for(let i=0;i<18;i++)d.push({id:d.length,value:0});shuffleDeck(d);return d;}
+    function skipboRefill(seat){const g=gameState.skipbo,p=gameState.players[seat];while(p.rack.length<5&&g.draw.length)p.rack.push(g.draw.pop());}
+    function startSkipbo(){clearTimeout(botTimeout);stopTimer();const d=skipboDeck(),n=gameState.players.length,count=n<=4?30:20;
+      gameState.players.forEach(p=>p.rack=[]);const stocks=gameState.players.map(()=>d.splice(0,count));
+      gameState.skipbo={id:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),hand:1,turn:0,actor:0,draw:d,stocks,discards:gameState.players.map(()=>[[],[],[],[]]),builds:[[],[],[],[]],message:''};
+      gameState.roundNumber++;Object.assign(gameState,{status:'playing',board:[],pool:[],turnPlacedTileIds:[],lastRoundSummary:null,turnIndex:0});skipboRefill(0);addSystemLog('Skip-Bo dealt.');broadcastState();scheduleBotIfNeeded();}
+    function skipboView(){const g=gameState.skipbo;return {id:g.id,hand:g.hand,turn:g.turn,actor:g.actor,drawCount:g.draw.length,stocks:g.stocks.map(a=>({count:a.length,top:a[a.length-1]||null})),discards:g.discards.map(ds=>ds.map(a=>({count:a.length,top:a[a.length-1]||null}))),builds:g.builds.map(a=>({count:a.length,top:a[a.length-1]||null})),message:g.message};}
+    function skipboLegal(c,pile){return c && (c.value===0 || c.value===pile.length+1);}
+    function applySkipboAction(pid,a){const g=gameState.skipbo,seat=gameState.players.findIndex(p=>p.id===pid);if(!g||gameState.status!=='playing'||seat!==g.actor||seat<0||!gameState.players[seat].connected||a?.round!==g.id||a.turn!==g.turn)return;
+      const p=gameState.players[seat];
+      if(a.type==='build'){if(!Number.isInteger(a.pile)||a.pile<0||a.pile>3)return;let src;if(a.source==='hand')src=p.rack;else if(a.source==='stock')src=g.stocks[seat];else if(a.source==='discard'&&Number.isInteger(a.index)&&a.index>=0&&a.index<4)src=g.discards[seat][a.index];else return;
+        const idx=a.source==='hand'?src.findIndex(c=>c.id===a.card):src.length-1;const c=src[idx];if(!c||c.id!==a.card||!skipboLegal(c,g.builds[a.pile]))return;src.splice(idx,1);g.builds[a.pile].push(c);
+        if(g.builds[a.pile].length===12){g.draw.push(...g.builds[a.pile]);g.builds[a.pile]=[];shuffleDeck(g.draw);}
+        if(a.source==='stock'&&!g.stocks[seat].length){gameState.lastRoundSummary={skipboId:g.id,roundNumber:gameState.roundNumber,winnerId:p.id,winnerName:p.name,scores:gameState.players.map((x,i)=>({id:x.id,name:x.name,cardsLeft:g.stocks[i].length,isWinner:i===seat,eligible:x.connected&&!x.isBot}))};gameState.status='round_end';}
+        else if(!p.rack.length)skipboRefill(seat);
+      }else if(a.type==='discard'){if(!Number.isInteger(a.pile)||a.pile<0||a.pile>3)return;const idx=p.rack.findIndex(c=>c.id===a.card);if(idx<0)return;g.discards[seat][a.pile].push(p.rack.splice(idx,1)[0]);g.actor=(seat+1)%gameState.players.length;gameState.turnIndex=g.actor;skipboRefill(g.actor);
+      }else if(a.type==='pass'&&!p.rack.length&&!g.draw.length){g.actor=(seat+1)%gameState.players.length;gameState.turnIndex=g.actor;skipboRefill(g.actor);}else return;
+      g.turn++;broadcastState();scheduleBotIfNeeded();}
+    function skipboBotTurn(p){const g=gameState.skipbo,seat=g.actor;const sources=[['stock',g.stocks[seat][g.stocks[seat].length-1]],...g.discards[seat].map((a,i)=>['discard',a[a.length-1],i]),...p.rack.map(c=>['hand',c])];
+      for(const [source,c,index] of sources){if(!c)continue;const pile=g.builds.findIndex(x=>skipboLegal(c,x));if(pile>=0)return applySkipboAction(p.id,{type:'build',source,index,card:c.id,pile,round:g.id,turn:g.turn});}
+      const c=p.rack[0];applySkipboAction(p.id,c?{type:'discard',card:c.id,pile:0,round:g.id,turn:g.turn}:{type:'pass',round:g.id,turn:g.turn});}
+    let skipboSelected=null;
+    function renderSkipbo(me){if(!me)return;const root=$('castle-table');root.replaceChildren();const seat=gameState.players.indexOf(me),g=isHost?skipboView():gameState.skipbo,active=seat===g.actor&&!isHostDisconnected&&gameState.status==='playing';
+      if(skipboSelected && skipboSelected.key!==g.id+'/'+g.turn)skipboSelected=null;
+      const send=a=>sendAction({...a,round:g.id,turn:g.turn});const name=c=>c?(c.value===0?'Wild':String(c.value)):'Empty';
+      const button=(parent,label,fn,enabled=true)=>{const b=cardElement(parent,'button',label,'castle-action');b.disabled=!enabled;b.onclick=fn;return b;};
+      const select=(source,c,index)=>{skipboSelected={source,card:c.id,index,key:g.id+'/'+g.turn};renderGameTable();};
+      const panel=cardPanel(root,'Skip-Bo · '+gameState.players[g.actor].name+'’s turn · Draw '+g.drawCount);cardElement(panel,'p','Select a card, then select a building pile. Select a hand card and a discard pile to end your turn.');
+      const builds=cardElement(panel,'div','','castle-row');g.builds.forEach((b,i)=>{const c=skipboSelected;button(builds,'Build '+(i+1)+': '+(b.count?b.count:'start at 1'),()=>send({type:'build',...c,pile:i}),active&&!!c);});
+      for(let i=0;i<gameState.players.length;i++){const ps=cardElement(panel,'div','','castle-row'),st=g.stocks[i];cardElement(ps,'strong',gameState.players[i].name+' · Stock '+st.count+': '+name(st.top));if(i===seat&&st.top)button(ps,'Select stock '+name(st.top),()=>select('stock',st.top),active);
+        g.discards[i].forEach((d,j)=>{if(i===seat){if(d.top)button(ps,'Select discard '+(j+1)+': '+name(d.top),()=>select('discard',d.top,j),active);button(ps,'Discard to '+(j+1),()=>send({type:'discard',card:skipboSelected.card,pile:j}),active&&skipboSelected?.source==='hand');}else cardElement(ps,'span',' · '+name(d.top));});}
+      const hand=cardPanel(root,'Your hand'+(skipboSelected?' · Card selected':''));const row=cardElement(hand,'div','','castle-row');for(const c of me.rack)button(row,name(c),()=>select('hand',c),active);
+      if(active&&!me.rack.length&&!g.drawCount)button(row,'Pass',()=>send({type:'pass'}));}
+
     const unoColors=['red','yellow','green','blue'];
     function unoDeck() {
       const deck=[];const add=(color,kind)=>deck.push({id:deck.length,color,kind});
@@ -3138,6 +3180,7 @@
         return;
       }
 
+      if (gameState.mode !== 'skipbo') delete gameState.skipbo;
       if (gameState.mode !== 'uno') delete gameState.uno;
       if (gameState.mode !== 'cribbage') delete gameState.cribbage;
       if (gameState.mode !== 'gin') delete gameState.gin;
@@ -3152,6 +3195,7 @@
           delete p.ready;
         }
       }
+      if (gameState.mode==='skipbo') return startSkipbo();
       if (gameState.mode==='uno') return startUnoHand();
       if (gameState.mode==='cribbage') return startCribHand();
       if (gameState.mode==='gin') return startGinHand();
@@ -3295,6 +3339,7 @@
 
     function applyMoveAction(playerId, action) {
       if (!isHost || !gameState || gameState.status !== 'playing') return;
+      if (gameState.mode==='skipbo') return applySkipboAction(playerId,action);
       if (gameState.mode==='uno') return applyUnoAction(playerId,action);
       if (gameState.mode==='cribbage') return applyCribAction(playerId,action);
       if (gameState.mode==='gin') return applyGinAction(playerId,action);
@@ -3533,7 +3578,8 @@
       if (!curPlayer || !curPlayer.isBot || (gameState.mode === 'castle' && gameState.castle.setup)) return;
 
       botTimeout = setTimeout(() => {
-        if (gameState.mode === 'uno') unoBotTurn(curPlayer);
+        if (gameState.mode === 'skipbo') skipboBotTurn(curPlayer);
+        else if (gameState.mode === 'uno') unoBotTurn(curPlayer);
         else if (gameState.mode === 'cribbage') cribBotTurn(curPlayer);
         else if (gameState.mode === 'castle') castleBotTurn(curPlayer);
         else if (gameState.mode === 'spades') {
@@ -3678,7 +3724,7 @@
       }
     }
 
-    function seatLimit() { if (gameState.mode==="cribbage") return gameState.cribSeats||2; if (gameState.mode==="gin") return gameState.ginSeats||2; if (isFourSeatCardGame(gameState.mode)) return 4; return gameState.mode === 'castle' ? 5 : MAX_PLAYERS; }
+    function seatLimit() { if (gameState.mode==="skipbo") return 6; if (gameState.mode==="cribbage") return gameState.cribSeats||2; if (gameState.mode==="gin") return gameState.ginSeats||2; if (isFourSeatCardGame(gameState.mode)) return 4; return gameState.mode === 'castle' ? 5 : MAX_PLAYERS; }
 
     function addBotToLobby() {
       if (!isHost || !gameState || gameState.status !== 'lobby') return;
@@ -3907,6 +3953,7 @@
         turnPlacedTileIds: gameState.turnPlacedTileIds,
         lastRoundSummary: gameState.lastRoundSummary,
         chat: (gameState.chat || []).slice(-40),
+        ...(gameState.mode==='skipbo' && gameState.skipbo?{skipbo:skipboView()}:{}),
         ...(gameState.mode==='uno' && gameState.uno?{uno:unoView(viewer)}:{}),
         ...(gameState.mode==='cribbage'?{cribSeats:seatLimit(),...(gameState.cribbage?{cribbage:cribView()}:{})}:{}),
         ...(gameState.mode==='gin'?{ginSeats:seatLimit(),...(gameState.gin?{gin:ginView(viewer)}:{})}:{}),
@@ -4777,7 +4824,7 @@
         $('lobby-need-players-hint').classList.toggle('hidden', !needMore);
         $('btn-start-game').textContent = needMore
           ? (fourSeats ? 'Waiting for four players' : 'Waiting for 2nd Player (or Add AI Bot) 🎲')
-          : `Deal ${(fourSeats || gameState.mode === "castle" || gameState.mode==="gin" || gameState.mode==="cribbage" || gameState.mode==="uno") ? "Cards" : "Tiles"} & Start Game (${gameState.players.length} Players) 🎲`;
+          : `Deal ${(fourSeats || gameState.mode === "castle" || gameState.mode==="gin" || gameState.mode==="cribbage" || gameState.mode==="uno" || gameState.mode==="skipbo") ? "Cards" : "Tiles"} & Start Game (${gameState.players.length} Players) 🎲`;
       }
 
       renderVoiceUI();
@@ -5037,10 +5084,11 @@
       const ginMode=gameState.mode==="gin";
       const cribMode=gameState.mode==="cribbage";
       const unoMode=gameState.mode==="uno";
-      const cardMode = unoMode || cribMode || ginMode || castleMode || heartsMode || spadesMode;
+      const skipboMode=gameState.mode==="skipbo";
+      const cardMode = skipboMode || unoMode || cribMode || ginMode || castleMode || heartsMode || spadesMode;
       renderTableSeats(me, cardMode);
-      $('game-pool-count').parentElement.style.display = (heartsMode || spadesMode || ginMode || cribMode || unoMode) ? 'none' : '';
-      if (unoMode || cribMode || ginMode || heartsMode || spadesMode) $('game-round-num').textContent = gameState[gameState.mode].hand;
+      $('game-pool-count').parentElement.style.display = (heartsMode || spadesMode || ginMode || cribMode || unoMode || skipboMode) ? 'none' : '';
+      if (skipboMode || unoMode || cribMode || ginMode || heartsMode || spadesMode) $('game-round-num').textContent = gameState[gameState.mode].hand;
       $('castle-table').hidden = !cardMode;
       $('card-hand-dock').hidden = !cardMode;
       $('card-hand-dock').replaceChildren();
@@ -5050,7 +5098,8 @@
       $('game-pool-count').parentElement.title = castleMode ? 'Cards left in the draw pile' : 'Tiles remaining in draw pool';
       if (cardMode) {
         $('meld-progress-pill').classList.add('hidden');
-        if (unoMode) renderUnoTable(me);
+        if (skipboMode) renderSkipbo(me);
+        else if (unoMode) renderUnoTable(me);
         else if (cribMode) renderCribTable(me);
         else if (ginMode) renderGinTable(me);
         else if (spadesMode) renderSpadesTable(me, isMyTurn);
@@ -5349,7 +5398,7 @@
         ? `Stalemate — ${summary.winnerName} wins with the lowest rack penalty points${penText}!`
         : `${summary.winnerName} cleared their ${summary.castleId ? 'castle' : 'rack'}!`;
 
-      $('btn-next-round').textContent = (summary.heartsId || summary.spadesId || summary.ginId || summary.cribbageId || summary.unoId) ? (summary.winnerId ? 'Play Again' : 'Next Hand') : 'Deal Next Round 🎲';
+      $('btn-next-round').textContent = (summary.heartsId || summary.spadesId || summary.ginId || summary.cribbageId || summary.unoId || summary.skipboId) ? (summary.winnerId ? 'Play Again' : 'Next Hand') : 'Deal Next Round 🎲';
       if (summary.heartsId) {
         $('round-end-title').textContent = summary.winnerId ? summary.winnerName + ' wins Hearts!' : 'Hand ' + summary.roundNumber + ' complete';
         const result = summary.winnerId ? 'Lowest total wins.' : summary.tied ? 'Tied for lowest. Play another hand.' : 'Play continues to 100.';
@@ -5359,6 +5408,7 @@
         $('round-end-title').textContent = summary.winnerId ? summary.winnerName+' team wins Spades!' : 'Hand '+summary.roundNumber+' complete';
         $('round-end-subtitle').textContent = summary.tied ? 'Tie at 500 or more. Play another hand.' : 'First team to 500 · higher score wins';
       }
+      if (summary.skipboId) { $('round-end-title').textContent=summary.winnerName+' wins Skip-Bo!'; $('round-end-subtitle').textContent='Stock pile cleared!'; }
       if (summary.unoId) { $('round-end-title').textContent=summary.winnerId?summary.winnerName+' wins UNO!':'UNO hand '+summary.roundNumber+' complete'; $('round-end-subtitle').textContent=summary.winnerName+' scores '+summary.points+' points · First to 500'; }
       if (summary.cribbageId) {
         $('round-end-title').textContent=summary.winnerId?summary.winnerName+' wins Cribbage!':'Cribbage hand '+summary.roundNumber+' complete';
@@ -5406,6 +5456,7 @@
             ? 'bg-amber-500/20 border-amber-400/70'
             : 'bg-emerald-900/60 border-emerald-700/60'
         }`;
+        if (summary.skipboId) {div.textContent=(row.isWinner?'🏆 ':'')+row.name+' · '+row.cardsLeft+' stock cards left';list.appendChild(div);return;}
         if (summary.unoId) {div.textContent=(row.isWinner?'🏆 ':'')+row.name+' · '+row.totalScore+' points';list.appendChild(div);return;}
         if (summary.cribbageId) {div.textContent=(row.isWinner?'🏆 ':'')+row.name+(summary.scores.length===4?' · '+teamName(row.team):'')+' · '+row.totalScore+' points';list.appendChild(div);return;}
         if (summary.spadesId) {
@@ -5556,6 +5607,7 @@
           e.target.value = gameState.mode;
           return showToast(cfg.name+' seats four. Reduce the roster before switching.', 'warn');
         }
+        if (cfg.id === 'skipbo' && gameState.players.length > 6) { e.target.value=gameState.mode; return showToast('Skip-Bo seats up to six. Reduce the roster before switching.','warn'); }
         if (cfg.id === 'castle' && gameState.players.length > 5) {
           e.target.value = gameState.mode;
           return showToast('Castle seats up to five. Remove a bot or wait for a player to leave.', 'warn');
@@ -5736,8 +5788,8 @@
       // Rules Modal & Tabs
       const openRules = () => {
         const mode = gameState?.mode || $('select-game-mode').value;
-        if (mode === 'uno' || mode === 'cribbage' || mode === 'gin' || mode === 'castle' || isFourSeatCardGame(mode)) document.querySelector('[data-tab="' + mode + '"]').click();
-        else if (['castle','hearts','spades','gin','cribbage','uno'].some(id => !$('help-panel-' + id).classList.contains('hidden'))) document.querySelector('[data-tab="howto"]').click();
+        if (mode === 'skipbo' || mode === 'uno' || mode === 'cribbage' || mode === 'gin' || mode === 'castle' || isFourSeatCardGame(mode)) document.querySelector('[data-tab="' + mode + '"]').click();
+        else if (['castle','hearts','spades','gin','cribbage','uno','skipbo'].some(id => !$('help-panel-' + id).classList.contains('hidden'))) document.querySelector('[data-tab="howto"]').click();
         $('modal-rules').classList.remove('hidden');
       };
       const closeRules = () => $('modal-rules').classList.add('hidden');
