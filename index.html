@@ -512,6 +512,15 @@
       .hearts-seat { padding:.25rem; }
       .crib-board { margin:.25rem auto; }
     }
+    @media (max-width:700px), (max-height:600px) {
+      #board-sets-container { min-height:0; }
+      #board-sets-container > .italic { padding:.3rem; }
+      #tabletop-area:has(#new-set-dropzone:not([hidden])) { gap:.3rem; }
+    }
+    @media (max-width:380px) {
+      .table-seats:not([hidden]) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+      .table-seat-name { overflow-wrap:anywhere; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
