@@ -621,6 +621,22 @@
       #screen-home > div > .text-center { display:flex; align-items:center; justify-content:space-between; gap:.3rem; }
       #screen-home > div > .text-center > .mt-4 { margin:0; }
     }
+    .skipbo-seat .skipbo-seat-head { display:flex; flex-direction:column; align-items:flex-start; gap:.15rem; }
+    @media (min-width:601px) {
+      .skipbo-seat .skipbo-seat-head { flex-direction:row; align-items:center; gap:.55rem; }
+      .skipbo-seat-decks { order:-1; }
+    }
+    .skipbo-seat-decks { display:flex; align-items:flex-start; gap:.65rem; padding-bottom:.2rem; }
+    .skipbo-seat-decks .counted-pile { margin:0; }
+    .skipbo-seat-decks .counted-deck, .skipbo-stock-stack .skipbo-card { width:2.25rem; height:2.85rem; }
+    .skipbo-stock-stack { position:relative; display:flex; border-radius:.4rem; }
+    .skipbo-stock-stack.stacked { box-shadow:2px 2px #343434,3px 3px #eee5ce,4px 4px #343434; }
+    .skipbo-stock-stack > .deck-count { position:absolute; bottom:-.12rem; right:-.28rem; pointer-events:none; font-size:.64rem; padding:.04rem .22rem; line-height:1; }
+    @media (max-width:600px), (orientation:landscape) and (max-height:500px) and (max-width:950px) {
+      .skipbo-seat-decks { gap:.6rem; }
+      .skipbo-seat-decks .counted-deck { width:1.35rem; height:1.8rem; }
+      .skipbo-seat-decks .counted-deck .deck-count { font-size:.7rem; padding:.04rem .15rem; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
@@ -3353,11 +3369,17 @@
       const players=cardElement(panel,'div','','skipbo-players');
       for(let i=0;i<gameState.players.length;i++){const ps=cardElement(players,'section','','skipbo-seat'),st=g.stocks[i],seatHead=cardElement(ps,'div','','skipbo-seat-head');const player = gameState.players[i];
         const handCount = isHost || i===seat ? player.rack.length : player.rackCount;
-        const title=cardElement(seatHead,'strong',player.name+' · Stock '+st.count);
-        cardElement(title,'span',' · Hand '+handCount,'full-hand-count');
+        const title=cardElement(seatHead,'strong',player.name);
         if(i===g.actor && gameState.status==='playing') cardElement(title,'span',' · Playing');
-        renderSeatHandFan(seatHead,handCount);
-        skipboCard(seatHead,st.top,gameState.players[i].name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
+        const decks=cardElement(seatHead,'div','','skipbo-seat-decks');
+        const stock=cardElement(decks,'div','','counted-pile');
+        cardElement(stock,'span','Stock');
+        const stack=cardElement(stock,'div','','skipbo-stock-stack');
+        stack.classList.toggle('stacked',st.count>1);
+        skipboCard(stack,st.top,player.name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
+        const stockCount=cardElement(stack,'span',String(st.count),'deck-count');
+        stockCount.setAttribute('aria-label',st.count+' cards remaining in stock');
+        if(i!==seat) renderCountedDeck(decks,'Hand',handCount);
         if (!player.connected) {
           cardElement(ps,'small','Disconnected');
           if (isHost && !player.isBot) appendBotTakeover(ps,player);
