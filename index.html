@@ -179,6 +179,27 @@
     .number-card-art {font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:.72rem;line-height:1}
     .castle-card:focus-visible {outline:3px solid #fbbf24;outline-offset:2px}
     /* UNO cards: colored borders, tilted white center and corner marks. */
+    /* Skip-Bo card faces use the familiar blue, green, red and gold deck. */
+    .skipbo-card { position:relative; display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center; width:3.35rem; height:4.7rem; padding:0; overflow:hidden; border:2px solid #fff; border-radius:.4rem; box-shadow:0 2px 5px #0009; color:#fff; font-family:Arial,sans-serif; font-weight:900; background:var(--skipbo-color); }
+    .skipbo-card::before { content:""; position:absolute; inset:0; background:repeating-conic-gradient(from 0deg at 50% 50%,#ffffff24 0deg 12deg,transparent 12deg 24deg); }
+    .skipbo-card[data-value="wild"] { background:#ef9c0b; }
+    .skipbo-card.empty { background:#124936; border:2px dashed #9ccdb6; box-shadow:none; }
+    .skipbo-card.empty::before { display:none; }
+    .skipbo-card-main { position:relative; font-size:2.3rem; line-height:1; text-shadow:1px 2px 1px #0009; }
+    .skipbo-card[data-value="wild"] .skipbo-card-main { font-size:.8rem; font-style:italic; color:#fff; text-shadow:1px 2px #134d86,-1px -1px #134d86,1px -1px #134d86,-1px 1px #134d86; transform:rotate(-12deg); }
+    .skipbo-card.empty .skipbo-card-main { font-size:.68rem; text-align:center; padding:.15rem; text-shadow:none; }
+    .skipbo-card-corner { position:absolute; top:.1rem; left:.18rem; font-size:.7rem; line-height:1; text-shadow:1px 1px #0009; }
+    .skipbo-card-corner.bottom { left:auto; top:auto; bottom:.1rem; right:.18rem; transform:rotate(180deg); }
+    .skipbo-card.selected { outline:3px solid #ffdd44; outline-offset:2px; }
+    .skipbo-card:focus-visible { outline:3px solid #ffdd44; outline-offset:2px; }
+    .skipbo-card:disabled { cursor:default; }
+    .skipbo-pile { display:inline-flex; flex-direction:column; align-items:center; gap:.15rem; font-size:.68rem; line-height:1.15; }
+    .skipbo-seat { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; margin:.25rem 0; }
+    .skipbo-seat .skipbo-card { width:2.4rem; height:3.4rem; }
+    .skipbo-seat .skipbo-card-main { font-size:1.65rem; }
+    .skipbo-seat .skipbo-card[data-value="wild"] .skipbo-card-main { font-size:.56rem; }
+    .skipbo-seat .skipbo-card-corner { font-size:.55rem; }
+    @media (max-width:600px) { .skipbo-card { width:2.8rem; height:4rem; } .skipbo-card-main { font-size:1.9rem; } .skipbo-card[data-value="wild"] .skipbo-card-main { font-size:.67rem; } }
     .uno-card { position:relative; display:inline-flex; align-items:center; justify-content:center; width:4.3rem; height:6.4rem; padding:0; overflow:hidden; flex:0 0 auto; border:3px solid #fff; border-radius:.55rem; background:var(--uno-color); color:#fff; box-shadow:0 2px 5px #0009; font-family:Arial,sans-serif; font-weight:900; }
     .uno-card::before { content:""; position:absolute; width:3rem; height:5rem; border-radius:50%; background:#fff; transform:rotate(32deg); }
     .uno-card[data-color="wild"] { background:conic-gradient(#168849 0 25%,#2865c6 25% 50%,#f5c727 50% 75%,#d9292e 75%); }
@@ -3047,16 +3068,29 @@
       for(const [source,c,index] of sources){if(!c)continue;const pile=g.builds.findIndex(x=>skipboLegal(c,x));if(pile>=0)return applySkipboAction(p.id,{type:'build',source,index,card:c.id,pile,round:g.id,turn:g.turn});}
       const c=p.rack[0];applySkipboAction(p.id,c?{type:'discard',card:c.id,pile:0,round:g.id,turn:g.turn}:{type:'pass',round:g.id,turn:g.turn});}
     let skipboSelected=null;
+    function skipboCard(parent,card,label,fn,enabled=true,selected=false){
+      const el=cardElement(parent,fn?'button':'div','','skipbo-card'+(!card?' empty':'')+(selected?' selected':''));
+      if(fn){el.type='button';el.disabled=!enabled;el.onclick=fn;}el.setAttribute('aria-label',label);
+      if(!card){cardElement(el,'span',label,'skipbo-card-main');return el;}
+      const v=card.value,face=v===0?'SKIP-BO':String(v);el.dataset.value=v===0?'wild':String(v);
+      el.style.setProperty('--skipbo-color',v<=4?'#1279b3':v<=8?'#138c5a':'#df3035');
+      cardElement(el,'span',v===0?'★':String(v),'skipbo-card-corner');cardElement(el,'span',face,'skipbo-card-main');cardElement(el,'span',v===0?'★':String(v),'skipbo-card-corner bottom');return el;
+    }
     function renderSkipbo(me){if(!me)return;const root=$('castle-table');root.replaceChildren();const seat=gameState.players.indexOf(me),g=isHost?skipboView():gameState.skipbo,active=seat===g.actor&&!isHostDisconnected&&gameState.status==='playing';
       if(skipboSelected && skipboSelected.key!==g.id+'/'+g.turn)skipboSelected=null;
-      const send=a=>sendAction({...a,round:g.id,turn:g.turn});const name=c=>c?(c.value===0?'Wild':String(c.value)):'Empty';
+      const send=a=>sendAction({...a,round:g.id,turn:g.turn});const name=c=>c?(c.value===0?'Skip-Bo wild':String(c.value)):'empty';
       const button=(parent,label,fn,enabled=true)=>{const b=cardElement(parent,'button',label,'castle-action');b.disabled=!enabled;b.onclick=fn;return b;};
       const select=(source,c,index)=>{skipboSelected={source,card:c.id,index,key:g.id+'/'+g.turn};renderGameTable();};
-      const panel=cardPanel(root,'Skip-Bo · '+gameState.players[g.actor].name+'’s turn · Draw '+g.drawCount);cardElement(panel,'p','Select a card, then select a building pile. Select a hand card and a discard pile to end your turn.');
-      const builds=cardElement(panel,'div','','castle-row');g.builds.forEach((b,i)=>{const c=skipboSelected;button(builds,'Build '+(i+1)+': '+(b.count?b.count:'start at 1'),()=>send({type:'build',...c,pile:i}),active&&!!c);});
-      for(let i=0;i<gameState.players.length;i++){const ps=cardElement(panel,'div','','castle-row'),st=g.stocks[i];cardElement(ps,'strong',gameState.players[i].name+' · Stock '+st.count+': '+name(st.top));if(i===seat&&st.top)button(ps,'Select stock '+name(st.top),()=>select('stock',st.top),active);
-        g.discards[i].forEach((d,j)=>{if(i===seat){if(d.top)button(ps,'Select discard '+(j+1)+': '+name(d.top),()=>select('discard',d.top,j),active);button(ps,'Discard to '+(j+1),()=>send({type:'discard',card:skipboSelected.card,pile:j}),active&&skipboSelected?.source==='hand');}else cardElement(ps,'span',' · '+name(d.top));});}
-      const hand=cardPanel(root,'Your hand'+(skipboSelected?' · Card selected':''));const row=cardElement(hand,'div','','castle-row');for(const c of me.rack)button(row,name(c),()=>select('hand',c),active);
+      const selected=(source,c,index)=>!!c&&skipboSelected?.source===source&&skipboSelected.card===c.id&&(source!=='discard'||skipboSelected.index===index);
+      const panel=cardPanel(root,'Skip-Bo · '+gameState.players[g.actor].name+'’s turn · Draw '+g.drawCount);cardElement(panel,'p','Select a card, then a building pile. Select a hand card and a discard pile to end your turn.');
+      const builds=cardElement(panel,'div','','castle-row');g.builds.forEach((b,i)=>{const wrap=cardElement(builds,'div','','skipbo-pile');cardElement(wrap,'span','Build '+(i+1)+' · next '+(b.count+1));skipboCard(wrap,b.top,'Build '+(i+1)+(b.top?' top '+name(b.top):', empty'),()=>send({type:'build',...skipboSelected,pile:i}),active&&!!skipboSelected);});
+      for(let i=0;i<gameState.players.length;i++){const ps=cardElement(panel,'div','','skipbo-seat'),st=g.stocks[i];cardElement(ps,'strong',gameState.players[i].name+' · Stock '+st.count);
+        skipboCard(ps,st.top,gameState.players[i].name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
+        g.discards[i].forEach((d,j)=>{const wrap=cardElement(ps,'div','','skipbo-pile');cardElement(wrap,'span','Discard '+(j+1));
+          const discardHand=active&&i===seat&&skipboSelected?.source==='hand';
+          const fn=i===seat?(discardHand?()=>send({type:'discard',card:skipboSelected.card,pile:j}):d.top?()=>select('discard',d.top,j):null):null;
+          skipboCard(wrap,d.top,discardHand?'Discard selected hand card to pile '+(j+1):'Discard '+(j+1)+' '+name(d.top),fn,active,selected('discard',d.top,j));});}
+      const hand=cardPanel(root,'Your hand'+(skipboSelected?' · Card selected':''));const row=cardElement(hand,'div','','castle-row');for(const c of me.rack)skipboCard(row,c,'Select '+name(c),()=>select('hand',c),active,selected('hand',c));
       if(active&&!me.rack.length&&!g.drawCount)button(row,'Pass',()=>send({type:'pass'}));}
 
     const unoColors=['red','yellow','green','blue'];
