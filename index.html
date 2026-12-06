@@ -198,11 +198,11 @@
     .castle-pile-summary { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem .85rem; }
     .castle-pile-overview { display:flex; align-items:center; gap:.6rem; max-width:100%; }
     .castle-pile-status { min-width:0; max-width:22rem; font-size:.85rem; overflow-wrap:anywhere; }
-    .castle-game #meld-status-banner, .castle-game #game-players-bar { display:none; }
+    .castle-game #meld-status-banner, .castle-game #game-players-bar, .skipbo-game #game-players-bar { display:none; }
     .castle-seat-header { display:flex; align-items:center; justify-content:space-between; gap:.3rem; }
-    .castle-seat-header .table-seat-hand { flex:none; min-height:0; padding:0; }
-    .castle-seat-header .table-seat-card { width:.95rem; height:1.4rem; margin-left:-.67rem; }
-    .castle-seat-header .table-seat-card:first-child { margin-left:0; }
+    :is(.castle-seat-header,.skipbo-seat-head) .table-seat-hand { flex:none; min-height:0; padding:0; }
+    :is(.castle-seat-header,.skipbo-seat-head) .table-seat-card { width:.95rem; height:1.4rem; margin-left:-.67rem; }
+    :is(.castle-seat-header,.skipbo-seat-head) .table-seat-card:first-child { margin-left:0; }
     .castle-game .castle-panel.current-seat { border-color:#fbbf24 !important; }
     .castle-discard-history { display:flex; align-items:center; padding-left:.2rem; }
     .castle-discard-history .castle-card + .castle-card { margin-left:-1.9rem; }
@@ -3216,7 +3216,12 @@
         const handCount = isHost || i===seat ? player.rack.length : player.rackCount;
         cardElement(seatHead,'strong',player.name+' · Stock '+st.count+' · Hand '+handCount+
           (i===g.actor && gameState.status==='playing' ? ' · Playing' : ''));
+        renderSeatHandFan(seatHead,handCount);
         skipboCard(seatHead,st.top,gameState.players[i].name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
+        if (!player.connected) {
+          cardElement(ps,'small','Disconnected');
+          if (isHost && !player.isBot) appendBotTakeover(ps,player);
+        }
         const discards=cardElement(ps,'div','','skipbo-discards');g.discards[i].forEach((d,j)=>{const wrap=cardElement(discards,'div','','skipbo-pile');cardElement(wrap,'span','Discard '+(j+1)+' · '+d.count);
           const discardHand=active&&i===seat&&skipboSelected?.source==='hand';
           const fn=i===seat?(discardHand?()=>send({type:'discard',card:skipboSelected.card,pile:j}):d.top?()=>select('discard',d.top,j):null):null;
@@ -5161,9 +5166,7 @@
         panel.classList.toggle('current-seat',!c.setup && p === actor);
         const header = cardElement(panel,'div','','castle-seat-header');
         cardElement(header,'h3',p.name+' · '+handCount+(handCount===1?' card':' cards'));
-        const fan = cardElement(header,'div','','table-seat-hand');
-        fan.setAttribute('aria-hidden','true');
-        for (let i=0;i<Math.min(handCount,6);i++) cardElement(fan,'span','','table-seat-card');
+        renderSeatHandFan(header,handCount);
         if (!p.connected) {
           cardElement(panel,'small','Disconnected');
           if (isHost && !p.isBot) appendBotTakeover(panel,p);
@@ -5197,6 +5200,12 @@
         btn.disabled = !arranging && !pickup && !castleSelection.length;
         btn.onclick = () => submit(arranging ? {type:'ready'} : pickup ? {type:'pickup'} : {type:'play', ids:castleSelection.slice()});
       }
+    }
+
+    function renderSeatHandFan(header,handCount) {
+      const fan = cardElement(header,'div','','table-seat-hand');
+      fan.setAttribute('aria-hidden','true');
+      for (let i=0;i<Math.min(handCount,6);i++) cardElement(fan,'span','','table-seat-card');
     }
 
     function renderTableSeats(me, cardMode) {
@@ -5251,7 +5260,8 @@
       // Render Top Players Bar
       const pBar = $('game-players-bar');
       pBar.innerHTML = '';
-      if (!castleMode) gameState.players.forEach((p, idx) => {
+      const skipboMode = gameState.mode === 'skipbo';
+      if (!castleMode && !skipboMode) gameState.players.forEach((p, idx) => {
         const own=ginSeatTable(gameState.players.indexOf(me));
         const ownTable=gameState.mode==='gin'?gameState.gin.tables[own]:null;
         const isActive = (ownTable?ownTable.phase!=='done' && idx===ownTable.actor:idx===gameState.turnIndex) && gameState.status === 'playing' && !gameState.hearts?.passing;
@@ -5278,7 +5288,6 @@
       const ginMode=gameState.mode==="gin";
       const cribMode=gameState.mode==="cribbage";
       const unoMode=gameState.mode==="uno";
-      const skipboMode=gameState.mode==="skipbo";
       const cardMode = skipboMode || unoMode || cribMode || ginMode || castleMode || heartsMode || spadesMode;
       $('screen-game').classList.toggle('skipbo-game',skipboMode);
       $('screen-game').classList.toggle('castle-game',castleMode);
