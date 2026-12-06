@@ -554,6 +554,60 @@
       .skipbo-builds .skipbo-pile { min-width:0; flex:1 1 0%; }
       .skipbo-builds .skipbo-card { max-width:100%; }
     }
+
+    .phone-picker, .phone-hand-count { display:none; }
+    @media (max-width:600px), (orientation:landscape) and (max-height:500px) and (max-width:950px) {
+      #screen-game .table-seat-hand, #screen-game .full-hand-count { display:none; }
+      .phone-hand-count { display:inline-flex; align-items:center; gap:.2rem; color:#f8efd7; font-size:.78rem; font-weight:700; line-height:1.15; white-space:nowrap; }
+      .seat-hand-info .phone-hand-count { order:-1; }
+      .seat-count-summary:has(.full-hand-count:only-child) { display:none; }
+      .skipbo-seat-head > .phone-hand-count { grid-column:1; }
+      .phone-picker { display:flex; flex:none; align-items:center; gap:.6rem; padding:.3rem .65rem; color:#d1fae5; font-size:.8rem; font-weight:700; }
+      .phone-picker select { flex:1; min-width:0; min-height:40px; border:1px solid #33856c; border-radius:.5rem; padding:.25rem; color:white; background:#064e3b; }
+      .rules-tabs { display:none; }
+      #modal-shop,#modal-rules { padding:.25rem; }
+      :is(#modal-shop,#modal-rules) > div { max-height:calc(100dvh - .5rem); overflow:hidden; }
+      :is(#modal-shop,#modal-rules) > div > :first-child { padding:.4rem .65rem; }
+      :is(#modal-shop,#modal-rules) > div > :last-child { padding:.25rem .65rem; }
+      :is(#modal-shop,#modal-rules) .overflow-y-auto { min-height:0; flex:0 1 auto; overflow-y:auto; padding:.45rem .65rem; }
+      #modal-shop #shop-content > [data-shop-section] { display:none; margin:0; }
+      #modal-shop[data-section="overview"] #shop-content > [data-shop-section="overview"],
+      #modal-shop[data-section="themes"] #shop-content > [data-shop-section="themes"],
+      #modal-shop[data-section="tiles"] #shop-content > [data-shop-section="tiles"],
+      #modal-shop[data-section="backs"] #shop-content > [data-shop-section="backs"],
+      #modal-shop[data-section="faces"] #shop-content > [data-shop-section="faces"],
+      #modal-shop[data-section="profile"] #shop-content > [data-shop-section="profile"] { display:block; }
+      #modal-shop[data-section="overview"] #shop-content > .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+      #modal-shop[data-section="overview"] #shop-content > .flex { display:flex; padding:.5rem; }
+      #shop-content { display:grid; gap:.45rem; }
+      #shop-content [id$="-grid"] { grid-template-columns:repeat(auto-fit,minmax(min(100%,8.2rem),1fr)); gap:.3rem; }
+      #shop-content [id$="-grid"] > div { display:grid; align-content:space-between; padding:.35rem; gap:.25rem; min-width:0; }
+      #shop-content [id$="-grid"] > div > .flex { flex-wrap:nowrap; gap:.3rem; }
+      #shop-content .truncate { white-space:normal; overflow-wrap:anywhere; }
+      #screen-home,#screen-lobby { padding:.3rem; min-height:100dvh; }
+      :is(#screen-home,#screen-lobby) > div { padding:.55rem; border-radius:.9rem; }
+      #screen-home > div > .text-center > .flex:first-child { display:none; }
+      #screen-home > div > .text-center > p, #screen-home > div > .border-t > span { display:none; }
+      #screen-home .mb-6,#screen-home .mb-4,#screen-home h2 { margin-bottom:.3rem; }
+      #screen-home .mt-4,#screen-home .mt-6 { margin-top:.35rem; }
+      #screen-home .pt-4 { padding-top:.3rem; }
+      #screen-home .grid { gap:.4rem; }
+      #screen-home .grid > div { padding:.45rem; min-width:0; }
+      #screen-home .grid .space-y-3 { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:.4rem; }
+      #screen-home .grid .space-y-3 > * { margin:0; }
+      #screen-home .grid .flex-col.gap-2 { flex-direction:row; gap:.25rem; }
+      #screen-home .grid button { padding:.3rem; }
+      #screen-home :is(input,select),#screen-lobby select { min-height:40px; padding:.3rem; }
+      #screen-home .grid p { line-height:1.15; }
+      #screen-lobby .pb-4 { padding-bottom:.3rem; }
+      #screen-lobby .mt-5,#screen-lobby .mt-4 { margin-top:.45rem; }
+      #lobby-host-controls { padding-top:.4rem; }
+      #lobby-host-controls > .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #lobby-players-list { gap:.2rem; max-height:none; }
+      #lobby-players-list > div { flex-wrap:wrap; padding:.15rem .4rem; gap:.2rem; }
+      #lobby-players-list > div > .flex { flex:1; gap:.25rem; }
+      #lobby-players-list > div > span { white-space:normal; flex-shrink:1; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
@@ -1003,6 +1057,7 @@
       </div>
 
       <!-- Tabs -->
+      <label class="phone-picker">Rules topic<select id="phone-help-topic"></select></label>
       <div class="rules-tabs px-5 pt-3 flex gap-2 border-b border-emerald-800/80">
         <button type="button" data-tab="howto" class="help-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-amber-400 text-amber-200 bg-emerald-900/60">
           How to Play
@@ -1165,6 +1220,7 @@
         </div>
       </div>
 
+      <label class="phone-picker">Shop section<select id="phone-shop-section"></select></label>
       <nav id="desktop-shop-tabs" aria-label="Shop sections">
         <button type="button" data-shop-tab="overview" aria-pressed="true">Coins</button>
         <button type="button" data-shop-tab="themes" aria-pressed="false">Table themes</button>
@@ -3280,8 +3336,9 @@
       const players=cardElement(panel,'div','','skipbo-players');
       for(let i=0;i<gameState.players.length;i++){const ps=cardElement(players,'section','','skipbo-seat'),st=g.stocks[i],seatHead=cardElement(ps,'div','','skipbo-seat-head');const player = gameState.players[i];
         const handCount = isHost || i===seat ? player.rack.length : player.rackCount;
-        cardElement(seatHead,'strong',player.name+' · Stock '+st.count+' · Hand '+handCount+
-          (i===g.actor && gameState.status==='playing' ? ' · Playing' : ''));
+        const title=cardElement(seatHead,'strong',player.name+' · Stock '+st.count);
+        cardElement(title,'span',' · Hand '+handCount,'full-hand-count');
+        if(i===g.actor && gameState.status==='playing') cardElement(title,'span',' · Playing');
         renderSeatHandFan(seatHead,handCount);
         skipboCard(seatHead,st.top,gameState.players[i].name+' stock '+name(st.top),i===seat&&st.top?()=>select('stock',st.top):null,active,selected('stock',st.top));
         if (!player.connected) {
@@ -5231,7 +5288,8 @@
         const panel = cardElement(root,'section','','castle-panel');
         panel.classList.toggle('current-seat',!c.setup && p === actor);
         const header = cardElement(panel,'div','','castle-seat-header');
-        cardElement(header,'h3',p.name+' · '+handCount+(handCount===1?' card':' cards'));
+        const title=cardElement(header,'h3',p.name);
+        cardElement(title,'span',' · '+handCount+(handCount===1?' card':' cards'),'full-hand-count');
         renderSeatHandFan(header,handCount);
         if (!p.connected) {
           cardElement(panel,'small','Disconnected');
@@ -5269,6 +5327,11 @@
     }
 
     function renderSeatHandFan(header,handCount,tiles=false) {
+      const badge=cardElement(header,'span','','phone-hand-count');
+      const icon=cardElement(badge,'span',tiles?'▦':'🂠');
+      icon.setAttribute('aria-hidden','true');
+      cardElement(badge,'span',String(handCount));
+      cardElement(badge,'span',tiles?' tiles in hand':' cards in hand','sr-only');
       const fan = cardElement(header,'div','','table-seat-hand');
       fan.setAttribute('aria-hidden','true');
       for (let i=0;i<Math.min(handCount,6);i++) cardElement(fan,'span','',tiles?'table-seat-card tile':'table-seat-card');
@@ -5288,7 +5351,9 @@
         const unit=cardMode?'card':'tile';
         const hand=cardElement(box,'div','','seat-hand-info');
         const points=gameState.mode==='uno'?' · '+gameState.uno.totals[seat]+' pts':'';
-        cardElement(hand,'small',count+' '+unit+(count===1?'':'s')+points);
+        const summary=cardElement(hand,'small','','seat-count-summary');
+        cardElement(summary,'span',count+' '+unit+(count===1?'':'s'),'full-hand-count');
+        if(points) cardElement(summary,'span',points);
         renderSeatHandFan(hand,count,!cardMode);
       }
       if (!player.connected) {
@@ -6044,6 +6109,19 @@
         joinOnlineRoom();
       });
       $('btn-disconnect-home').addEventListener('click', leaveRoom);
+
+      function bindPhonePicker(id,selector,key) {
+        const picker=$(id);
+        for(const button of document.querySelectorAll(selector)) {
+          const option=new Option(button.textContent.trim(),button.dataset[key]);
+          picker.add(option);
+          button.addEventListener('click',()=>{picker.value=option.value;});
+        }
+        picker.addEventListener('change',()=>document.querySelector(selector+'[data-'+
+          (key==='shopTab'?'shop-tab':'tab')+'="'+picker.value+'"]').click());
+      }
+      bindPhonePicker('phone-help-topic','.help-tab-btn','tab');
+      bindPhonePicker('phone-shop-section','[data-shop-tab]','shopTab');
 
       // Rules Modal & Tabs
       const openRules = () => {
