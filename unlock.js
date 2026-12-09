@@ -1,0 +1,52 @@
+(async () => {
+  const form = document.querySelector('form');
+  const input = document.querySelector('#code');
+  const message = document.querySelector('#message');
+  const button = form.querySelector('button');
+  const bytes = value => Uint8Array.from(atob(value), ch => ch.charCodeAt(0));
+  const salt = 'XV0k1Bq/SdXyWEOSNJq8Yw==';
+  async function deviceKey(value) {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open('family-games-device', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('keys');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction('keys', value ? 'readwrite' : 'readonly');
+        const keys = tx.objectStore('keys');
+        const req = value ? keys.put(value, salt) : keys.get(salt);
+        tx.oncomplete = () => resolve(req.result);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  }
+  async function unlock(key) {
+    if (!window.supabase) throw Error('Sign-in could not load. Refresh the page to retry.');
+    const response = await fetch('game.bundle.txt');
+    if (!response.ok) throw Error('The game could not load. Please try again.');
+    const payload = (await response.text()).match(/<script id="payload" type="application\/octet-stream">([^<]+)</);
+    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('lf4cYDb+JXwayKQq')}, key, bytes(payload[1]));
+    input.value = '';
+    await openFamilyProfile(new TextDecoder().decode(clear), () => deviceKey(key));
+  }
+  form.onsubmit = async event => {
+    event.preventDefault();
+    button.disabled = true;
+    try {
+      const material = await crypto.subtle.importKey('raw',new TextEncoder().encode(input.value),'PBKDF2',false,['deriveKey']);
+      const key = await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:bytes(salt)},material,{name:'AES-GCM',length:256},false,['decrypt']);
+      await unlock(key);
+    } catch (e) { message.textContent = e.name === 'OperationError' ? 'Check the family access code and try again.' : e.message; }
+    finally { button.disabled = false; }
+  };
+  button.disabled = true;
+  try {
+    if (localStorage.getItem('family-games-login')) {
+      const key = await deviceKey();
+      if (key) await unlock(key);
+    }
+  } catch (e) { message.textContent = e.message; }
+  finally { button.disabled = false; }
+})();
