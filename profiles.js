@@ -4,10 +4,36 @@ async function openFamilyProfile(page, rememberDevice) {
   const key = 'sb_publishable_W7_gFMvBEG6Z9ORmxdYFwQ__CDe3zFd';
   const client = window.supabase.createClient(api,key,{auth:{storageKey:'family-games-login',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   const main = document.querySelector('main');
-  main.innerHTML = '<h1>Your Family Games profile</h1><p>Your email connects you to your coins, purchases and favorite designs. Use the same email on another device and your collection follows you.</p><p>Sign in once in this browser. It remembers you between game nights unless you sign out, clear site data or your session is revoked.</p><p>We use your account to save game progress. The profile feature does not track your browsing or use advertising analytics.</p><form><label>Email address<input type="email" required autocomplete="email"></label><label hidden>One-time code<input inputmode="numeric" autocomplete="one-time-code"></label><button>Send code</button></form><button id="different" hidden>Use another email</button><p role="status" aria-live="polite"></p>';
-  const form = main.querySelector('form'), [email,code] = form.querySelectorAll('input');
-  const submit = form.querySelector('button'), status = main.querySelector('[role=status]'), different=main.querySelector('#different');
-  different.onclick=()=>{email.readOnly=false;code.parentElement.hidden=true;code.required=false;different.hidden=true;code.value='';submit.textContent='Send code';status.textContent='';};
+  main.innerHTML = `
+    <h1>Keep your coins and purchases</h1>
+    <p>Choose an address you’ll remember. A made-up one works. I won’t send you an email or ask for a verification code.</p>
+    <p>Use the same address on each device to get your coins, purchases, and favorite designs back. This browser remembers you until you sign out or clear its site data.</p>
+    <p>Choose an address just for you. Anyone who knows it and can open the family game can use your coins. I don’t use your profile to track your browsing.</p>
+    <form><label>Profile address<input type="email" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <button>Open my profile</button></form><p role="status" aria-live="polite"></p>`;
+  const form = main.querySelector('form'), email = form.querySelector('input');
+  const submit = form.querySelector('button'), status = main.querySelector('[role=status]');
+  async function openAddress(address) {
+    // Separate the database login from the address the player types. The address is the player's shared secret.
+    async function digest(label) {
+      const input = new TextEncoder().encode('family-games-profile-v1/' + label + '/' + address);
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', input));
+      return Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+    const credentials = {
+      email: (await digest('login')).slice(0, 48) + '@profiles.invalid',
+      password: await digest('access')
+    };
+    let result = await client.auth.signInWithPassword(credentials);
+    if (result.error?.code === 'invalid_credentials' || (result.error?.status === 400 && result.error.message === 'Invalid login credentials')) {
+      result = await client.auth.signUp(credentials);
+      if (result.error?.code === 'user_already_exists')
+        result = await client.auth.signInWithPassword(credentials);
+    }
+    if (result.error) throw result.error;
+    if (!result.data.session) throw Error('Could not open your profile. Please try again.');
+    return result.data.session;
+  }
   async function launch(session) {
     const id=session.user.id;
     const table=()=>client.from('family_game_profiles');
@@ -55,15 +81,7 @@ async function openFamilyProfile(page, rememberDevice) {
     try{
       const current=await client.auth.getSession();
       if(current.data.session){await launch(current.data.session);return;}
-      if(!code.required){
-        const {error}=await client.auth.signInWithOtp({email:email.value.trim()});
-        if(error)throw error;
-        email.readOnly=true;code.parentElement.hidden=false;code.required=true;different.hidden=false;submit.textContent='Verify code';status.textContent='Check your email for your code.';code.focus();
-      }else{
-        const {data,error}=await client.auth.verifyOtp({email:email.value.trim(),token:code.value.trim(),type:'email'});
-        if(error)throw error;
-        await launch(data.session);
-      }
+      await launch(await openAddress(email.value.trim().toLowerCase()));
     }catch(err){status.textContent=err.message;}
     finally{submit.disabled=false;}
   };
