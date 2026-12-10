@@ -50,27 +50,34 @@
     "Praying Mantis", "Firefly"
   ]);
 
-  // Coordinates are percentages of the card measured from its center.
-  const edges = ['left','right','top','bottom'];
-  function edgePoint(edge, lane) {
-    if (edge === 'left') return [-115,lane];
-    if (edge === 'right') return [115,lane];
-    return [lane, edge === 'top' ? -115 : 115];
-  }
-  function setWalk(track, entry, exit, lane, destination) {
-    const [x,y] = edgePoint(entry,lane);
-    const [endX,endY] = edgePoint(exit,destination);
-    const dx = endX-x, dy = endY-y;
-    // Account for the 5:7 card proportions when pointing the head along the path.
-    const facing = dx < 0 ? -1 : 1;
-    const angle = Math.atan2(dy*1.4*facing,dx*facing)*180/Math.PI;
-    Object.entries({'--from-x':x+'%', '--from-y':y+'%', '--to-x':endX+'%',
-      '--to-y':endY+'%', '--heading':angle+'deg','--facing':facing})
-      .forEach(([key,value])=>track.style.setProperty(key,value));
-  }
-  function randomEdge(excluded) {
-    const available = edges.filter(edge=>!excluded.includes(edge));
-    return available[Math.floor(Math.random()*available.length)];
+  // Each lap visits all four edges. Alternating axes guarantees a fresh entry
+  // edge after an insect has walked out through the opposite edge.
+  const walkStyles = document.createElement('style');
+  document.head.append(walkStyles);
+  const walkRoutes = new Set();
+  function insectRoute(index) {
+    const name = 'insect-crossing-'+index;
+    if (walkRoutes.has(name)) return name;
+    const directions = [[1,0,0,1],[0,1,90,1],[-1,0,0,-1],[0,-1,-90,1]];
+    const order = Math.random() < .5 ? 1 : -1;
+    const frames = [];
+    for (let pass=0;pass<4;pass++) {
+      const [dx,dy,angle,facing] = directions[(index+4+pass*order)%4];
+      const lane = Math.round(Math.random()*36-18);
+      // Percentages cover the entire pass, including the time beyond the clip.
+      for (const [time,position,opacity] of [
+        [0,-82,0],[.01,-82,1],[7,-40,1],[89,40,1],[96,82,1],[96.01,82,0],[99.99,82,0]
+      ]) {
+        const x = dx ? dx*position : lane;
+        const y = dy ? dy*position : lane;
+        frames.push((pass*25+time/4)+'%{opacity:'+opacity+';transform:translate('+
+          x+'%,'+y+'%) rotate('+angle+'deg) scaleX('+facing+')}');
+      }
+    }
+    frames.push('100%{opacity:0}');
+    walkStyles.sheet.insertRule('@keyframes '+name+'{'+frames.join('')+'}');
+    walkRoutes.add(name);
+    return name;
   }
   const paintPortrait = paintFace;
   paintFace = function(card, item) {
@@ -82,19 +89,14 @@
     track.className = 'insect-track';
     const suit = '♣♦♥♠'.indexOf(card.dataset.suit);
     const cardIndex = suit * ranks.length + ranks.indexOf(card.dataset.rank);
-    const duration = 7 + (cardIndex*11%29)/10;
+    const passSeconds = 4.8 + (cardIndex*11%17)/10;
+    const duration = 4*passSeconds;
     const phase = ((cardIndex*19)%52+.5)/52;
+    // Use a shared clock so repainting the hand cannot restart the first pass.
+    const elapsed = performance.now()/1000 + passSeconds*(.18+.58*phase);
+    track.style.setProperty('--walk-route',insectRoute(cardIndex));
     track.style.setProperty('--walk-time',duration+'s');
-    track.style.setProperty('--walk-delay',-duration*(.29+.36*phase)+'s');
-    let entry = cardIndex%2 ? 'right' : 'left';
-    let exit = cardIndex%2 ? 'left' : 'right';
-    setWalk(track,entry,exit,(cardIndex*7%35)-17,(cardIndex*13%35)-17);
-    track.addEventListener('animationiteration',event=>{
-      if (event.animationName !== 'insect-crossing') return;
-      entry = randomEdge([entry,exit]);
-      exit = randomEdge([entry]);
-      setWalk(track,entry,exit,Math.random()*38-19,Math.random()*38-19);
-    });
+    track.style.setProperty('--walk-delay',-(elapsed%duration)+'s');
     const picture = document.createElement('picture');
     const moving = document.createElement('source');
     moving.media = '(prefers-reduced-motion: no-preference)';
