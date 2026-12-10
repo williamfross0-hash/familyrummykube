@@ -1,0 +1,74 @@
+// Old shop IDs also occur in profile exports and room state.
+const collectionBackAliases = new Map();
+(() => {
+  const ranks = 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ');
+  const scenes = make => ranks.map((rank,i) => make(i,rank));
+  const atlas = theme => scenes(i => 'deck-art/collections/'+theme+'.svg#r'+(i+1));
+  function back(id, name, pictures, aliases=[]) {
+    const item = SHOP_CARD_BACKS.find(b=>b.id===id);
+    Object.assign(item,{name,picture:pictures[0],sunrises:pictures,sceneCount:13,animalMotion:false,motion:null});
+    for (const alias of aliases) collectionBackAliases.set(alias,id);
+  }
+  back('rocky-coast-light','Coastal Lighthouses',atlas('lighthouses'),
+    ['spiral-dune-light','sunset-cliff-light','storm-harbor-light','aurora-light']);
+  back('rivet-the-robot','Cartoon Adventures',atlas('cartoons'),
+    ['captain-inkwell','comet-kid','skipper-the-frog','mossy-the-mage']);
+  back('woodland-fox','Wildlife Portraits',atlas('wildlife'),
+    ['moonlit-owl','bengal-tiger','reef-turtle','alpine-wolf']);
+  back('midnight-express','Midnight Express',atlas('rail'));
+  back('glass-tide','Tidal Hourglass',atlas('hourglass'));
+  back('abyssal-bloom','Abyssal Bloom',atlas('abyss'));
+  back('mythic-dragon','Mythic Dragons',scenes((i,r)=>'deck-art/dragons/'+r+'.webp'));
+  back('aurora','Fractal Gallery',atlas('fractals'),['ocean','violet','forest','sunburst','ice','rose']);
+  back('midnight-fireworks','Midnight Fireworks',atlas('fireworks'));
+  back('crosshatch','Black Crosshatch',atlas('crosshatch'));
+  const sunrise = SHOP_CARD_BACKS.find(d=>d.id==='bubble-sub');
+  back(sunrise.id,sunrise.name,scenes(i=>sunrise.sunrises[Math.floor(i*sunrise.sunrises.length/13)]));
+  for (let i=SHOP_CARD_BACKS.length-1;i>=0;i--) {
+    if (collectionBackAliases.has(SHOP_CARD_BACKS[i].id)) SHOP_CARD_BACKS.splice(i,1);
+  }
+  const migrateFaces = migrateCreatureFaces;
+  migrateCreatureFaces = function(saved) {
+    saved = migrateFaces(saved);
+    const resolve = id => collectionBackAliases.get(id) || id;
+    saved.ownedCardBacks = [...new Set((saved.ownedCardBacks || ['crosshatch']).map(resolve))];
+    saved.equippedCardBack = resolve(saved.equippedCardBack);
+    return saved;
+  };
+  wallet = migrateCreatureFaces(wallet);
+
+  const faces = [
+    ['woodland','woodland','strut'],['wonderland','wonderland','hop'],['ocean','ocean','swim'],
+    ['safari','safari','strut'],['garden','garden','rock'],['cosmos','cosmos','hover'],
+    ['blush-peony','lantern','glow'],['blue-iris','clockwork','rock'],
+    ['scarlet-poppy','koi','swim'],['violet-orchid','orchid','rock']
+  ];
+  for (const [id,theme,motion] of faces) {
+    const item=SHOP_CARD_FACES.find(d=>d.id===id);
+    const pictures=atlas(theme);
+    item.rankArt=Object.fromEntries(ranks.map((rank,i)=>[rank,{
+      name:item.name+' · '+rank, picture:pictures[i], motion
+    }]));
+  }
+  // Classic faces keep their own suit ink and use traditional pip counts.
+  const originalPaintFace=paintFace;
+  paintFace=function(card,item) {
+    originalPaintFace(card,item);
+    if(item.id!=='classic') return;
+    const center=card.querySelector('.standard-card-center');
+    const i=ranks.indexOf(card.dataset.rank);
+    if(!center || i<0) return;
+    const pips=document.createElement('span');
+    const count=i+1;
+    pips.style.cssText='display:grid;grid-auto-flow:row;place-items:center;line-height:1;grid-template-columns:repeat('+
+      (count<4||count>10?1:count<8?2:3)+',1fr);font-size:'+(count===1?1.25:count<4?.65:count>10?1:.44)+'rem';
+    if(count>10) pips.textContent=['♞','♛','♚'][count-11];
+    else for(let n=0;n<count;n++){const pip=document.createElement('span');pip.textContent=card.dataset.suit;pips.append(pip);}
+    center.replaceChildren(pips);
+  };
+  // Use the collection's own preview even for the two built-in default back IDs.
+  const priorArt=cardBackArt;
+  cardBackArt=function(item) {
+    return item.sunrises ? 'url("'+item.sunrises[0]+'")' : priorArt(item);
+  };
+})();

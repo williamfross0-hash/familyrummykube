@@ -1,6 +1,7 @@
 // The host distributes catalog IDs only. Each browser renders its installed artwork.
 const tableBackCatalog = new Map(SHOP_CARD_BACKS.map(item => [item.id, item]));
 function knownBackId(id) {
+  id = collectionBackAliases.get(id) || id;
   return tableBackCatalog.has(id) ? id : 'crosshatch';
 }
 function equippedBackId() {
@@ -48,10 +49,7 @@ function paintTableBacks(screen = document.getElementById('screen-game')) {
       card.style.setProperty('--card-back','#342417');
       item.paintScene(card,scene);
     } else if (item.sunrises) {
-      // The photo deck shuffles its local preview order. Its numbered assets are canonical.
-      const url = id === 'beau-hunter-ai'
-        ? 'deck-art/beau-hunter/'+String(scene+1).padStart(2,'0')+'.webp'
-        : item.sunrises[scene];
+      const url = item.sunrises[scene];
       card.style.setProperty('--card-back','url("'+url+'")');
     } else {
       if (!tableBackStyles.has(id)) {

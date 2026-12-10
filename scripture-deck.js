@@ -40,9 +40,10 @@
     ]]
   };
   const ranks = 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ');
-  const scenes = Object.values(suits).flatMap(([group, entries]) => entries.map((entry, index) => ({
+  const paintings = Object.values(suits).flatMap(([group, entries]) => entries.map((entry, index) => ({
     entry, url:'deck-art/scripture/'+group+'/'+ranks[index]+'.webp'
   })));
+  const scenes = [0,2,5,9,12,16,20,24,26,32,38,46,51].map(i=>paintings[i]);
   const deck = {id:'biblical-scenes', name:'Biblical Scenes', cost:600, picture:scenes[0].url};
   SHOP_CARD_BACKS.push(deck);
   function illustrate(card, id) {

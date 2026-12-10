@@ -1,11 +1,7 @@
 // Assign artwork by display order independently of the hidden card identities.
 (() => {
-  const pictures = Array.from({length:52}, (_, i) =>
-    'deck-art/beau-hunter/' + String(i + 1).padStart(2, '0') + '.webp');
-  for (let i = pictures.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pictures[i], pictures[j]] = [pictures[j], pictures[i]];
-  }
+  const pictures = Array.from({length:13}, (_, i) =>
+    'deck-art/beau-hunter/' + String(1 + 4*i).padStart(2, '0') + '.webp');
   SHOP_CARD_BACKS.push({
     id: 'beau-hunter-ai',
     name: 'Beau and Hunter AI Life',
