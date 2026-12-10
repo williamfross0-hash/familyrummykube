@@ -27,8 +27,12 @@ const collectionBackAliases = new Map();
     'deck-art/sunrises/'+String(i+1).padStart(2,'0')+'.svg?v=water'));
   const sunriseMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function syncSunriseMotion() {
-    sunrise.sunrises.forEach((url,i) => document.documentElement.style.setProperty('--glowing-sunrise-'+i,
-      'url("'+url+(sunriseMotion.matches ? '#still' : '')+'")'));
+    const still = sunriseMotion.matches;
+    sunrise.sunrises.forEach((url,i) => {
+      const glow = 'deck-art/sunrises/glow.svg#'+(still ? 's' : 'a')+(i+1);
+      const photo = url+(still ? '#still' : '');
+      document.documentElement.style.setProperty('--glowing-sunrise-'+i,'url("'+glow+'"), url("'+photo+'")');
+    });
   }
   syncSunriseMotion();
   sunriseMotion.addEventListener('change',syncSunriseMotion);
