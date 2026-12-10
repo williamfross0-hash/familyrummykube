@@ -6,7 +6,7 @@ const collectionBackAliases = new Map();
   const atlas = theme => scenes(i => 'deck-art/collections/'+theme+'.svg#r'+(i+1));
   function back(id, name, pictures, aliases=[]) {
     const item = SHOP_CARD_BACKS.find(b=>b.id===id);
-    Object.assign(item,{name,picture:pictures[0],sunrises:pictures,sceneCount:13,animalMotion:false,motion:null});
+    Object.assign(item,{name,picture:pictures[0],sunrises:pictures,sceneCount:pictures.length,animalMotion:false,motion:null});
     for (const alias of aliases) collectionBackAliases.set(alias,id);
   }
   back('rocky-coast-light','Coastal Lighthouses',atlas('lighthouses'),
@@ -23,7 +23,16 @@ const collectionBackAliases = new Map();
   back('midnight-fireworks','Midnight Fireworks',atlas('fireworks'));
   back('crosshatch','Black Crosshatch',atlas('crosshatch'));
   const sunrise = SHOP_CARD_BACKS.find(d=>d.id==='bubble-sub');
-  back(sunrise.id,sunrise.name,scenes(i=>sunrise.sunrises[Math.floor(i*sunrise.sunrises.length/13)]));
+  back(sunrise.id,sunrise.name,Array.from({length:52}, (_,i) =>
+    'deck-art/sunrises/'+String(i+1).padStart(2,'0')+'.svg'));
+  const sunriseMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function syncSunriseMotion() {
+    sunrise.sunrises.forEach((url,i) => document.documentElement.style.setProperty('--glowing-sunrise-'+i,
+      'url("'+url+(sunriseMotion.matches ? '#still' : '')+'")'));
+  }
+  syncSunriseMotion();
+  sunriseMotion.addEventListener('change',syncSunriseMotion);
+  sunrise.paintScene = (card,i) => card.style.setProperty('--card-back','var(--glowing-sunrise-'+i+')');
   for (let i=SHOP_CARD_BACKS.length-1;i>=0;i--) {
     if (collectionBackAliases.has(SHOP_CARD_BACKS[i].id)) SHOP_CARD_BACKS.splice(i,1);
   }
@@ -76,6 +85,7 @@ const collectionBackAliases = new Map();
   // Use the collection's own preview even for the two built-in default back IDs.
   const priorArt=cardBackArt;
   cardBackArt=function(item) {
+    if (item === sunrise) return 'var(--glowing-sunrise-0)';
     return item.sunrises ? 'url("'+item.sunrises[0]+'")' : priorArt(item);
   };
 })();
