@@ -11,8 +11,20 @@
   let kind, item, position, showBack, count;
   function render() {
     felt.replaceChildren();
-    const theme = kind === 'themes' ? item : SHOP_THEMES.find(t => t.id === wallet.equippedTheme);
+    const showingTheme = kind === 'themes';
+    const theme = showingTheme ? SHOP_THEMES[position] : SHOP_THEMES.find(t => t.id === wallet.equippedTheme);
     felt.style.background = theme?.preview || '#124536';
+    felt.classList.toggle('theme-sample',showingTheme);
+    dialog.querySelector('[data-flip]').hidden = showingTheme;
+    if (showingTheme) {
+      count = SHOP_THEMES.length;
+      dialog.querySelector('footer').hidden = false;
+      dialog.querySelector('h2').textContent = theme.name;
+      dialog.querySelector('[role=status]').textContent = 'Table theme · '+(position+1)+' / '+count;
+      for (const control of dialog.querySelectorAll('[data-prev],[data-next]')) control.disabled = count < 2;
+      for (const card of ['A♠','Q♥','7♣']) cardElement(felt,'span',card,'castle-card');
+      return;
+    }
     const tiles = kind === 'tiles';
     dialog.querySelector('footer').hidden = tiles;
     if (tiles) {
@@ -48,7 +60,7 @@
     dialog.querySelector('[data-prev]').disabled=dialog.querySelector('[data-next]').disabled=count===1;
   }
   function open(group, choice) {
-    kind=group;item=choice;position=0;showBack=group==='backs';
+    kind=group;item=choice;position=group==='themes' ? SHOP_THEMES.indexOf(choice) : 0;showBack=group==='backs';
     dialog.querySelector('h2').textContent=item.name;
     render();dialog.showModal();
   }

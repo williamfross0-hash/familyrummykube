@@ -18,7 +18,7 @@ const collectionBackAliases = new Map();
   back('midnight-express','Midnight Express',atlas('rail'));
   back('glass-tide','Tidal Hourglass',atlas('hourglass'));
   back('abyssal-bloom','Abyssal Bloom',atlas('abyss'));
-  back('mythic-dragon','Mythic Dragons',scenes((i,r)=>'deck-art/dragons/'+r+'-still.webp'));
+  back('mythic-dragon','Mythic Dragons',scenes((i,r)=>'deck-art/dragons/'+r+'-fire.svg'));
   back('aurora','Fractal Gallery',atlas('fractals'),['ocean','violet','forest','sunburst','ice','rose']);
   back('midnight-fireworks','Midnight Fireworks',atlas('fireworks'));
   back('crosshatch','Black Crosshatch',atlas('crosshatch'));
@@ -26,6 +26,16 @@ const collectionBackAliases = new Map();
   back(sunrise.id,sunrise.name,Array.from({length:52}, (_,i) =>
     'deck-art/sunrises/'+String(i+1).padStart(2,'0')+'.svg?v=water'));
   const sunriseMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const dragons = SHOP_CARD_BACKS.find(item => item.id === 'mythic-dragon');
+  function syncDragonMotion() {
+    dragons.sunrises.forEach((url,i) => {
+      const fragment = sunriseMotion.matches ? '#still' : '';
+      document.documentElement.style.setProperty('--dragon-scene-'+i,'url("'+url+fragment+'")');
+    });
+  }
+  syncDragonMotion();
+  sunriseMotion.addEventListener('change',syncDragonMotion);
+  dragons.paintScene = (card,i) => card.style.setProperty('--card-back','var(--dragon-scene-'+i+')');
   function syncSunriseMotion() {
     const still = sunriseMotion.matches;
     sunrise.sunrises.forEach((url,i) => {

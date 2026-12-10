@@ -52,3 +52,7 @@
 .result-cards{display:flex;gap:.22rem;flex-wrap:wrap;margin:.3rem 0}
 .result-cards span{background:#fff8e5;color:#192420;border:2px solid #dab65d;padding:.15rem .32rem;border-radius:.25rem;font-weight:800}
 .result-cards .red{color:#982438}
+
+/* Leave the selected table finish visible around a small sample hand. */
+#design-preview .theme-sample {align-items:flex-end;box-sizing:border-box;padding:clamp(1rem,4vmin,3rem)}
+.theme-sample .castle-card:nth-child(n) {display:inline-flex;--piece-width:min(16cqw,22cqh,7rem)}
