@@ -17,5 +17,10 @@
     SHOP_CARD_FACES[index] = { id, name: title, cost: previous.cost, rankArt };
   }
   install("golden-sunflower", "Equestrian Portraits", "horses", ["Friesian", "Arabian", "Thoroughbred", "Palomino", "Appaloosa", "Andalusian", "Norwegian Fjord", "Pinto", "Red Roan", "Lipizzaner", "Buckskin Mustang", "Icelandic Pony", "Shire"]);
+  install("dragons", "Mythic Dragons", "dragons", [
+    "Obsidian Ramhorn", "Copper Dune Drake", "Glacier Crown", "Emerald Hart",
+    "Garnet Caldera", "Pearl Plume", "Amethyst Viper", "Tidal Sea Drake",
+    "Sandstone Trident", "Silver Razorcrest", "Ironjaw", "Golden Sunmane", "Crimson Elder"
+  ]);
   install("chess", "Chess Royalty", "chess", ["Boxwood Pawn", "Ebony Pawn", "Rosewood Pawn", "Ivory Pawn", "Ivory Rook", "Ebony Rook", "Boxwood Knight", "Walnut Knight", "Ivory Bishop", "Ebony Bishop", "Armored Knight", "Royal Queen", "Royal King"]);
 })();
