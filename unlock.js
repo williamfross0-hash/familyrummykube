@@ -29,7 +29,9 @@
     const payload = (await response.text()).match(/<script id="payload" type="application\/octet-stream">([^<]+)</);
     const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('ZrS9MBNGLGBZ2E7J')}, key, bytes(payload[1]));
     input.value = '';
-    await openFamilyProfile(new TextDecoder().decode(clear), () => deviceKey(key));
+    const gamePage = new TextDecoder().decode(clear).replace('</body>',
+      '<script src="royal-decks.js?v=portraits1"></script></body>');
+    await openFamilyProfile(gamePage, () => deviceKey(key));
   }
   form.onsubmit = async event => {
     event.preventDefault();
