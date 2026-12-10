@@ -25,6 +25,14 @@
     });
   }
   install('new-year','New Year’s Keepsakes','Midnight Celebrations');
+  install("valentine", "Valentine’s Day Keepsakes", "Valentine’s Day Scenes");
+  install("st-patrick", "St. Patrick’s Day Keepsakes", "St. Patrick’s Day Scenes");
+  install("easter", "Easter Keepsakes", "Easter Scenes");
+  install("memorial", "Memorial Day Keepsakes", "Memorial Day Scenes");
+  install("independence", "Independence Day Keepsakes", "Independence Day Scenes");
+  install("labor", "Labor Day Keepsakes", "Labor Day Scenes");
+  install("halloween", "Halloween Keepsakes", "Halloween Scenes");
+  install("thanksgiving", "Thanksgiving Keepsakes", "Thanksgiving Scenes");
   const previous = paintFace;
   paintFace = function(card,item) {
     previous(card, facesById.get(item.id)?.[card.dataset.suit] || item);
