@@ -1,0 +1,20 @@
+.shop-design-actions{display:grid;gap:.22rem;flex:none}
+.preview-button,#design-preview button{font:inherit;cursor:pointer;border:1px solid #6a9181;border-radius:.45rem;color:#f8f1db;background:#193e35;padding:.28rem .5rem}
+.shop-design-actions .preview-button{font-size:.68rem}
+#design-preview{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(34rem,94vw);max-height:90dvh;overflow:auto;padding:clamp(.7rem,3vw,1.3rem);border-radius:1rem;border:1px solid #ae985e;color:#f7f3db;background:#0e302a;box-shadow:0 1rem 4rem #0008}
+#design-preview::backdrop{background:#00180edf}
+#design-preview header,#design-preview footer{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}
+#design-preview header{justify-content:space-between}#design-preview h2{font:700 1.2rem Georgia,serif}#design-preview footer{justify-content:center;margin-top:.75rem}#design-preview footer[hidden]{display:none}
+.preview-felt{display:flex;align-items:center;justify-content:center;gap:clamp(2px,1vw,9px);min-height:10rem;padding:.55rem;margin-top:.7rem;border-radius:.65rem}
+.preview-felt .castle-card,.preview-felt .rummy-tile{flex:none;position:relative;width:clamp(2rem,13vw,4.1rem);height:clamp(3rem,19vw,5.8rem);font-weight:bold}
+.preview-felt .rank-creature{width:84%;height:auto;aspect-ratio:1}.preview-felt .standard-card-center{width:100%}
+.preview-felt .rummy-tile{display:grid;align-content:center;justify-items:center;border-radius:.45rem}
+.action-prompt{display:block;color:#ffe4a2;font-size:clamp(.74rem,1.3vw,.9rem);font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+#rack-area>.action-prompt{margin-bottom:.25rem}
+#screen-game[data-piece-type]:not([data-piece-type=tile]):has(.action-prompt) #meld-status-banner{display:none}
+#screen-game[data-piece-type=tile]:has(.action-prompt) #turn-status-text{display:none}
+#screen-game[data-piece-type=tile]:has(.action-prompt) #meld-status-banner:has(#meld-progress-pill.hidden){display:none}
+.result-detail{padding:.45rem .6rem;border-left:3px solid #cda254;background:#0b352d;color:#f5f0df;font-size:.82rem;overflow-wrap:anywhere}
+.result-cards{display:flex;gap:.22rem;flex-wrap:wrap;margin:.3rem 0}
+.result-cards span{background:#fff8e5;color:#192420;border:2px solid #dab65d;padding:.15rem .32rem;border-radius:.25rem;font-weight:800}
+.result-cards .red{color:#982438}

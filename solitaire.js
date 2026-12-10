@@ -42,7 +42,7 @@
     if (won()) {
       previous=null;
       awardRoundCoinsIfNeeded({familyId:deal.id,winnerId:myPlayerId,scores:[{id:myPlayerId,isWinner:true}]});
-      text='You won! All 52 cards are on the foundations. +'+lastRoundCoinsEarned+' coins.';
+      text='You won! All 52 cards are on the foundations. '+roundRewardText();
     }
     drawBoard(text);
   }
@@ -95,7 +95,8 @@
   function drawBoard(text) {
     const focus=document.activeElement;
     const restore=focus && piles.contains(focus) ? {...focus.dataset} : null;
-    message.textContent=text;piles.replaceChildren();
+    message.textContent = !selected && !won() && !text.startsWith('Select') ? text + ' Select a face-up card or use the stock.' : text;
+    piles.replaceChildren();
     table.querySelector('[data-sol-moves]').textContent='Moves '+deal.moves;
     table.querySelector('[data-sol-undo]').disabled=!previous;
     const stock=control(piles,deal.stock.length?String(deal.stock.length):'↻',drawStock,
