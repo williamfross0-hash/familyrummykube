@@ -6,11 +6,12 @@
     const index = SHOP_CARD_FACES.findIndex(item => item.id === id);
     if (index < 0) return;
     const previous = SHOP_CARD_FACES[index];
+    const useStillPortrait = directory === 'horses' || directory === 'dragons';
     const rankArt = Object.fromEntries(ranks.map((rank, i) => [rank, {
       name: portraits[i],
-      motion: 'portrait',
+      motion: useStillPortrait ? 'highlight' : 'portrait',
       get picture() {
-        const suffix = reducedMotion.matches ? '-still' : '';
+        const suffix = useStillPortrait || reducedMotion.matches ? '-still' : '';
         return 'deck-art/' + directory + '/' + rank + suffix + '.webp';
       }
     }]));

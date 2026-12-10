@@ -69,7 +69,7 @@
         const portraits = path + '-stills.svg?v=halo';
         setPicture(id, portraits+'#r'+number, portraits+'#lit'+number);
       } else {
-        setPicture(id, still, path+'-'+number+'.webp');
+        setPicture(id, still, still);
       }
     }
     return 'var(--fg-' + id + ', linear-gradient(135deg,#283b37,#65766b))';
@@ -86,6 +86,7 @@
     if (!center || !group || !number) return;
     const art = document.createElement('span');
     art.className = 'rank-creature';
+    art.dataset.motion = 'highlight';
     art.setAttribute('role', 'img');
     art.setAttribute('aria-label', item.name + ' · ' + card.dataset.rank + card.dataset.suit);
     art.style.background = artwork(item.id, group, number) + ' center / contain no-repeat';

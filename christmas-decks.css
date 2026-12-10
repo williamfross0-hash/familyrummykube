@@ -1,11 +1,25 @@
+/* Keep the face art upright in both the shop and the playing hand. */
+.standard-card-center :is(.face-art,.still-portrait,.classic-suit),
+.rank-creature[data-motion="rock"] {
+  animation: none;
+}
+
+/* Retain the directional gestures without rotating the entire illustration. */
+@keyframes rank-flutter {30%{transform:scaleX(.64) translateY(-2px)}70%{transform:scaleX(.91)}}
+@keyframes rank-scurry {25%{transform:translate(-2px,1px)}65%{transform:translate(3px,-2px)}}
+@keyframes rank-hover {25%{transform:translate(2px,-2px)}70%{transform:translate(-2px,1px)}}
+@keyframes rank-hop {22%{transform:translateY(1px) scaleY(.92)}42%{transform:translateY(-4px)}65%{transform:none}}
+@keyframes rank-swim {25%{transform:translate(-2px,-1px)}75%{transform:translate(2px,1px)}}
+@keyframes rank-strut {25%{transform:translate(-1px,-2px)}75%{transform:translate(1px,-2px)}}
+@keyframes rank-soar {30%{transform:translate(-2px,-2px)}70%{transform:translate(2px,1px)}}
+
 @media (prefers-reduced-motion: no-preference) {
-  .rank-creature[data-motion="ornament"] {
-    transform-origin: 50% 5%;
-    animation: ornament-swing 3.8s ease-in-out infinite alternate;
+  .rank-creature:is([data-motion="ornament"],[data-motion="highlight"]) {
+    animation: face-highlight 3.8s ease-in-out infinite alternate;
   }
-  @keyframes ornament-swing {
-    from { transform: rotate(-8deg); filter: brightness(.97); }
+  @keyframes face-highlight {
+    from { filter: brightness(.97); }
     55% { filter: brightness(1.14); }
-    to { transform: rotate(8deg); filter: brightness(1.02); }
+    to { filter: brightness(1.02); }
   }
 }
