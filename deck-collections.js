@@ -27,6 +27,13 @@ const collectionBackAliases = new Map();
   for (let i=SHOP_CARD_BACKS.length-1;i>=0;i--) {
     if (collectionBackAliases.has(SHOP_CARD_BACKS[i].id)) SHOP_CARD_BACKS.splice(i,1);
   }
+  const illusions = [
+    'guilloche','ripple-interference','cafe-wall','reversible-cubes','twisted-corridor',
+    'false-spiral','twin-moons','glass-lens','moire-silk','bending-rails',
+    'drift-wheels','faces-and-vase','perspective-steps'
+  ].map(name=>'deck-art/illusions/'+name+'.svg');
+  SHOP_CARD_BACKS.push({id:'visual-illusions',name:'Visual Illusions',cost:500,
+    picture:illusions[0],sunrises:illusions,sceneCount:illusions.length});
   const migrateFaces = migrateCreatureFaces;
   migrateCreatureFaces = function(saved) {
     saved = migrateFaces(saved);
