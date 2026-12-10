@@ -65,7 +65,12 @@
     } else if (!pictures.has(id)) {
       const path = root + deck + '/' + group;
       const still = path + '-stills.svg#r' + number;
-      setPicture(id, still, deck === 'catholic-saints' ? still : path + '-' + number + '.webp');
+      if (deck === 'catholic-saints') {
+        const portraits = path + '-stills.svg?v=halo';
+        setPicture(id, portraits+'#r'+number, portraits+'#lit'+number);
+      } else {
+        setPicture(id, still, path+'-'+number+'.webp');
+      }
     }
     return 'var(--fg-' + id + ', linear-gradient(135deg,#283b37,#65766b))';
   }
