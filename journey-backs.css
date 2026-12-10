@@ -1,0 +1,8 @@
+/* Preserve the complete landscape or portrait in the tall playing-card frame. */
+[data-table-back="a-journey"],
+.card-back-swatch[style*="--fg-good-pictures-"] {
+  background-size: contain !important;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #18352f;
+}
