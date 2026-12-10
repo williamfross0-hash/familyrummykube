@@ -1,0 +1,52 @@
+body.tile-texture[data-tile-motion="illustrated"] .rummy-tile,
+body.tile-texture .table-seat-card.tile,
+body.tile-texture .tile-deck .counted-deck:not(.empty) {
+  background:var(--tile-texture);
+}
+body[data-tile-motion="illustrated"] .rummy-tile,
+[data-tile-preview="illustrated"] {
+  isolation:isolate;
+  position:relative;
+}
+body[data-tile-motion="illustrated"] .rummy-tile::before,
+[data-tile-preview="illustrated"]::before {
+  content:"";
+  position:absolute;
+  inset:12% 10%;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:30% / 22%;
+  background:#fffaf0;
+  box-shadow:0 0 0 1px #785b38,0 1px 3px #28180c99;
+}
+body[data-tile-motion="illustrated"] .rummy-tile .tile-red,
+body[data-tile-motion="illustrated"] .rummy-tile.tile-red,
+[data-tile-preview="illustrated"] {color:#a31727!important}
+body[data-tile-motion="illustrated"] .rummy-tile .tile-blue,
+body[data-tile-motion="illustrated"] .rummy-tile.tile-blue {color:#1547a0}
+body[data-tile-motion="illustrated"] .rummy-tile .tile-black,
+body[data-tile-motion="illustrated"] .rummy-tile.tile-black {color:#191922}
+body[data-tile-motion="illustrated"] .rummy-tile .tile-orange,
+body[data-tile-motion="illustrated"] .rummy-tile.tile-orange {color:#9a4200}
+body[data-tile-motion="illustrated"] .rummy-tile .joker-mirror {color:#006387}
+body[data-tile-motion="illustrated"] .rummy-tile .joker-color-change {color:#7d277c;-webkit-text-fill-color:currentColor;background:none}
+body[data-tile-motion="illustrated"] .rummy-tile [class*="text-stone"] {color:#494039}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tile-art-bamboo: url("tile-art/bamboo.webp");
+    --tile-art-coral-gingham: url("tile-art/coral-gingham.webp");
+    --tile-art-dawn-gradient: url("tile-art/dawn-gradient.webp");
+    --tile-art-gold: url("tile-art/gold.webp");
+    --tile-art-ice-facets: url("tile-art/ice-facets.webp");
+    --tile-art-ivory: url("tile-art/ivory.webp");
+    --tile-art-lavender-rings: url("tile-art/lavender-rings.webp");
+    --tile-art-lemon-pinstripe: url("tile-art/lemon-pinstripe.webp");
+    --tile-art-mint-check: url("tile-art/mint-check.webp");
+    --tile-art-obsidian: url("tile-art/obsidian.webp");
+    --tile-art-peach-scallop: url("tile-art/peach-scallop.webp");
+    --tile-art-porcelain-dots: url("tile-art/porcelain-dots.webp");
+    --tile-art-rose-graph: url("tile-art/rose-graph.webp");
+    --tile-art-silver-diagonal: url("tile-art/silver-diagonal.webp");
+  }
+}

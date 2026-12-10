@@ -44,7 +44,7 @@
           </ul>
         </section>` + '\n')
       .replace('</body>',
-      '<script src="royal-decks.js?v=dragons1"></script><link rel="stylesheet" href="scripture-deck.css?v=1"><script src="scripture-deck.js?v=collections1"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><script src="deck-collections.js?v=1"></script><script src="player-backs.js?v=collections1"></script><link rel="stylesheet" href="solitaire.css?v=1"><script src="solitaire.js?v=1"></script></body>');
+      '<script src="royal-decks.js?v=dragons1"></script><link rel="stylesheet" href="scripture-deck.css?v=1"><script src="scripture-deck.js?v=collections1"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><link rel="stylesheet" href="tile-styles.css?v=1"><script src="tile-styles.js?v=1"></script><script src="deck-collections.js?v=1"></script><script src="player-backs.js?v=collections1"></script><link rel="stylesheet" href="solitaire.css?v=1"><script src="solitaire.js?v=1"></script></body>');
     await openFamilyProfile(gamePage, () => deviceKey(key));
   }
   form.onsubmit = async event => {
