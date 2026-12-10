@@ -24,10 +24,10 @@
   }
   async function unlock(key) {
     if (!window.supabase) throw Error('Sign-in could not load. Refresh the page to retry.');
-    const response = await fetch('game.bundle.txt?v=49d0c126');
+    const response = await fetch('game.bundle.txt?v=1fedf2a567');
     if (!response.ok) throw Error('The game could not load. Please try again.');
     const payload = (await response.text()).match(/<script id="payload" type="application\/octet-stream">([^<]+)</);
-    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('Zqa6zB/RH91sT4Ay')}, key, bytes(payload[1]));
+    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('ZrS9MBNGLGBZ2E7J')}, key, bytes(payload[1]));
     input.value = '';
     await openFamilyProfile(new TextDecoder().decode(clear), () => deviceKey(key));
   }
