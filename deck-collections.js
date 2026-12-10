@@ -69,7 +69,7 @@ const collectionBackAliases = new Map();
 
   const faces = [
     ['woodland','woodland','strut'],['wonderland','wonderland','still'],['ocean','ocean','swim'],
-    ['safari','safari','strut'],['garden','garden','rock'],['cosmos','cosmos','hover'],
+    ['safari','safari','strut'],['garden','garden','rock'],['cosmos','cosmos','still'],
     ['blush-peony','lantern','glow'],['blue-iris','clockwork','rock'],
     ['scarlet-poppy','koi','swim'],['violet-orchid','orchid','rock']
   ];
