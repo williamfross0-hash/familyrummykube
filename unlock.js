@@ -28,6 +28,17 @@
     if (!response.ok) throw Error('The game could not load. Please try again.');
     const payload = (await response.text()).match(/<script id="payload" type="application\/octet-stream">([^<]+)</);
     const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('4ifIHkdep73bVO6g')}, key, bytes(payload[1]));
+    // Family photographs use the same access key as the game, including on remembered devices.
+    window.readFamilyPhotoPack = async pack => {
+      if (!/^(?:good-pictures\/(?:clubs|diamonds|hearts|spades)|christmas-2010\/back)$/.test(pack)) {
+        throw Error('Unknown photo collection.');
+      }
+      const response = await fetch('deck-art/featured/' + pack + '.bin');
+      if (!response.ok) throw Error('Photo collection unavailable.');
+      const data = new Uint8Array(await response.arrayBuffer());
+      const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:data.subarray(0,12)}, key, data.subarray(12));
+      return JSON.parse(new TextDecoder().decode(plain));
+    };
     input.value = '';
     const gamePage = new TextDecoder().decode(clear)
       .replace(/<!-- How Coins Are Earned -->[\s\S]*?(?=<!-- Table Felt Themes -->)/,
@@ -44,7 +55,7 @@
           </ul>
         </section>` + '\n')
       .replace('</body>',
-      '<script src="royal-decks.js?v=dragons1"></script><link rel="stylesheet" href="scripture-deck.css?v=1"><script src="scripture-deck.js?v=collections1"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><link rel="stylesheet" href="tile-styles.css?v=2"><script src="table-themes.js?v=1"></script><script src="tile-styles.js?v=2"></script><script src="deck-collections.js?v=illusions1"></script><link rel="stylesheet" href="christmas-decks.css?v=1"><script src="christmas-decks.js?v=1"></script><script src="holiday-decks.js?v=2"></script><script src="player-backs.js?v=collections1"></script><link rel="stylesheet" href="solitaire.css?v=1"><script src="solitaire.js?v=1"></script></body>');
+      '<script src="royal-decks.js?v=dragons1"></script><link rel="stylesheet" href="scripture-deck.css?v=1"><script src="scripture-deck.js?v=collections1"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><link rel="stylesheet" href="tile-styles.css?v=2"><script src="table-themes.js?v=1"></script><script src="tile-styles.js?v=2"></script><script src="deck-collections.js?v=illusions1"></script><link rel="stylesheet" href="christmas-decks.css?v=1"><script src="christmas-decks.js?v=1"></script><script src="holiday-decks.js?v=2"></script><script src="featured-decks.js?v=1"></script><script src="player-backs.js?v=collections1"></script><link rel="stylesheet" href="solitaire.css?v=1"><script src="solitaire.js?v=1"></script></body>');
     await openFamilyProfile(gamePage, () => deviceKey(key));
   }
   form.onsubmit = async event => {
