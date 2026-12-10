@@ -68,7 +68,12 @@
 .castle-card .insect-track .rank-creature {
   width:74%;height:61%;max-width:none;aspect-ratio:auto;object-fit:contain;border-radius:0;
 }
+.insect-track.walk-left picture {transform:scaleX(-1)}
 @media (prefers-reduced-motion:no-preference) {
-  .insect-track {animation:insect-crossing 6s linear infinite}
+  .insect-track {
+    animation:insect-crossing 6s linear infinite;
+    animation-delay:calc(-6s * var(--walk-phase));
+  }
+  .insect-track.walk-left {animation-direction:reverse}
   @keyframes insect-crossing {to {transform:translateX(50%)}}
 }

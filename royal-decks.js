@@ -58,6 +58,12 @@
     if (!portrait) return;
     const track = document.createElement('span');
     track.className = 'insect-track';
+    const suit = '♣♦♥♠'.indexOf(card.dataset.suit);
+    const cardIndex = suit * ranks.length + ranks.indexOf(card.dataset.rank);
+    // A stride coprime to 52 spreads adjacent ranks across distinct phases.
+    const phase = (cardIndex * 19) % 52;
+    track.style.setProperty('--walk-phase', String(phase / 52));
+    track.classList.toggle('walk-left', cardIndex % 2 === 1);
     const picture = document.createElement('picture');
     const moving = document.createElement('source');
     moving.media = '(prefers-reduced-motion: no-preference)';
