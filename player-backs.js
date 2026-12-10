@@ -1,0 +1,66 @@
+// The host distributes catalog IDs only. Each browser renders its installed artwork.
+const tableBackCatalog = new Map(SHOP_CARD_BACKS.map(item => [item.id, item]));
+function knownBackId(id) {
+  return tableBackCatalog.has(id) ? id : 'crosshatch';
+}
+function equippedBackId() {
+  return wallet.ownedCardBacks?.includes(wallet.equippedCardBack)
+    ? knownBackId(wallet.equippedCardBack) : 'crosshatch';
+}
+function syncEquippedBack(id) {
+  if (!gameState) return;
+  const player = getPlayerById(myPlayerId);
+  if (!player || player.cardBackId === id) return;
+  player.cardBackId = id;
+  if (isHost) broadcastState();
+  else if (hostConn?.open) sendPeerMessage(hostConn, {type:'card_back', cardBackId:id});
+}
+
+// Rotate a deck's pictures by a public room/round/seat seed. Hidden card data is never an input.
+function sceneOffset(key, count) {
+  let hash = 2166136261;
+  for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return (hash >>> 0) % count;
+}
+const tableBackStyles = new Map();
+function paintTableBacks() {
+  const screen = document.getElementById('screen-game');
+  if (!gameState || !screen || screen.dataset.pieceType === 'tile') return;
+  const players = new Map(gameState.players.map(p => [p.id,p]));
+  const host = gameState.players.find(p => p.isHost);
+  const positions = new Map();
+  const selector = '.table-seat-card:not(.tile),.table-pile-back,.counted-deck:not(.empty),.castle-card.back';
+  for (const card of screen.querySelectorAll(selector)) {
+    if (card.closest('.tile-deck')) continue;
+    const seat = players.get(card.closest('[data-back-owner]')?.dataset.backOwner);
+    const owner = seat && !seat.isBot ? seat : host;
+    const id = owner?.id === myPlayerId ? equippedBackId() : knownBackId(owner?.cardBackId);
+    const item = tableBackCatalog.get(id);
+    const count = item.sceneCount || item.sunrises?.length || 1;
+    const zone = seat ? 'seat/'+seat.id : 'pile/'+(card.closest('.counted-pile')?.firstElementChild?.textContent || 'table');
+    const position = positions.get(zone) || 0;
+    positions.set(zone,position+1);
+    const scene = (sceneOffset([gameState.code,gameState.roundNumber,zone].join('/'),count)+position)%count;
+    if (card.dataset.tableBack === id && card.dataset.backScene === String(scene)) continue;
+    card.dataset.tableBack = id;
+    card.dataset.backScene = String(scene);
+    card.querySelector(':scope > .scripture-scene')?.remove();
+    if (item.paintScene) {
+      card.style.setProperty('--card-back','#342417');
+      item.paintScene(card,scene);
+    } else if (item.sunrises) {
+      // The photo deck shuffles its local preview order. Its numbered assets are canonical.
+      const url = id === 'beau-hunter-ai'
+        ? 'deck-art/beau-hunter/'+String(scene+1).padStart(2,'0')+'.webp'
+        : item.sunrises[scene];
+      card.style.setProperty('--card-back','url("'+url+'")');
+    } else {
+      if (!tableBackStyles.has(id)) {
+        const property = '--catalog-back-'+id;
+        document.documentElement.style.setProperty(property,cardBackArt(item));
+        tableBackStyles.set(id,'var('+property+')');
+      }
+      card.style.setProperty('--card-back',tableBackStyles.get(id));
+    }
+  }
+}

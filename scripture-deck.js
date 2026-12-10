@@ -78,56 +78,8 @@
     card.prepend(scene);
   }
 
-  // Deal decorative scenes independently of the game state. A complete cycle uses all 52.
-  let order = [];
-  function nextScene() {
-    if (!order.length) {
-      order = scenes.map((_, i) => i);
-      for (let i=order.length-1; i>0; i--) {
-        const j=Math.floor(Math.random()*(i+1));
-        [order[i],order[j]]=[order[j],order[i]];
-      }
-    }
-    return order.pop();
-  }
-  const selector = '.table-seat-card,.table-pile-back,.counted-deck:not(.empty),.castle-card.back';
-  let observer;
-  function mount(card) {
-    if (!card.querySelector(':scope > .scripture-scene')) illustrate(card,nextScene());
-  }
-  function refresh(node) {
-    if (node.nodeType !== 1) return;
-    if (node.matches(selector)) mount(node);
-    node.querySelectorAll(selector).forEach(mount);
-  }
-  const priorUpdate = updateSunriseBacks;
-  updateSunriseBacks = function(back) {
-    priorUpdate(back);
-    if (back.id !== deck.id) {
-      if (observer) {
-        observer.disconnect(); observer=null;
-        document.querySelectorAll('.scripture-scene').forEach(el=>{
-          if (!el.parentElement.matches('.card-back-swatch')) el.remove();
-        });
-      }
-      return;
-    }
-    if (observer) return;
-    refresh(document.body);
-    observer=new MutationObserver(records=>{
-      for (const record of records) {
-        const el=record.target;
-        if (record.type==='attributes') {
-          if (el.matches(selector)) mount(el);
-          else if (!el.matches('.card-back-swatch')) el.querySelector(':scope > .scripture-scene')?.remove();
-        } else {
-          if (el.matches(selector)) mount(el);
-          record.addedNodes.forEach(refresh);
-        }
-      }
-    });
-    observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
-  };
+  deck.paintScene = illustrate;
+  deck.sceneCount = scenes.length;
   const priorShop=renderShopModal;
   renderShopModal=function() {
     priorShop();

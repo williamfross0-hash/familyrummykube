@@ -13,16 +13,4 @@
     picture: pictures[0],
     sunrises: pictures
   });
-  // The multi-image back renderer caches positions. Clear them when the deck changes.
-  const applyBacks = updateSunriseBacks;
-  let previousId;
-  updateSunriseBacks = function(back) {
-    if (back.id !== previousId && back.sunrises) {
-      document.querySelectorAll('[data-sunrise-scene]').forEach(card => {
-        delete card.dataset.sunriseScene;
-      });
-    }
-    previousId = back.id;
-    applyBacks(back);
-  };
 })();
