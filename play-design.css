@@ -61,7 +61,7 @@
   position:absolute;inset:0;overflow:hidden;pointer-events:none;
 }
 .insect-track {position:absolute;inset:0;display:grid;place-items:center}
-.insect-track picture {display:grid;place-items:center;width:74%;height:61%}
+.insect-track picture {display:grid;place-items:center;width:43%;height:35%}
 .castle-card .insect-track .rank-creature {
   width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:contain;border-radius:0;
 }
