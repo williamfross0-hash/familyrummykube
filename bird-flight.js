@@ -20,7 +20,13 @@
         if (rank%4 >= 2) dy = -dy;
         if (rank%3 === 1) [dx,dy] = [dy,dx];
         const bank = 9*Math.sin(2*Math.PI*t)*(rank%2 ? -1 : 1);
-        frames.push(((start+(end-start)*t).toFixed(3))+'%{transform:translate('+
+        // Reserve 3% of the loop for each edge crossing. Together with the
+        // longest gap (5%), the two crossings take at most 11% of 15.6s.
+        let time;
+        if (t < .25) time = start + 3*t/.25;
+        else if (t > .75) time = end - 3*(1-t)/.25;
+        else time = start + 3 + (end-start-6)*(t-.25)/.5;
+        frames.push((time.toFixed(3))+'%{transform:translate('+
           dx.toFixed(2)+'%,'+dy.toFixed(2)+'%) rotate('+bank.toFixed(2)+'deg);opacity:1}');
       }
     }

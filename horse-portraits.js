@@ -33,9 +33,11 @@
         dur:duration+'s',begin:-(offset*duration)+'s',repeatCount:'indefinite'}));
       filter.append(map,warp);
     }
-    addPose('turn','SourceGraphic',[0,0,33,33,12,12,-32,-32,0].map(v=>v*course),
+    // The Arabian and Fjord muzzles are closer to the portrait edge.
+    const turn = rank === '2' || rank === '7' ? 44 : 53;
+    addPose('turn','SourceGraphic',[0,0,turn,turn,17,17,-turn,-turn,0].map(v=>v*course),
       8.4 + (index*17%53)/10, phase);
-    addPose('nod','turn',[0,0,-17,-17,5,5,29,29,0],
+    addPose('nod','turn',[0,0,-28,-28,8,8,45,45,0],
       6.3 + (index*13%37)/10, (phase+.31)%1);
     defs.append(filter);
     filters.set(index,id);
