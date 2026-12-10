@@ -24,12 +24,26 @@
   }
   async function unlock(key) {
     if (!window.supabase) throw Error('Sign-in could not load. Refresh the page to retry.');
-    const response = await fetch('game-rewards.bundle.txt?v=1');
+    const response = await fetch('game-playerbacks.bundle.txt?v=1');
     if (!response.ok) throw Error('The game could not load. Please try again.');
     const payload = (await response.text()).match(/<script id="payload" type="application\/octet-stream">([^<]+)</);
-    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('M43FrkjKERf3hfO4')}, key, bytes(payload[1]));
+    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('4ifIHkdep73bVO6g')}, key, bytes(payload[1]));
     input.value = '';
-    const gamePage = new TextDecoder().decode(clear).replace('</body>',
+    const gamePage = new TextDecoder().decode(clear)
+      .replace(/<!-- How Coins Are Earned -->[\s\S]*?(?=<!-- Table Felt Themes -->)/,
+        `<section data-shop-section="overview" class="bg-emerald-900/50 border border-emerald-700/50 rounded-xl p-3">
+          <h4 class="font-bold text-amber-200 mb-2">How to earn Family Coins</h4>
+          <ul class="space-y-1">
+            <li><strong>500</strong> starting coins for a new profile.</li>
+            <li><strong>+200</strong> for claiming the daily bonus once per local calendar day.</li>
+            <li><strong>+40</strong> for completing an eligible non-casino hand or round.</li>
+            <li><strong>+150</strong> for winning a completed non-casino game, on top of the completion reward.</li>
+            <li><strong>+300</strong> at every third consecutive completed non-casino game win. A completed loss resets the streak.</li>
+            <li><strong>Poker and Texas Hold’em:</strong> win the pot or a share of it.</li>
+            <li><strong>Blackjack:</strong> a regular win pays 1:1 profit and a natural blackjack pays 3:2, plus the returned stake. A push returns the stake only.</li>
+          </ul>
+        </section>` + '\n')
+      .replace('</body>',
       '<script src="royal-decks.js?v=dragons1"></script><link rel="stylesheet" href="scripture-deck.css?v=1"><script src="scripture-deck.js?v=playerbacks1"></script><script src="beau-hunter.js?v=playerbacks1"></script><script src="goat-backs.js?v=1"></script><script src="player-backs.js?v=solitaire1"></script><link rel="stylesheet" href="solitaire.css?v=1"><script src="solitaire.js?v=1"></script></body>');
     await openFamilyProfile(gamePage, () => deviceKey(key));
   }
