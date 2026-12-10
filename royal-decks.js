@@ -22,7 +22,7 @@
       get picture() {
         if (directory === 'birds' || directory === 'butterflies') return withMotionPreference('deck-art/' + directory + '/' + rank + '.svg');
         if (directory === 'dragons') return withMotionPreference('deck-art/dragons/' + rank + '-fire.svg');
-        const suffix = useStillPortrait || reducedMotion.matches ? '-still' : '';
+        const suffix = directory === 'insects' || useStillPortrait || reducedMotion.matches ? '-still' : '';
         return 'deck-art/' + directory + '/' + rank + suffix + '.webp';
       }
     }]));
@@ -44,5 +44,29 @@
     "Barn Swallow", "Atlantic Puffin", "Scarlet Macaw", "Mallard", "American Kestrel",
     "Common Kingfisher", "White Dove", "Great Blue Heron"
   ]);
+  install("monarch", "Insect Collection", "insects", [
+    "Monarch Butterfly", "Carpenter Ant", "Honeybee", "Field Cricket", "Lady Beetle",
+    "Housefly", "Mosquito", "Cockroach", "Emerald Scarab", "Luna Moth", "Dragonfly",
+    "Praying Mantis", "Firefly"
+  ]);
+
+  const paintPortrait = paintFace;
+  paintFace = function(card, item) {
+    paintPortrait(card, item);
+    if (item.id !== 'monarch') return;
+    const portrait = card.querySelector('.rank-creature');
+    if (!portrait) return;
+    const track = document.createElement('span');
+    track.className = 'insect-track';
+    const picture = document.createElement('picture');
+    const moving = document.createElement('source');
+    moving.media = '(prefers-reduced-motion: no-preference)';
+    moving.srcset = 'deck-art/insects/' + card.dataset.rank + '.webp';
+    portrait.replaceWith(track);
+    picture.append(moving, portrait);
+    const incoming = picture.cloneNode(true);
+    incoming.setAttribute('aria-hidden','true');
+    track.append(incoming, picture);
+  };
   install("chess", "Chess Royalty", "chess", ["Boxwood Pawn", "Ebony Pawn", "Rosewood Pawn", "Ivory Pawn", "Ivory Rook", "Ebony Rook", "Boxwood Knight", "Walnut Knight", "Ivory Bishop", "Ebony Bishop", "Armored Knight", "Royal Queen", "Royal King"]);
 })();

@@ -56,3 +56,19 @@
 /* Leave the selected table finish visible around a small sample hand. */
 #design-preview .theme-sample {align-items:flex-end;box-sizing:border-box;padding:clamp(1rem,4vmin,3rem)}
 .theme-sample .castle-card:nth-child(n) {display:inline-flex;--piece-width:min(16cqw,22cqh,7rem)}
+
+/* Two identical lanes meet at the card edges throughout the crossing. */
+.castle-card .standard-card-center:has(.insect-track) {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+}
+.insect-track {
+  display:flex;position:absolute;left:-100%;width:200%;height:100%;align-items:center;
+}
+.insect-track picture {display:grid;place-items:center;flex:0 0 50%;height:100%}
+.castle-card .insect-track .rank-creature {
+  width:74%;height:61%;max-width:none;aspect-ratio:auto;object-fit:contain;border-radius:0;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .insect-track {animation:insect-crossing 6s linear infinite}
+  @keyframes insect-crossing {to {transform:translateX(50%)}}
+}
