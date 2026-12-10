@@ -19,18 +19,18 @@ body[data-tile-motion="illustrated"] .rummy-tile::before,
   background:#fffaf0;
   box-shadow:0 0 0 1px #785b38,0 1px 3px #28180c99;
 }
-body[data-tile-motion="illustrated"] .rummy-tile .tile-red,
-body[data-tile-motion="illustrated"] .rummy-tile.tile-red,
-[data-tile-preview="illustrated"] {color:#a31727!important}
-body[data-tile-motion="illustrated"] .rummy-tile .tile-blue,
-body[data-tile-motion="illustrated"] .rummy-tile.tile-blue {color:#1547a0}
-body[data-tile-motion="illustrated"] .rummy-tile .tile-black,
-body[data-tile-motion="illustrated"] .rummy-tile.tile-black {color:#191922}
-body[data-tile-motion="illustrated"] .rummy-tile .tile-orange,
-body[data-tile-motion="illustrated"] .rummy-tile.tile-orange {color:#9a4200}
-body[data-tile-motion="illustrated"] .rummy-tile .joker-mirror {color:#006387}
-body[data-tile-motion="illustrated"] .rummy-tile .joker-color-change {color:#7d277c;-webkit-text-fill-color:currentColor;background:none}
-body[data-tile-motion="illustrated"] .rummy-tile [class*="text-stone"] {color:#494039}
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .tile-red,
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile.tile-red,
+:is([data-tile-preview="illustrated"],[data-tile-preview="static-gradient"]) {color:#a31727!important}
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .tile-blue,
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile.tile-blue {color:#1547a0}
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .tile-black,
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile.tile-black {color:#191922}
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .tile-orange,
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile.tile-orange {color:#9a4200}
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .joker-mirror {color:#006387}
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .joker-color-change {color:#7d277c;-webkit-text-fill-color:currentColor;background:none}
+body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile [class*="text-stone"] {color:#494039}
 
 @media (prefers-reduced-motion: reduce) {
   :root {
