@@ -1,14 +1,48 @@
 .shop-design-actions{display:grid;gap:.22rem;flex:none}
 .preview-button,#design-preview button{font:inherit;cursor:pointer;border:1px solid #6a9181;border-radius:.45rem;color:#f8f1db;background:#193e35;padding:.28rem .5rem}
 .shop-design-actions .preview-button{font-size:.68rem}
-#design-preview{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(34rem,94vw);max-height:90dvh;overflow:auto;padding:clamp(.7rem,3vw,1.3rem);border-radius:1rem;border:1px solid #ae985e;color:#f7f3db;background:#0e302a;box-shadow:0 1rem 4rem #0008}
-#design-preview::backdrop{background:#00180edf}
-#design-preview header,#design-preview footer{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}
-#design-preview header{justify-content:space-between}#design-preview h2{font:700 1.2rem Georgia,serif}#design-preview footer{justify-content:center;margin-top:.75rem}#design-preview footer[hidden]{display:none}
-.preview-felt{display:flex;align-items:center;justify-content:center;gap:clamp(2px,1vw,9px);min-height:10rem;padding:.55rem;margin-top:.7rem;border-radius:.65rem}
-.preview-felt .castle-card,.preview-felt .rummy-tile{flex:none;position:relative;width:clamp(2rem,13vw,4.1rem);height:clamp(3rem,19vw,5.8rem);font-weight:bold}
-.preview-felt .rank-creature{width:84%;height:auto;aspect-ratio:1}.preview-felt .standard-card-center{width:100%}
-.preview-felt .rummy-tile{display:grid;align-content:center;justify-items:center;border-radius:.45rem}
+#design-preview {
+  box-sizing:border-box; position:fixed; inset:0; margin:auto;
+  width:min(96vw,96rem); height:min(94dvh,62rem); max-width:none; max-height:100dvh;
+  padding:clamp(.65rem,2vw,1.5rem); overflow:auto;
+  border:1px solid #ae985e; border-radius:1rem; background:#0e302a; color:#f7f3db;
+  box-shadow:0 1rem 4rem #0008;
+}
+#design-preview[open] {display:grid;grid-template-rows:auto minmax(5rem,1fr) auto;gap:clamp(.3rem,1dvh,.75rem)}
+#design-preview::backdrop {background:#00180edf}
+#design-preview header,#design-preview footer {display:flex;align-items:center;gap:.5rem}
+#design-preview header {justify-content:space-between}
+#design-preview h2 {margin:0;font:700 clamp(1.1rem,2vw,1.65rem) Georgia,serif}
+#design-preview footer {justify-content:center;flex-wrap:wrap}
+#design-preview footer[hidden] {display:none}
+#design-preview button {min-width:44px;min-height:44px}
+#design-preview footer [role=status] {font-variant-numeric:tabular-nums}
+#design-preview .preview-felt {
+  container-type:size; display:flex; align-items:center; justify-content:center;
+  min-width:0; min-height:0; gap:clamp(.4rem,1.3vw,1.25rem); border-radius:.65rem;
+}
+.preview-felt .castle-card,.preview-felt .rummy-tile {
+  --piece-width:min(30cqw,67cqh);
+  box-sizing:border-box;flex:none;position:relative;width:var(--piece-width);
+  min-width:0;height:auto;aspect-ratio:5/7;font-weight:bold;
+}
+.preview-felt .castle-card:nth-child(n+4) {display:none}
+.preview-felt .standard-card-center {width:100%;font-size:calc(var(--piece-width) * .26)}
+.preview-felt :is(.rank-creature,.wonderland-scene,.court-portrait) {width:84%;height:auto;aspect-ratio:1;object-fit:contain}
+.preview-felt :is(.face-art,.classic-suit) {font-size:inherit}
+.preview-felt .castle-card[data-rank]::before,.preview-felt .castle-card[data-rank]::after {font-size:clamp(.7rem,calc(var(--piece-width)*.105),2.5rem)}
+.preview-felt .rummy-tile {display:grid;align-content:center;justify-items:center;border-radius:.5rem}
+.preview-felt .rummy-tile > span:first-child {font-size:calc(var(--piece-width)*.34)}
+.preview-felt .rummy-tile > span:nth-child(2) {font-size:calc(var(--piece-width)*.14)}
+@media(max-width:60rem) {
+  .preview-felt .castle-card {--piece-width:min(46cqw,67cqh)}
+  .preview-felt .castle-card:nth-child(n+3) {display:none}
+}
+@media(max-width:38rem) {
+  #design-preview {width:98vw;height:96dvh}
+  .preview-felt .castle-card {--piece-width:min(96cqw,67cqh)}
+  .preview-felt .castle-card:nth-child(n+2) {display:none}
+}
 .action-prompt{display:block;color:#ffe4a2;font-size:clamp(.74rem,1.3vw,.9rem);font-weight:650;line-height:1.25;overflow-wrap:anywhere}
 #rack-area>.action-prompt{margin-bottom:.25rem}
 #screen-game[data-piece-type]:not([data-piece-type=tile]):has(.action-prompt) #meld-status-banner{display:none}
