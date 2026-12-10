@@ -23,8 +23,7 @@ function sceneOffset(key, count) {
   return (hash >>> 0) % count;
 }
 const tableBackStyles = new Map();
-function paintTableBacks() {
-  const screen = document.getElementById('screen-game');
+function paintTableBacks(screen = document.getElementById('screen-game')) {
   if (!gameState || !screen || screen.dataset.pieceType === 'tile') return;
   const players = new Map(gameState.players.map(p => [p.id,p]));
   const host = gameState.players.find(p => p.isHost);

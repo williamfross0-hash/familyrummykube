@@ -30,7 +30,7 @@
     const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('4ifIHkdep73bVO6g')}, key, bytes(payload[1]));
     input.value = '';
     const gamePage = new TextDecoder().decode(clear).replace('</body>',
-      '<script src="royal-decks.js?v=dragons1"></script><link rel="stylesheet" href="scripture-deck.css?v=1"><script src="scripture-deck.js?v=playerbacks1"></script><script src="beau-hunter.js?v=playerbacks1"></script><script src="player-backs.js?v=1"></script></body>');
+      '<script src="royal-decks.js?v=dragons1"></script><link rel="stylesheet" href="scripture-deck.css?v=1"><script src="scripture-deck.js?v=playerbacks1"></script><script src="beau-hunter.js?v=playerbacks1"></script><script src="player-backs.js?v=solitaire1"></script><link rel="stylesheet" href="solitaire.css?v=1"><script src="solitaire.js?v=1"></script></body>');
     await openFamilyProfile(gamePage, () => deviceKey(key));
   }
   form.onsubmit = async event => {
