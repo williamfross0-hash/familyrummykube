@@ -81,3 +81,14 @@
 @media (prefers-reduced-motion:reduce) {
   .horse-head {filter:none}
 }
+
+.castle-card .standard-card-center:has(.bird-flight) {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+}
+.bird-flight {position:absolute;inset:0;display:grid;place-items:center}
+.castle-card .bird-flight .rank-creature {
+  width:43%;height:35%;max-width:none;aspect-ratio:auto;object-fit:contain;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .bird-flight {animation:var(--flight-route) var(--flight-time) linear var(--flight-offset) infinite}
+}
