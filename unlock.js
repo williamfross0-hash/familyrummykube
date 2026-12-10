@@ -24,10 +24,10 @@
   }
   async function unlock(key) {
     if (!window.supabase) throw Error('Sign-in could not load. Refresh the page to retry.');
-    const response = await fetch('game-playerbacks.bundle.txt?v=1');
+    const response = await fetch('game-rewards.bundle.txt?v=1');
     if (!response.ok) throw Error('The game could not load. Please try again.');
     const payload = (await response.text()).match(/<script id="payload" type="application\/octet-stream">([^<]+)</);
-    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('4ifIHkdep73bVO6g')}, key, bytes(payload[1]));
+    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('M43FrkjKERf3hfO4')}, key, bytes(payload[1]));
     input.value = '';
     const gamePage = new TextDecoder().decode(clear).replace('</body>',
       '<script src="royal-decks.js?v=dragons1"></script><link rel="stylesheet" href="scripture-deck.css?v=1"><script src="scripture-deck.js?v=playerbacks1"></script><script src="beau-hunter.js?v=playerbacks1"></script><script src="goat-backs.js?v=1"></script><script src="player-backs.js?v=solitaire1"></script><link rel="stylesheet" href="solitaire.css?v=1"><script src="solitaire.js?v=1"></script></body>');
