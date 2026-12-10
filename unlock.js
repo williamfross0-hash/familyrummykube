@@ -4,7 +4,7 @@
   const message = document.querySelector('#message');
   const button = form.querySelector('button');
   const bytes = value => Uint8Array.from(atob(value), ch => ch.charCodeAt(0));
-  const salt = 'XV0k1Bq/SdXyWEOSNJq8Yw==';
+  const salt = 'QXucGJE4Yhw78JQeF6T1mw==';
   async function deviceKey(value) {
     const db = await new Promise((resolve, reject) => {
       const req = indexedDB.open('family-games-device', 1);
@@ -24,10 +24,10 @@
   }
   async function unlock(key) {
     if (!window.supabase) throw Error('Sign-in could not load. Refresh the page to retry.');
-    const response = await fetch('game.bundle.txt?v=43');
+    const response = await fetch('game.bundle.txt?v=49d0c126');
     if (!response.ok) throw Error('The game could not load. Please try again.');
     const payload = (await response.text()).match(/<script id="payload" type="application\/octet-stream">([^<]+)</);
-    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('gXALVmJ22lCcLCKD')}, key, bytes(payload[1]));
+    const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('Zqa6zB/RH91sT4Ay')}, key, bytes(payload[1]));
     input.value = '';
     await openFamilyProfile(new TextDecoder().decode(clear), () => deviceKey(key));
   }
