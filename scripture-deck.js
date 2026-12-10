@@ -63,6 +63,9 @@
     painting.className='scripture-painting';
     painting.append(img);
     scene.append(painting);
+    scene.setAttribute('aria-hidden','true');
+    card.prepend(scene);
+    if (movement !== 'water') return;
     const detail=img.cloneNode(); detail.alt=''; detail.className='scripture-detail'; painting.append(detail);
     const atmosphere=document.createElement('span');
     atmosphere.className='scripture-air'; atmosphere.dataset.effect=effect;
@@ -75,8 +78,6 @@
       atmosphere.append(p);
     }
     painting.append(atmosphere);
-    scene.setAttribute('aria-hidden','true');
-    card.prepend(scene);
   }
 
   deck.paintScene = illustrate;

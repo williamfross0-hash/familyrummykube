@@ -16,16 +16,40 @@
     for (const [id, urls] of pictures) setPicture(id, ...urls);
   });
 
+  // Ellipses in the 250 × 350 Journey photographs, wholly inside visible water.
+  const waterRegions = {
+    'good-pictures-clubs-1':[50,70,35,18], 'good-pictures-clubs-11':[180,275,43,24],
+    'good-pictures-spades-1':[145,291,55,22], 'good-pictures-spades-2':[125,290,64,23],
+    'good-pictures-spades-5':[182,239,29,12], 'good-pictures-spades-8':[109,247,49,18],
+    'good-pictures-spades-10':[95,194,30,10], 'good-pictures-hearts-1':[133,274,48,24],
+    'good-pictures-hearts-13':[114,284,58,19]
+  };
+  function waterReflection(still, [x,y,rx,ry]) {
+    const bands = [];
+    for (let i=0;i<8;i++) {
+      const top = y-ry+i*ry/4, height = ry/4;
+      bands.push(`<svg y="${top}" width="250" height="${height}" viewBox="0 ${top} 250 ${height}" overflow="hidden"><use href="#photo" class="ripple" style="animation-delay:-${i*.32}s"/></svg>`);
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350">
+      <style>.ripple{animation:ripple 2s ease-in-out infinite alternate}@keyframes ripple{from{transform:translateX(-1.8px)}to{transform:translateX(1.8px)}}</style>
+      <defs><image id="photo" width="250" height="350" href="data:image/webp;base64,${still}"/>
+      <radialGradient id="fade"><stop offset=".55" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>
+      <mask id="water"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#fade)"/></mask></defs>
+      <use href="#photo"/><g mask="url(#water)">${bands.join('')}</g></svg>`;
+    return URL.createObjectURL(new Blob([svg], {type:'image/svg+xml'}));
+  }
+
   function photoPack(pack) {
     if (packs.has(pack)) return;
     packs.set(pack, true);
     window.readFamilyPhotoPack(pack).then(entries => {
       for (const [path, pair] of Object.entries(entries)) {
-        const urls = pair.map(value => {
-          const bytes = Uint8Array.from(atob(value), c => c.charCodeAt(0));
-          return URL.createObjectURL(new Blob([bytes], {type:'image/webp'}));
-        });
-        setPicture(path.replace('/', '-'), ...urls);
+        const id = path.replace('/', '-');
+        const still = pair[0];
+        const bytes = Uint8Array.from(atob(still), c => c.charCodeAt(0));
+        const stillUrl = URL.createObjectURL(new Blob([bytes], {type:'image/webp'}));
+        const region = waterRegions[id];
+        setPicture(id, stillUrl, region ? waterReflection(still, region) : stillUrl);
       }
     }).catch(() => {
       packs.delete(pack);
@@ -40,7 +64,8 @@
       photoPack(deck+'/'+file);
     } else if (!pictures.has(id)) {
       const path = root + deck + '/' + group;
-      setPicture(id, path + '-stills.svg#r' + number, path + '-' + number + '.webp');
+      const still = path + '-stills.svg#r' + number;
+      setPicture(id, still, deck === 'catholic-saints' ? still : path + '-' + number + '.webp');
     }
     return 'var(--fg-' + id + ', linear-gradient(135deg,#283b37,#65766b))';
   }

@@ -3,7 +3,7 @@ const collectionBackAliases = new Map();
 (() => {
   const ranks = 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ');
   const scenes = make => ranks.map((rank,i) => make(i,rank));
-  const atlas = theme => scenes(i => 'deck-art/collections/'+theme+'.svg#r'+(i+1));
+  const atlas = theme => scenes(i => 'deck-art/collections/'+theme+'.svg?v=clear#r'+(i+1));
   function back(id, name, pictures, aliases=[]) {
     const item = SHOP_CARD_BACKS.find(b=>b.id===id);
     Object.assign(item,{name,picture:pictures[0],sunrises:pictures,sceneCount:pictures.length,animalMotion:false,motion:null});
@@ -18,13 +18,13 @@ const collectionBackAliases = new Map();
   back('midnight-express','Midnight Express',atlas('rail'));
   back('glass-tide','Tidal Hourglass',atlas('hourglass'));
   back('abyssal-bloom','Abyssal Bloom',atlas('abyss'));
-  back('mythic-dragon','Mythic Dragons',scenes((i,r)=>'deck-art/dragons/'+r+'.webp'));
+  back('mythic-dragon','Mythic Dragons',scenes((i,r)=>'deck-art/dragons/'+r+'-still.webp'));
   back('aurora','Fractal Gallery',atlas('fractals'),['ocean','violet','forest','sunburst','ice','rose']);
   back('midnight-fireworks','Midnight Fireworks',atlas('fireworks'));
   back('crosshatch','Black Crosshatch',atlas('crosshatch'));
   const sunrise = SHOP_CARD_BACKS.find(d=>d.id==='bubble-sub');
   back(sunrise.id,sunrise.name,Array.from({length:52}, (_,i) =>
-    'deck-art/sunrises/'+String(i+1).padStart(2,'0')+'.svg'));
+    'deck-art/sunrises/'+String(i+1).padStart(2,'0')+'.svg?v=water'));
   const sunriseMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function syncSunriseMotion() {
     sunrise.sunrises.forEach((url,i) => document.documentElement.style.setProperty('--glowing-sunrise-'+i,
@@ -40,7 +40,7 @@ const collectionBackAliases = new Map();
     'guilloche','ripple-interference','cafe-wall','reversible-cubes','twisted-corridor',
     'false-spiral','twin-moons','glass-lens','moire-silk','bending-rails',
     'drift-wheels','faces-and-vase','perspective-steps'
-  ].map(name=>'deck-art/illusions/'+name+'.svg');
+  ].map(name=>'deck-art/illusions/'+name+'.svg?v=clear');
   SHOP_CARD_BACKS.push({id:'visual-illusions',name:'Visual Illusions',cost:500,
     picture:illusions[0],sunrises:illusions,sceneCount:illusions.length});
   const migrateFaces = migrateCreatureFaces;

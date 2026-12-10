@@ -20,7 +20,7 @@
     const animated = sceneUrls('r');
     const still = sceneUrls('still');
     SHOP_CARD_BACKS.push({id:id+'-scenes',name:backs,cost:500,sceneCount:ranks.length,
-      get sunrises(){return reduced.matches ? still : animated;},
+      get sunrises(){return id === 'halloween' || reduced.matches ? still : animated;},
       get picture(){return this.sunrises[0];}
     });
   }

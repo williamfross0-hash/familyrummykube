@@ -4,9 +4,9 @@
 .scripture-scene{display:grid;place-items:center;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px #be9658}
 .scripture-painting{display:block;position:relative;width:100%;aspect-ratio:1;overflow:hidden;box-shadow:0 1px #c2a269,0 -1px #c2a269}
 .scripture-scene img,.scripture-air{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.scripture-scene img{animation:scripture-camera var(--tempo) ease-in-out var(--phase) infinite alternate}
+.scripture-scene img{animation:none}
 .scripture-scene .scripture-detail{mask-image:radial-gradient(ellipse at var(--focus),black 5%,transparent 62%);animation-name:scripture-breathe}
-[data-movement=water] .scripture-detail{animation-name:scripture-surge}
+[data-movement=water] .scripture-detail{animation:scripture-surge var(--tempo) ease-in-out var(--phase) infinite alternate;mask-image:radial-gradient(ellipse 20% 7% at var(--focus),black 5%,transparent 100%)}
 [data-movement=leaves] .scripture-detail,[data-movement=cloth] .scripture-detail{animation-name:scripture-sway}
 [data-movement=flight] .scripture-detail{animation-name:scripture-lift}
 [data-movement=work] .scripture-detail{animation-name:scripture-reach}
