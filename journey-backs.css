@@ -1,8 +1,8 @@
-/* Preserve the complete landscape or portrait in the tall playing-card frame. */
+/* Fit the complete corner engraving to the card while the single photo fills the frame. */
 [data-table-back="a-journey"],
 .card-back-swatch[style*="--fg-good-pictures-"] {
-  background-size: contain !important;
+  background-size: 100% 100%, cover !important;
   background-position: center;
-  background-repeat: no-repeat;
+  background-repeat: no-repeat !important;
   background-color: #18352f;
 }

@@ -16,8 +16,7 @@
     for (const [id, urls] of pictures) setPicture(id, ...urls);
   });
 
-  function photoPack(deck, group) {
-    const pack = deck + '/' + group;
+  function photoPack(pack) {
     if (packs.has(pack)) return;
     packs.set(pack, true);
     window.readFamilyPhotoPack(pack).then(entries => {
@@ -37,7 +36,8 @@
   function artwork(deck, group, number) {
     const id = deck + '-' + group + '-' + number;
     if (deck === 'good-pictures' || deck === 'christmas-2010') {
-      photoPack(deck, group);
+      const file = deck === 'good-pictures' ? 'framed-'+group+'-'+String(number).padStart(2,'0') : group;
+      photoPack(deck+'/'+file);
     } else if (!pictures.has(id)) {
       const path = root + deck + '/' + group;
       setPicture(id, path + '-stills.svg#r' + number, path + '-' + number + '.webp');
@@ -66,7 +66,8 @@
   function backArtwork(id, index) {
     if (id === 'a-journey') {
       const group = journeyGroups[index % journeyGroups.length];
-      return artwork('good-pictures', group, Math.floor(index / journeyGroups.length) + 1);
+      const photo = artwork('good-pictures', group, Math.floor(index / journeyGroups.length) + 1);
+      return 'url("deck-art/featured/journey-frames.svg#r'+(index+1)+'"), '+photo;
     }
     return artwork(id, 'back', index + 1);
   }
