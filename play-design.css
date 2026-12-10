@@ -77,3 +77,7 @@
   .insect-track.walk-left {animation-direction:reverse}
   @keyframes insect-crossing {to {transform:translateX(50%)}}
 }
+
+@media (prefers-reduced-motion:reduce) {
+  .horse-head {filter:none}
+}
