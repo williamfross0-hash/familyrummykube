@@ -1,0 +1,11 @@
+@media (prefers-reduced-motion: no-preference) {
+  .rank-creature[data-motion="ornament"] {
+    transform-origin: 50% 5%;
+    animation: ornament-swing 3.8s ease-in-out infinite alternate;
+  }
+  @keyframes ornament-swing {
+    from { transform: rotate(-8deg); filter: brightness(.97); }
+    55% { filter: brightness(1.14); }
+    to { transform: rotate(8deg); filter: brightness(1.02); }
+  }
+}
