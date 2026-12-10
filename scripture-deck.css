@@ -1,0 +1,42 @@
+/* Keep the existing card dimensions, pile counters and controls above the illustration. */
+:is(.table-seat-card,.table-pile-back,.counted-deck,.castle-card.back,.card-back-swatch):has(> .scripture-scene){position:relative;isolation:isolate}
+.scripture-scene{display:block;position:absolute;inset:0;z-index:-1;border-radius:inherit;overflow:hidden;pointer-events:none}
+.scripture-scene{display:grid;place-items:center;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px #be9658}
+.scripture-painting{display:block;position:relative;width:100%;aspect-ratio:1;overflow:hidden;box-shadow:0 1px #c2a269,0 -1px #c2a269}
+.scripture-scene img,.scripture-air{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scripture-scene img{animation:scripture-camera var(--tempo) ease-in-out var(--phase) infinite alternate}
+.scripture-scene .scripture-detail{mask-image:radial-gradient(ellipse at var(--focus),black 5%,transparent 62%);animation-name:scripture-breathe}
+[data-movement=water] .scripture-detail{animation-name:scripture-surge}
+[data-movement=leaves] .scripture-detail,[data-movement=cloth] .scripture-detail{animation-name:scripture-sway}
+[data-movement=flight] .scripture-detail{animation-name:scripture-lift}
+[data-movement=work] .scripture-detail{animation-name:scripture-reach}
+[data-movement=quake] .scripture-detail{animation-name:scripture-quake}
+[data-movement=flame] .scripture-detail{animation:scripture-flicker .95s ease-in-out var(--phase) infinite alternate}
+[data-movement=sky] .scripture-detail{animation-name:scripture-drift}
+@keyframes scripture-camera{from{transform:scale(1.035) translate(-.8%,.5%)}to{transform:scale(1.14) translate(1.3%,-1.3%)}}
+@keyframes scripture-breathe{to{transform:scale(1.09,1.15) translateY(-1.5%)}}
+@keyframes scripture-surge{50%{transform:scale(1.12,1.05) skewX(-3deg)}to{transform:scale(1.06,1.14) translateX(3%)}}
+@keyframes scripture-sway{to{transform:scale(1.11) rotate(3deg) skewX(-3deg)}}
+@keyframes scripture-lift{to{transform:translate(3%,-5%) scale(1.12) rotate(-3deg)}}
+@keyframes scripture-reach{60%{transform:scale(1.09) rotate(-2deg)}to{transform:scale(1.07) translate(2%,1%)}}
+@keyframes scripture-quake{38%,46%{transform:translateX(-2%)}42%,50%{transform:translateX(2%)}to{transform:scale(1.1)}}
+@keyframes scripture-flicker{to{filter:brightness(1.38) saturate(1.25);transform:scale(1.08,1.13)}}
+@keyframes scripture-drift{to{transform:scale(1.16) translateX(4%)}}
+.scripture-air i{position:absolute;left:var(--x);top:var(--y);width:3%;height:2%;border-radius:50%;background:#ffe6a1;animation:scripture-float var(--speed) linear var(--delay) infinite}
+@keyframes scripture-float{0%{opacity:0;transform:translate(-100%,200%)}25%,70%{opacity:.85}100%{opacity:0;transform:translate(270%,-450%)}}
+.scripture-air:is([data-effect=water],[data-effect=spray]) i{top:calc(57% + var(--y)*.4);width:12%;height:1.4%;background:#d5f8ff;animation-name:scripture-ripple}
+@keyframes scripture-ripple{0%{opacity:0;transform:scaleX(.2)}45%{opacity:.85}100%{opacity:0;transform:translate(50%,250%) scaleX(1.65)}}
+.scripture-air:is([data-effect=rain],[data-effect=manna],[data-effect=grain],[data-effect=debris],[data-effect=leaves]) i{animation-name:scripture-fall}
+.scripture-air[data-effect=rain] i{width:1%;height:9%;background:#d3e9ff}
+.scripture-air[data-effect=manna] i{background:#fff8da}
+.scripture-air[data-effect=debris] i{background:#b58660;border-radius:1px}
+.scripture-air[data-effect=leaves] i{width:5%;height:3%;background:#949849;border-radius:85% 0}
+@keyframes scripture-fall{0%{opacity:0;transform:translate(130%,-550%) rotate(15deg)}30%,70%{opacity:.85}100%{opacity:0;transform:translate(-110%,520%) rotate(65deg)}}
+.scripture-air[data-effect=embers] i{background:#ffb33c;box-shadow:0 0 2px #ff7c19}
+.scripture-air:is([data-effect=stars],[data-effect=lamplight]) i{background:#fff4c9;box-shadow:0 0 2px #fff0aa;animation-name:scripture-twinkle}
+.scripture-air[data-effect=stars] i{top:calc(var(--y)*.55)}
+@keyframes scripture-twinkle{0%,100%{opacity:.05;transform:scale(.5)}50%{opacity:.95;transform:scale(1.55)}}
+.scripture-air:is([data-effect=rays],[data-effect=cloud],[data-effect=incense]) i{width:32%;height:18%;background:radial-gradient(ellipse,#f9e2b16b,transparent 70%);animation-name:scripture-mist}
+.scripture-air[data-effect=rays] i{top:-15%;height:115%;width:12%;background:linear-gradient(175deg,#fff2b065,transparent 85%);transform-origin:top}
+@keyframes scripture-mist{0%,100%{opacity:.1;transform:translate(-15%,0) rotate(14deg)}50%{opacity:.95;transform:translate(20%,-12%) rotate(27deg)}}
+@media(prefers-reduced-motion:reduce){.scripture-scene img{animation:none}.scripture-detail,.scripture-air{display:none}}
