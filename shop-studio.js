@@ -1,17 +1,37 @@
 // Room snapshots carry public designs. Gift messages travel only to their addressed seat.
 (() => {
   const backId='family-monogram';
-  const pets={fox:'🦊',dragon:'🐉',cat:'🐈'};
-  const emblems=['♛','★','✿','♦'];
+  const pets={fox:'🦊',dragon:'🐉',cat:'🐈',penguin:'🐧',bee:'🐝',octopus:'🐙',rabbit:'🐇',
+    turtle:'🐢',bat:'🦇',kangaroo:'🦘',crab:'🦀',dolphin:'🐬',butterfly:'🦋'};
+  // Keep the original four values valid for previously saved monograms.
+  const emblemNames={'♛':'Crown','★':'Star','✿':'Flower','♦':'Diamond',
+    compass:'Compass rose',anchor:'Anchor',mountains:'Mountain peaks',music:'Music notes',
+    rocket:'Rocket',paw:'Paw print',moon:'Crescent moon',bolt:'Lightning bolt',leaf:'Leaf',heart:'Heart'};
+  // Original line art in a common 24-unit view box, tinted by the player's accent.
+  const paths={
+    compass:'M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z M12 1v11l-3-3 M23 12H12l3 3 M12 23V12l-3 3',
+    anchor:'M14 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M12 6v15 M7 9h10 M2 13q1 6 10 8 9-2 10-8 M2 17v-4l4 2 M22 17v-4l-4 2',
+    mountains:'M1 20 9 5l5 9 3-6 6 12z M6 11l3 2 2-3 M15 12l2 2 2-2',
+    music:'M9 17V6l12-3v12 M9 9l12-3 M9 17c0 4-7 5-7 2s7-6 7-2z M21 15c0 4-7 5-7 2s7-6 7-2z',
+    rocket:'M7 13Q12 3 22 2q-1 10-11 15z M7 13l-5 1 3-6 6-1 M11 17l-1 5 6-3 1-6 M6 17l-4 5 M16 7a1.5 1.5 0 1 0 .1 0z',
+    paw:'M6 15q6-10 12 0 4 6-2 6l-4-1-4 1q-6 0-2-6z M5 9a2 3 0 1 1-4 0 2 3 0 1 1 4 0z M10 5a2 3 0 1 1-4 0 2 3 0 1 1 4 0z M17 5a2 3 0 1 1-4 0 2 3 0 1 1 4 0z M23 9a2 3 0 1 1-4 0 2 3 0 1 1 4 0z',
+    moon:'M16 2a10 10 0 1 0 6 15A10 10 0 0 1 16 2z',
+    bolt:'M15 1 3 14h8l-2 9 12-14h-8z',
+    leaf:'M3 18Q0 4 21 2q1 20-16 17 M2 22 16 8 M7 17l-1-6 M11 13h5',
+    heart:'M12 21 3 12C-3 4 7-2 12 6c5-8 15-2 9 6z'
+  };
   function design(value={}) {
     const color=(v,fallback)=>/^#[a-f\d]{6}$/i.test(v)?v:fallback;
     return {initials:String(value?.initials||'FG').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3)||'FG',
       base:color(value?.base,'#173864'),accent:color(value?.accent,'#ffce71'),
-      emblem:emblems.includes(value?.emblem)?value.emblem:emblems[0]};
+      emblem:Object.hasOwn(emblemNames,value?.emblem)?value.emblem:'♛'};
   }
   function art(value){
     const d=design(value);
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><defs><pattern id="p" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M9 0 18 9 9 18 0 9Z" fill="none" stroke="${d.accent}" opacity=".24"/></pattern></defs><rect width="100" height="144" fill="${d.base}"/><rect width="100" height="144" fill="url(#p)"/><g stroke="${d.accent}" fill="none"><rect x="4" y="4" width="92" height="136" rx="8"/><rect x="8" y="8" width="84" height="128" rx="6"/><path d="M50 28 86 72 50 116 14 72Z" fill="${d.base}"/></g><g fill="${d.accent}" text-anchor="middle" font-family="serif"><text x="50" y="63" font-size="25">${d.emblem}</text><text x="50" y="87" font-size="22" font-weight="bold">${d.initials}</text></g></svg>`;
+    const emblem=Object.hasOwn(paths,d.emblem)
+      ? `<path transform="translate(39 42)" d="${paths[d.emblem]}" fill="none" stroke="${d.accent}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      : `<text x="50" y="63" font-size="25">${d.emblem}</text>`;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><defs><pattern id="p" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M9 0 18 9 9 18 0 9Z" fill="none" stroke="${d.accent}" opacity=".24"/></pattern></defs><rect width="100" height="144" fill="${d.base}"/><rect width="100" height="144" fill="url(#p)"/><g stroke="${d.accent}" fill="none"><rect x="4" y="4" width="92" height="136" rx="8"/><rect x="8" y="8" width="84" height="128" rx="6"/><path d="M50 28 86 72 50 116 14 72Z" fill="${d.base}"/></g><g fill="${d.accent}" text-anchor="middle" font-family="serif">${emblem}<text x="50" y="87" font-size="22" font-weight="bold">${d.initials}</text></g></svg>`;
     return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   }
   const custom={id:backId,name:'Family Monogram',cost:300,
@@ -113,7 +133,7 @@
     const d=design(wallet.monogram),sample=node('div',null,'monogram-preview');dlg.append(sample);
     const initials=field('Monogram',node('input'));initials.maxLength=3;initials.value=d.initials;
     const colors=['Base color','Accent color'].map((s,i)=>{const el=field(s,node('input'));el.type='color';el.value=i?d.accent:d.base;return el;});
-    const emblem=field('Emblem',select(emblems.map(s=>[s,s])));emblem.value=d.emblem;
+    const emblem=field('Emblem',select(Object.entries(emblemNames)));emblem.value=d.emblem;
     const draft=()=>design({initials:initials.value,base:colors[0].value,accent:colors[1].value,emblem:emblem.value});
     const preview=()=>sample.style.backgroundImage=art(draft());[initials,...colors,emblem].forEach(el=>el.oninput=preview);preview();
     const item=catalog.get('Deck/'+backId);
@@ -126,13 +146,17 @@
     panel('Seat mascots');
     for(const [id,icon] of Object.entries(pets)){
       const item=catalog.get('Mascot/'+id);
-      const b=button(icon+' '+item.name+' · '+(wallet.mascot===id?'Equipped':owned(item)?'Equip':'Adopt for 200 coins'),()=>{
+      const b=button(item.name+' · '+(wallet.mascot===id?'Equipped':owned(item)?'Equip':'Adopt for 200 coins'),()=>{
         if(!owned(item)){if(wallet.coins<item.cost)return showToast('You need 200 coins.','info');wallet.coins-=item.cost;(wallet.ownedMascots||=[]).push(id);}
         wallet.mascot=id;save();sync();decorate();mascots();
-      });b.disabled=wallet.mascot===id;dlg.append(b);
+      });
+      const sample=node('span',icon,'mascot-sample');
+      sample.dataset.pet=id;sample.setAttribute('aria-hidden','true');
+      b.prepend(sample);b.disabled=wallet.mascot===id;dlg.append(b);
     }
     const still=field('Keep my mascot still',node('input'));still.type='checkbox';still.checked=!!wallet.stillMascot;
-    still.onchange=()=>{wallet.stillMascot=still.checked;save();sync();decorate();};
+    dlg.classList.toggle('mascots-still',still.checked);
+    still.onchange=()=>{dlg.classList.toggle('mascots-still',still.checked);wallet.stillMascot=still.checked;save();sync();decorate();};
     if(wallet.mascot)dlg.append(button('Remove from seat',()=>{wallet.mascot='';save();sync();decorate();mascots();}));
   }
   function decorate(){
@@ -147,7 +171,7 @@
         let badge=el.querySelector(':scope > .studio-pet');
         if(!s?.pet||!Object.hasOwn(pets,s.pet)){badge?.remove();continue;}
         if(!badge){badge=node('span',null,'studio-pet');el.classList.add('studio-seat');el.append(badge);}
-        badge.textContent=pets[s.pet];badge.title=p.name+' · '+s.pet;
+        badge.dataset.pet=s.pet;badge.textContent=pets[s.pet];badge.title=p.name+' · '+s.pet;
         badge.dataset.motion=s.still?'still':gameState.status==='round_end'?'cheer':!lobby&&i===gameState.turnIndex?'active':'wait';
       }
     }
