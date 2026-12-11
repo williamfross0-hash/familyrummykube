@@ -100,13 +100,13 @@
 (() => {
   const previous = fitTabletopCards;
   const cache = new WeakMap();
-  function fit(region, property, signature) {
+  function fit(region, property, signature, scaleOwner = region, fitsSeats = () => true) {
     if (!region.clientWidth || !region.clientHeight) return;
     const key = [region.clientWidth, region.clientHeight, signature].join('/');
     const fits = () => region.scrollWidth <= region.clientWidth + 1 &&
-      region.scrollHeight <= region.clientHeight + 1;
+      region.scrollHeight <= region.clientHeight + 1 && fitsSeats();
     if (cache.get(region) === key && fits()) return;
-    const set = value => region.style.setProperty(property, value);
+    const set = value => scaleOwner.style.setProperty(property, value);
     set(1);
     if (!fits()) {
       let lower = 0, upper = 1;
@@ -132,7 +132,12 @@
       fit(board, '--set-fit', scale + '/' + gameState.board.map(set => set.tiles.length).join(','));
     } else if (gameState.mode === 'mexicantrain') {
       const rack = $('card-hand-dock');
-      fit(rack, '--domino-fit', scale + '/' + rack.querySelectorAll('.domino-piece').length);
+      const counter = screen.querySelector('.domino-count');
+      if (!counter) return;
+      const seat = counter.parentElement;
+      const fitsSeat = () => counter.getBoundingClientRect().width <= seat.getBoundingClientRect().width;
+      const signature = [scale, rack.querySelectorAll('.domino-piece').length, seat.clientWidth].join('/');
+      fit(rack, '--domino-fit', signature, screen, fitsSeat);
     }
   };
 })();

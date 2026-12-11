@@ -11,14 +11,23 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
 .domino-seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(2.1rem,auto))}
 .domino-seats .extra-seat{min-width:0;overflow-wrap:anywhere}
 
-.domino-piece, .domino-count { zoom:2; }
+#screen-game :is(.domino-piece, .domino-count) {
+  box-sizing:border-box;
+  display:inline-grid;
+  place-items:center;
+  flex:none;
+  width:3.4rem;
+  height:1.75rem;
+  padding:0;
+  font:650 .9rem/1 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  zoom:calc(2 * var(--domino-fit, 1));
+}
 
 #screen-game #card-hand-dock .stable-card-panel > .dock-cards:has(> .domino-piece) {
   flex-wrap:wrap;
   height:auto;
   min-height:0;
   align-content:start;
-}
-#card-hand-dock .domino-piece {
-  zoom:calc(2 * var(--domino-fit, 1));
 }
