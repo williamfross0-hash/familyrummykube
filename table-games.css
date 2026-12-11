@@ -37,7 +37,9 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
 .domino-chain:empty { display:none; }
 #screen-game .domino-piece.pip-face { grid-template-columns:1fr 1fr; align-items:stretch; justify-items:stretch; }
 .pip-half { display:grid; grid-template:repeat(3,1fr) / repeat(3,1fr); place-items:center; padding:.13rem; }
-.pip-half + .pip-half { border-left:1px solid #473b2a; }
-.domino-pip { width:.28rem; height:.28rem; background:#141414; border-radius:50%; box-shadow:0 0 0 .055rem #fff; }
+.pip-half + .pip-half { border-left:1px solid #241c15; box-shadow:inset 1px 0 #fff9ed; }
+.domino-pip { width:.28rem; height:.28rem; background:#141414; border-radius:50%; box-shadow:0 0 0 .071rem #fff,0 0 .095rem .085rem #241c1570; }
 .chicken-arm { display:inline-flex; flex-wrap:wrap; align-items:center; max-width:100%; gap:1px; border-bottom:1px solid #89ad99; }
 .branch-origin { color:#ffe5a6; font-weight:bold; font-size:.7rem; }
+
+#screen-game :is(.domino-count,.domino-piece:not(.pip-face)){paint-order:stroke fill;-webkit-text-stroke:.16em #fffaf0;color:#201a18}

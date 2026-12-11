@@ -105,7 +105,7 @@
     SHOP_THEMES.push({id, name, cost:500, texture:true,
       preview:"linear-gradient(#10192040,#10192055),url('" + directory + "table.webp') center / cover no-repeat"});
     SHOP_TILES.push({id, name, cost:300, texture:true, tileMotion:'illustrated',
-      preview:"url('" + directory + "tile.webp') center / 100% 100% no-repeat"});
+      preview:"url('tile-art/scenes/" + id + ".webp') center / cover no-repeat"});
     const sunrises = ranks.map((_, i) => key === 'lost'
       ? directory + 'b' + (i+1) + '.webp'
       : directory + 'motion' + (i+1) + '.svg');

@@ -11,12 +11,10 @@
     Object.assign(item,{name:names[item.id],texture:true,sparkle:false,tileMotion:'illustrated',
       preview:"var(--tile-art-"+item.id+",url('tile-art/"+item.id+".svg')) center / 100% 100% no-repeat"});
   }
-  const gradients = [
-    {id:'honey-ivory', name:'Honey Ivory', preview:'linear-gradient(180deg,#fffaf0 0%,#f7e9cb 62%,#f1dbb7 100%)'},
-    {id:'sea-glass', name:'Sea Glass', preview:'radial-gradient(ellipse at 28% 18%,#f3fff9 0%,#d5f2e9 52%,#cce6d9 100%)'},
-    {id:'lilac-satin', name:'Lilac Satin', preview:'linear-gradient(125deg,#e5d7f1 0%,#f8f2ff 40%,#ece2f5 62%,#e3d5ef 100%)'}
-  ];
-  SHOP_TILES.push(...gradients.map(style=>({...style,cost:300,texture:true,tileMotion:'static-gradient'})));
+  for (const [id,name] of [['honey-ivory','Honey Ivory'],['sea-glass','Sea Glass'],['lilac-satin','Lilac Satin']]) {
+    SHOP_TILES.push({id,name,cost:300,texture:true,tileMotion:'illustrated',
+      preview:"url('tile-art/scenes/"+id+".webp') center / cover no-repeat"});
+  }
 })();
 
 // Rack counts are public. Share only the selected catalog ID for each seat.
