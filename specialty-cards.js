@@ -196,18 +196,20 @@
   // Choice indexes are stable for each seat until it acts or the hands pass.
   const baseAction=applyFamilyAction,baseBot=fgBot;
   applyFamilyAction=function(pid,a){
-    if(gameState.mode!=='sushigo') return baseAction(pid,a);
+    const rules=tableGames.get(gameState.mode);
+    if(!rules?.turnToken) return baseAction(pid,a);
     const s=gameState.players.findIndex(p=>p.id===pid),g=gameState.family;
-    if(!gameState.players[s]?.connected || gameState.status!=='playing' || !sushiRules.canAct(g,s) ||
-      a?.type!=='familyMove' || a.round!==g.id || a.turn!==sushiRules.turnToken(g,s) || !Number.isInteger(a.choice)) return;
+    if(!gameState.players[s]?.connected || gameState.status!=='playing' || !rules.canAct(g,s) ||
+      a?.type!=='familyMove' || a.round!==g.id || a.turn!==rules.turnToken(g,s) || !Number.isInteger(a.choice)) return;
     const move=fgMoves(s)[a.choice];
     if(!move) return;
     move.run();g.turn++;broadcastState();scheduleBotIfNeeded();
   };
   fgBot=function(p){
-    if(gameState.mode!=='sushigo') return baseBot(p);
+    const rules=tableGames.get(gameState.mode);
+    if(!rules?.turnToken) return baseBot(p);
     const s=gameState.players.indexOf(p),g=gameState.family;
-    applyMoveAction(p.id,{type:'familyMove',round:g.id,turn:sushiRules.turnToken(g,s),choice:fgBotChoice(s)});
+    applyMoveAction(p.id,{type:'familyMove',round:g.id,turn:rules.turnToken(g,s),choice:fgBotChoice(s)});
   };
 
   function drawCourt(g) {

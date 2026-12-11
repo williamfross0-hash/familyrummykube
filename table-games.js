@@ -76,6 +76,7 @@ function paintDomino(el, tile, player) {
     return {id:g.id,turn:rules.turnToken ? rules.turnToken(g,seat) : g.turn,
       phase:rules.prompt ? rules.prompt(g,seat) : g.phase,hand:g.hand,score:g.score,table:g.public,
       stockCount:g.stock.length,discard:g.discard.slice(-1),note:g.note,
+      ...(rules.privateView ? rules.privateView(g,seat) : {}),
       choices:gameState.status==='playing' && canAct ? fgMoves(seat).map(({label,card,target})=>({label,card,target})):[]};
   };
   renderFamily=function(me) {
