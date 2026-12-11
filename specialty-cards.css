@@ -20,3 +20,20 @@
 .special-rack .special-label {font-size:.7rem}
 .special-rack .special-hint {font-size:.58rem}
 .special-picture.special-illustration {align-self:center;width:100%;max-height:100%;background-image:url("specialty-art.webp");background-size:600% 500%}
+
+#screen-game .special-face {
+  width:var(--piece-width);
+  height:var(--piece-height);
+  zoom:var(--table-card-scale,1);
+}
+#screen-game .sleeping-grid {
+  grid-template-columns:repeat(6,minmax(0,calc(var(--piece-width) * var(--table-card-scale,1))));
+}
+#screen-game .sleeping-grid .empty-bed {
+  height:calc(var(--piece-height) * var(--table-card-scale,1));
+}
+@media (max-width:600px) {
+  #screen-game .sleeping-grid {
+    grid-template-columns:repeat(4,minmax(0,calc(var(--piece-width) * var(--table-card-scale,1))));
+  }
+}

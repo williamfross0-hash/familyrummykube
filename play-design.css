@@ -80,3 +80,11 @@
     overflow-x:visible;
   }
 }
+
+/* Divide wide Castle tables between the occupied seats. The central piles
+   span the whole grid and should not create spare columns beside players. */
+@media (min-width:1051px) {
+  #screen-game.castle-game #castle-table:not([hidden]) {
+    grid-template-columns:repeat(var(--round-seats,2),minmax(0,1fr));
+  }
+}

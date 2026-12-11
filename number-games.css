@@ -14,3 +14,11 @@ button.num-card{cursor:pointer;box-shadow:0 0 0 1px #ffc74c}.num-card:focus-visi
 #private-group-picker{margin:auto;padding:1rem;width:min(22rem,92vw);max-height:85dvh;overflow:auto;color:#eff8ee;background:#123c32;border:1px solid #74a38e;border-radius:.7rem}
 #private-group-picker::backdrop{background:#041910a8}#private-group-picker h3{font-weight:bold;color:#ffe29a}#private-group-picker legend{font-size:.82rem;margin:.4rem 0}#private-group-picker label{display:flex;align-items:center;gap:.65rem;padding:.45rem;cursor:pointer}#private-group-picker footer{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.7rem}#private-group-picker button{border:1px solid #9aaf96;border-radius:.35rem;padding:.4rem .6rem}#private-group-picker button:disabled{opacity:.55}
 .private-audience{padding:0 .8rem .45rem;color:#ffe29a;overflow-wrap:anywhere;font-size:.8rem}
+
+/* Use the same seat scale as stock piles, hands and the table fit pass. */
+#screen-game .num-card {
+  --card-w:var(--piece-width);
+  width:var(--card-w);
+  height:var(--piece-height);
+  zoom:var(--table-card-scale,1);
+}
