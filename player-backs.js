@@ -36,6 +36,14 @@ function paintTableBacks(screen = document.getElementById('screen-game')) {
     const owner = seat && !seat.isBot ? seat : host;
     const id = owner?.id === myPlayerId ? equippedBackId() : knownBackId(owner?.cardBackId);
     const item = tableBackCatalog.get(id);
+    if (item.ownerArt) {
+      const art=item.ownerArt(owner);
+      card.style.setProperty('--card-back',art);
+      card.querySelector(':scope > .scripture-scene')?.remove();
+      card.dataset.tableBack=id;
+      delete card.dataset.backScene;
+      continue;
+    }
     const count = item.sceneCount || item.sunrises?.length || 1;
     const zone = seat ? 'seat/'+seat.id : 'pile/'+(card.closest('.counted-pile')?.firstElementChild?.textContent || 'table');
     const position = positions.get(zone) || 0;

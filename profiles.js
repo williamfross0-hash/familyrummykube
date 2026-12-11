@@ -57,6 +57,7 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
           revision=saved.data.revision;
         }).catch(()=>{failed=true;const d=document.createElement('dialog');d.innerHTML='<p>Your latest change could not be saved. Reopen the game to load your last saved profile before continuing.</p><button>Reopen game</button>';document.body.append(d);d.oncancel=e=>e.preventDefault();d.querySelector('button').onclick=()=>location.reload();d.showModal();});
       },
+      async flush(){await chain;if(failed)throw Error('Profile save interrupted');},
       async signOut(){await chain;const {error}=await client.auth.signOut({scope:'local'});if(!error)location.reload();}
     };
     const keys="['ftr_wallet_v1','ftr_player_name'].includes(key)";
