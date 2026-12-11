@@ -116,10 +116,11 @@ function paintDomino(el, tile, player) {
     }
     const targets=rules.board(g);
     if(rules.grid) board.classList.add(rules.grid);
-    for(const [key,label,style] of targets) {
+    for(const [key,label,style,art] of targets) {
       const i=g.choices.findIndex(m=>m.target===key && key!=null);
       const node=cardElement(board,active && i>=0?'button':'span',label,'extra-cell');
       if(style) node.classList.add(style);
+      if(art) {const image=cardElement(node,'img');image.src=art;image.alt='';}
       if(active && i>=0){node.onclick=()=>submit(i);node.title=g.choices[i].label;}
     }
     if(rules.summary) cardElement(table,'p',rules.summary(g));
@@ -380,13 +381,21 @@ function paintDomino(el, tile, player) {
 
   const isBergen = () => gameState.mode === 'bergen';
   const isBlock = () => gameState.mode === 'blockdominoes';
+  const endScoring = () => ['muggins', 'fivesandthrees'].includes(gameState.mode);
   function targetScore() {
+    if (gameState.mode === "fivesandthrees") return 61;
     if (isBergen()) return gameState.players.length === 2 ? 15 : 10;
     return isBlock() && gameState.players.length > 2 ? 61 : 100;
   }
   function finishHand(g, seat) {
     const totals = gameState.players.map(p => p.rack.reduce((sum, tile) => sum + pipTotal(tile), 0));
     const blocked = seat === null;
+    if (endScoring()) {
+      if (!blocked && gameState.mode === "muggins") {
+        g.public.earned[seat] += 5 * Math.round(totals.reduce((a,b)=>a+b,0)/5);
+      }
+      return fgFinish(g,g.public.earned, scores=>Math.max(...scores)>=targetScore(), blocked ? "Blocked hand" : "Empty rack");
+    }
     if (blocked) {
       const lowest = Math.min(...totals);
       const tied = totals.filter(total => total === lowest).length > 1;
@@ -425,6 +434,15 @@ function paintDomino(el, tile, player) {
     g.selected = null;
     g.passes = 0;
     g.phase = 'Match an open end';
+    if (endScoring()) {
+      const first=chain[0], last=chain.at(-1);
+      const ends=chain.length===1 ? a+b : first.a + last.b + (first.a===first.b ? first.b : 0) + (last.a===last.b ? last.a : 0);
+      const points=gameState.mode==='muggins' ? (ends%5===0 ? ends : 0) :
+        (ends%5===0 ? ends/5 : 0)+(ends%3===0 ? ends/3 : 0);
+      g.public.earned[seat]+=points;
+      g.note='Open ends total '+ends+' · '+points+' points';
+      if(g.score[seat]+g.public.earned[seat]>=targetScore()) return fgFinish(g,g.public.earned,true,g.note);
+    }
     if (isBergen() && chain[0].a === chain.at(-1).b) {
       const first=chain[0], last=chain.at(-1);
       const triple=chain.length>1 && (first.a===first.b || last.a===last.b);
@@ -472,6 +490,7 @@ function paintDomino(el, tile, player) {
           g.opener = tile.id;
         }
       });
+      if(endScoring()) g.public.earned=fgZeros();
       g.public.chain = [];
       g.selected = null;
       g.passes = 0;
@@ -514,6 +533,10 @@ function paintDomino(el, tile, player) {
     summary:g => 'First to '+targetScore()+' · '+gameState.players.map((p,i) => p.name+' '+(g.score[i]+(g.table.earned?.[i]||0))).join(' · ')
   };
   registerTable('drawdominoes',lineGame);
+  for (const [id,name,scoring] of [
+    ['muggins','Muggins','Score the open-end total when divisible by five. Going out also scores the remaining pips rounded to the nearest five. First to 100 wins.'],
+    ['fivesandthrees','Fives and Threes','Score one point per three and one per five when the total divides exactly. Fifteen scores eight. First to 61 wins.']
+  ]) registerTable(id,{...lineGame,name,description:scoring,help:[...lineGame.help.slice(0,3),['House scoring',scoring+' Both halves of an exposed double count. Blocked hands keep points already scored.']]});
   registerTable('blockdominoes',{...lineGame,name:'Block Dominoes',
     description:'Match either end. Pass if you’re stuck.',
     help:[
@@ -630,4 +653,84 @@ function paintDomino(el, tile, player) {
     board:g=>[[null,'Center · '+doubleName(g.table.center)],[null,'Boneyard · '+g.stockCount]],
     summary:g=>'Low score wins · '+gameState.players.map((p,i)=>p.name+' '+g.score[i]).join(' · ')
   });
+})();
+
+(() => {
+  const players=()=>gameState.players;
+  const rank=c=>c.rank===14?1:c.rank;
+  function dealAll(g) {
+    let seat=fgNext(g.dealer);
+    while(g.stock.length) {players()[seat].rack.push(g.stock.pop());seat=fgNext(seat);}
+  }
+  registerTable('sevens',{name:'Sevens',min:2,max:8,deck:52,
+    rules:'The seven of diamonds opens. Start another suit with its seven, or extend a suit one rank at either end. Aces are low. Pass only when stuck. Empty your hand to win.',
+    start(g){dealAll(g);g.public.rows=castleSuits.map(()=>null);
+      gameState.turnIndex=players().findIndex(p=>p.rack.some(c=>castleSuits[c.suit]==='♦'&&c.rank===7));g.phase='Build a suit';},
+    board:v=>v.table.rows.map((row,i)=>[null,castleSuits[i]+' '+(row?row.map(n=>['A','2','3','4','5','6','7','8','9','10','J','Q','K'][n-1]).join(' – '):'Waiting for 7')]),
+    moves(g,s,r,add){const rows=g.public.rows,first=rows.every(x=>!x);
+      const legal=r.filter(c=>{const row=rows[c.suit];return row?rank(c)===row[0]-1||rank(c)===row[1]+1:c.rank===7&&(!first||castleSuits[c.suit]==='♦');});
+      for(const c of legal)add('Play '+fgName(c),()=>{const row=rows[c.suit]||[7,7];rows[c.suit]=[Math.min(rank(c),row[0]),Math.max(rank(c),row[1])];
+        fgRemove(r,[c]);if(!r.length)tableWin(g,s,'Empty hand');else tableNext(s);},Math.abs(rank(c)-7),c);
+      if(!legal.length)add('Pass',()=>tableNext(s));}
+  });
+
+  function nextLive(s,alive){do{s=fgNext(s);}while(!alive[s]);gameState.turnIndex=s;}
+  registerTable('ninetynine',{name:'Ninety-Nine',min:2,max:8,deck:52,
+    rules:'Three lives each. Play one card and draw. An ace adds one, a four holds, a ten subtracts ten (floor zero), and a king sets 99. Other face cards add ten. If every play exceeds 99, lose a life and reset the total. Last player standing wins.',
+    start(g){tableDeal(g,3);g.public.total=0;g.public.lives=players().map(()=>3);g.phase='Keep the total at or below 99';},
+    board:v=>[[null,'Total · '+v.table.total],...players().map((p,i)=>[null,p.name+' · '+v.table.lives[i]+' lives'])],
+    moves(g,s,r,add){const t=g.public;let legal=false;
+      for(const c of r){const n=rank(c),total=n===13?99:n===10?Math.max(0,t.total-10):t.total+(n===4?0:Math.min(10,n));if(total>99)continue;
+        legal=true;add(fgName(c)+' → '+total,()=>{fgRemove(r,[c]);g.discard.push(c);t.total=total;
+          if(!g.stock.length){g.stock=g.discard.splice(0);shuffleDeck(g.stock);}r.push(g.stock.pop());nextLive(s,t.lives);},n===4||n===10?-1:total,c);}
+      if(!legal)add('Lose one life',()=>{t.lives[s]--;t.total=0;if(!t.lives[s])g.discard.push(...r.splice(0));
+        nextLive(s,t.lives);if(t.lives.filter(Boolean).length===1)tableWin(g,gameState.turnIndex,'Last player standing');});}
+  });
+
+  registerTable('idoubtit',{name:'I Doubt It',min:3,max:8,deck:52,
+    rules:'Single-card family variant. Play one card face down claiming the required rank, cycling ace through king. Each opponent in seat order may believe or challenge. A caught bluffer takes the pile. A mistaken challenger takes it instead. An empty hand wins after challenges resolve.',
+    start(g){dealAll(g);g.pile=[];g.public.claim=1;g.phase='Make a claim';},
+    board:v=>[[null,'Claim · '+['A',2,3,4,5,6,7,8,9,10,'J','Q','K'][v.table.claim-1]],[null,'Pile · '+(v.table.count||0)]],
+    moves(g,s,r,add){const t=g.public;
+      function advance(){if(!players()[g.claimant].rack.length)return tableWin(g,g.claimant,'Final claim stands');
+        t.claim=t.claim%13+1;g.phase='Make a claim';tableNext(g.claimant);}
+      if(g.phase==='Make a claim'){for(const c of r)add('Claim with '+fgName(c),()=>{fgRemove(r,[c]);g.pile.push(c);t.count=g.pile.length;
+        g.claimant=s;g.phase='Believe or challenge';tableNext(s);},rank(c)===t.claim?2:0,c);return;}
+      add('Believe',()=>{tableNext(s);if(gameState.turnIndex===g.claimant)advance();},1);
+      add('I doubt it!',()=>{const c=g.pile.at(-1),loser=rank(c)===t.claim?s:g.claimant;
+        players()[loser].rack.push(...g.pile.splice(0));t.count=0;g.note=fgName(c)+' revealed · '+players()[loser].name+' takes the pile';advance();
+      },r.filter(c=>rank(c)===t.claim).length===4||players()[g.claimant].rack.length===0?3:Math.random()*1.5);}
+  });
+
+  const memoryArt=['anchor','bolt','compass','crown','diamond','flower','heart','leaf','moon','music','paw','rocket'];
+  registerTable('concentration',{name:'Concentration',min:2,max:8,deck:52,
+    rules:'Find twelve matching emblem pairs in a 24-card grid. Reveal two cards. A match earns a point and another turn. Everyone can see a missed pair until the active player covers it. Most pairs wins.',
+    start(g){g.faces=g.stock.filter(c=>c.suit<2&&c.rank!==14).map(c=>c.rank);g.stock=[];g.memory={};
+      g.public.cells=g.faces.map(()=>null);g.public.points=fgZeros();g.flips=[];g.phase='Flip a card';},
+    grid:'memory-grid',
+    board:v=>v.table.cells.map((n,i)=>[String(i),n===0?'✓':n===null?'◆':memoryArt[n-2],null,n?'emblem-art/'+memoryArt[n-2]+'.webp':null]),
+    moves(g,s,r,add){const t=g.public;
+      if(g.flips.length===2){const [a,b]=g.flips,match=g.faces[a]===g.faces[b];add(match?'Collect pair':'Cover cards',()=>{
+        t.cells[a]=t.cells[b]=match?0:null;g.flips=[];g.phase='Flip a card';
+        if(match){t.points[s]++;if(t.cells.every(n=>n===0))fgFinish(g,t.points,true,'All pairs found');}else tableNext(s);});return;}
+      t.cells.forEach((n,i)=>{if(n!==null)return;const remembered=g.memory[i],target=g.flips.length?g.faces[g.flips[0]]:null;
+        const knownPair=remembered&&Object.keys(g.memory).some(k=>+k!==i&&t.cells[k]===null&&g.memory[k]===remembered);
+        add('Flip card '+(i+1),()=>{t.cells[i]=g.memory[i]=g.faces[i];g.flips.push(i);g.phase=g.flips.length===1?'Flip a second card':'Review the pair';},
+          (target&&remembered===target?10:!target&&knownPair?5:remembered?0:2)+Math.random(),null,String(i));});}
+  });
+
+  registerTable('knockoutwhist',{name:'Knock-Out Whist',min:2,max:7,deck:52,
+    rules:'House game. Start with seven cards. Follow suit when possible. Highest trump wins, otherwise highest lead suit wins. The trick winner leads next. Win a trick to survive each deal. Deal one fewer card each round with a new random trump. Last survivor wins.',
+    start(g){g.public.alive=players().map(()=>true);g.public.size=8;dealWhist(g);},
+    board:v=>[[null,'Deal · '+v.table.size],[null,'Trump · '+castleSuits[v.table.trump]],...v.table.trick.map(x=>[null,players()[x.s].name+' · '+fgName(x.c)])],
+    moves(g,s,r,add){const t=g.public,lead=t.trick[0]?.c.suit,follow=r.some(c=>c.suit===lead);
+      for(const c of r.filter(c=>!follow||c.suit===lead))add('Play '+fgName(c),()=>{
+        fgRemove(r,[c]);t.trick.push({s,c});if(t.trick.length<t.alive.filter(Boolean).length)return nextLive(s,t.alive);
+        const strength=c=>c.rank+(c.suit===t.trump?40:c.suit===t.trick[0].c.suit?20:0);
+        const win=t.trick.reduce((a,b)=>strength(a.c)>strength(b.c)?a:b).s;t.wins[win]++;t.trick=[];gameState.turnIndex=win;g.note=players()[win].name+' won the trick';
+        if(!r.length){t.alive=t.wins.map(Boolean);if(t.alive.filter(Boolean).length===1)return tableWin(g,t.alive.indexOf(true),'Last survivor');dealWhist(g);}
+      },c.rank,c);}
+  });
+  function dealWhist(g){const t=g.public;t.size--;t.trick=[];t.wins=fgZeros();g.stock=standardCardDeck(1);shuffleDeck(g.stock);
+    players().forEach((p,i)=>{p.rack=t.alive[i]?g.stock.splice(0,t.size):[];});t.trump=g.stock.pop().suit;g.phase='Play a trick';}
 })();

@@ -43,3 +43,13 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
 .branch-origin { color:#ffe5a6; font-weight:bold; font-size:.7rem; }
 
 #screen-game :is(.domino-count,.domino-piece:not(.pip-face)){paint-order:stroke fill;-webkit-text-stroke:.16em #fffaf0;color:#201a18}
+
+.extra-board.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  max-width: 25rem;
+  margin-inline: auto;
+}
+.memory-grid .extra-cell { min-width: 0; text-align: center; }
+.memory-grid .extra-cell { height: clamp(2.6rem, 6vh, 4rem); font-size: .75rem; }
+.memory-grid img { display: block; height: 62%; max-width: 100%; object-fit: contain; margin: auto; }
