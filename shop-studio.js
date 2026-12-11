@@ -3,6 +3,29 @@
   const backId='family-monogram';
   const pets={fox:'🦊',dragon:'🐉',cat:'🐈',penguin:'🐧',bee:'🐝',octopus:'🐙',rabbit:'🐇',
     turtle:'🐢',bat:'🦇',kangaroo:'🦘',crab:'🦀',dolphin:'🐬',butterfly:'🦋'};
+  const dolls={
+    'troll-daisy':'Daisy the Gardener',
+    'troll-orion':'Orion the Stargazer',
+    'troll-riff':'Riff the Rocker',
+    'troll-maple':'Maple the Baker',
+    'troll-coral':'Coral the Diver',
+    'troll-clover':'Clover the Beekeeper',
+    'troll-frost':'Frost the Ice Skater',
+    'troll-copper':'Copper the Tinkerer',
+    'troll-prism':'Prism the Roller Skater',
+    'troll-cinder':'Cinder the Drummer'
+  };
+  const mascotIds=[...Object.keys(dolls),...Object.keys(pets)];
+  const knownPet=id=>Object.hasOwn(dolls,id)||Object.hasOwn(pets,id);
+  function mascotName(id){return dolls[id] || id[0].toUpperCase()+id.slice(1);}
+  function paintMascot(el,id){
+    if(el.dataset.pet===id)return;
+    el.dataset.pet=id;
+    if(Object.hasOwn(dolls,id)){
+      const image=document.createElement('img');
+      image.alt='';image.src='mascot-art/'+id.slice(6)+'.webp';el.replaceChildren(image);
+    }else el.textContent=pets[id];
+  }
   // Keep the original four values valid for previously saved monograms.
   const emblemNames={'♛':'Crown','★':'Star','✿':'Flower','♦':'Diamond',
     compass:'Compass rose',anchor:'Anchor',mountains:'Mountain peaks',music:'Music notes',
@@ -46,14 +69,14 @@
   }
   for(const [group,items,key] of [['Deck',SHOP_CARD_BACKS,'ownedCardBacks'],['Faces',SHOP_CARD_FACES,'ownedCardFaces'],['Table',SHOP_THEMES,'ownedThemes'],['Tiles',SHOP_TILES,'ownedTiles']])
     items.forEach(item=>catalogItem(group,item,key));
-  Object.keys(pets).forEach(id=>catalogItem('Mascot',{id,name:id[0].toUpperCase()+id.slice(1),cost:200},'ownedMascots'));
+  mascotIds.forEach(id=>catalogItem('Mascot',{id,name:mascotName(id),cost:200},'ownedMascots'));
   function owned(item){return wallet[item.key]?.includes(item.id);}
   function myStudio(){
-    return {design:design(wallet.monogram),pet:Object.hasOwn(pets,wallet.mascot)?wallet.mascot:'',still:!!wallet.stillMascot,
+    return {design:design(wallet.monogram),pet:knownPet(wallet.mascot)?wallet.mascot:'',still:!!wallet.stillMascot,
       owned:Array.from(catalog).filter(([,item])=>owned(item)).map(([key])=>key)};
   }
   function clean(s){
-    return {design:design(s?.design),pet:Object.hasOwn(pets,s?.pet)?s.pet:'',still:!!s?.still,
+    return {design:design(s?.design),pet:knownPet(s?.pet)?s.pet:'',still:!!s?.still,
       owned:Array.from(new Set(Array.isArray(s?.owned)?s.owned.filter(k=>catalog.has(k)):[])).sort()};
   }
   function sync(){
@@ -144,14 +167,16 @@
   }
   function mascots(){
     panel('Seat mascots');
-    for(const [id,icon] of Object.entries(pets)){
+    for(const id of mascotIds){
+      if(id===mascotIds[0])dlg.append(node('h3','Troll dolls'));
+      if(id==='fox')dlg.append(node('h3','Animals'));
       const item=catalog.get('Mascot/'+id);
       const b=button(item.name+' · '+(wallet.mascot===id?'Equipped':owned(item)?'Equip':'Adopt for 200 coins'),()=>{
         if(!owned(item)){if(wallet.coins<item.cost)return showToast('You need 200 coins.','info');wallet.coins-=item.cost;(wallet.ownedMascots||=[]).push(id);}
         wallet.mascot=id;save();sync();decorate();mascots();
       });
-      const sample=node('span',icon,'mascot-sample');
-      sample.dataset.pet=id;sample.setAttribute('aria-hidden','true');
+      const sample=node('span',null,'mascot-sample');
+      paintMascot(sample,id);sample.setAttribute('aria-hidden','true');
       b.prepend(sample);b.disabled=wallet.mascot===id;dlg.append(b);
     }
     const still=field('Keep my mascot still',node('input'));still.type='checkbox';still.checked=!!wallet.stillMascot;
@@ -169,9 +194,9 @@
       const containers=lobby?seats:seats.map(el=>el.closest(seatSelector));
       for(const el of new Set(containers.filter(Boolean))){
         let badge=el.querySelector(':scope > .studio-pet');
-        if(!s?.pet||!Object.hasOwn(pets,s.pet)){badge?.remove();continue;}
+        if(!s?.pet||!knownPet(s.pet)){badge?.remove();continue;}
         if(!badge){badge=node('span',null,'studio-pet');el.classList.add('studio-seat');el.append(badge);}
-        badge.dataset.pet=s.pet;badge.textContent=pets[s.pet];badge.title=p.name+' · '+s.pet;
+        paintMascot(badge,s.pet);badge.title=p.name+' · '+mascotName(s.pet);
         badge.dataset.motion=s.still?'still':gameState.status==='round_end'?'cheer':!lobby&&i===gameState.turnIndex?'active':'wait';
       }
     }

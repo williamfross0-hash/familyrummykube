@@ -30,3 +30,25 @@
   .studio-pet[data-motion=cheer]{animation-name:var(--mascot-animation,studio-jump)}
   .studio:not(.mascots-still) .mascot-sample{animation:var(--mascot-animation,studio-breathe) 2.4s ease-in-out infinite}
 }
+
+.studio h3{margin-top:1rem;font-weight:bold;color:#ffdc93}.mascot-sample:has(img){width:2.6rem;height:2.6rem}.studio-pet img,.mascot-sample img{width:100%;height:100%;object-fit:contain;display:block}
+[data-pet="troll-daisy"]{--mascot-animation:troll-daisy}
+@keyframes troll-daisy{30%{transform:rotate(-6deg)}70%{transform:rotate(7deg)}}
+[data-pet="troll-orion"]{--mascot-animation:troll-orion}
+@keyframes troll-orion{40%,65%{transform:rotate(-9deg) translateY(-2px)}}
+[data-pet="troll-riff"]{--mascot-animation:troll-riff}
+@keyframes troll-riff{20%,65%{transform:skewX(-5deg) rotate(6deg)}40%,80%{transform:rotate(-7deg)}}
+[data-pet="troll-maple"]{--mascot-animation:troll-maple}
+@keyframes troll-maple{35%{transform:scale(.95,1.06)}65%{transform:scale(1.07,.94)}}
+[data-pet="troll-coral"]{--mascot-animation:troll-coral}
+@keyframes troll-coral{32%{transform:translate(-3px,-3px) rotate(-5deg)}72%{transform:translate(3px,2px) rotate(4deg)}}
+[data-pet="troll-clover"]{--mascot-animation:troll-clover}
+@keyframes troll-clover{30%{transform:translateX(3px) rotate(5deg)}55%{transform:translateY(-3px)}80%{transform:rotate(-3deg)}}
+[data-pet="troll-frost"]{--mascot-animation:troll-frost}
+@keyframes troll-frost{25%{transform:translateX(-6px) rotate(-10deg)}75%{transform:translateX(6px) rotate(10deg)}}
+[data-pet="troll-copper"]{--mascot-animation:troll-copper}
+@keyframes troll-copper{20%,40%{transform:rotate(-8deg)}30%,50%{transform:rotate(-3deg)}75%{transform:rotate(6deg)}}
+[data-pet="troll-prism"]{--mascot-animation:troll-prism}
+@keyframes troll-prism{25%{transform:translate(-4px,1px)}50%{transform:translateY(-6px) rotate(9deg)}75%{transform:translate(4px,1px)}}
+[data-pet="troll-cinder"]{--mascot-animation:troll-cinder}
+@keyframes troll-cinder{15%,50%,80%{transform:translateY(2px) rotate(-4deg)}30%,65%{transform:translateY(-3px) rotate(5deg)}}
