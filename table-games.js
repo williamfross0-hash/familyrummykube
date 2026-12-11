@@ -71,9 +71,12 @@ function paintDomino(el, tile, player) {
   fgView=function(seat) {
     if (!tableGames.has(gameState.mode)) return view(seat);
     const g=gameState.family;
-    return {id:g.id,turn:g.turn,phase:g.phase,hand:g.hand,score:g.score,table:g.public,
+    const rules=tableGames.get(gameState.mode);
+    const canAct=rules.canAct ? rules.canAct(g,seat) : seat===gameState.turnIndex;
+    return {id:g.id,turn:rules.turnToken ? rules.turnToken(g,seat) : g.turn,
+      phase:rules.prompt ? rules.prompt(g,seat) : g.phase,hand:g.hand,score:g.score,table:g.public,
       stockCount:g.stock.length,discard:g.discard.slice(-1),note:g.note,
-      choices:gameState.status==='playing' && seat===gameState.turnIndex ? fgMoves(seat).map(({label,card,target})=>({label,card,target})):[]};
+      choices:gameState.status==='playing' && canAct ? fgMoves(seat).map(({label,card,target})=>({label,card,target})):[]};
   };
   renderFamily=function(me) {
     const rules=tableGames.get(gameState.mode);
@@ -82,6 +85,7 @@ function paintDomino(el, tile, player) {
     root.replaceChildren();
     if (!me) return;
     const g=isHost?fgView(gameState.players.indexOf(me)):gameState.family;
+    if (rules.render) return rules.render(root,me,g);
     const table=cardPanel(root,rules.name+' · Hand '+g.hand);
     const seats=cardElement(table,'div','','extra-seats');
     if(rules.domino) seats.classList.add('domino-seats');

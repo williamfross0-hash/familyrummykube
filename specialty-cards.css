@@ -1,0 +1,22 @@
+.special-seats {display:flex;justify-content:center;align-items:flex-start;flex-wrap:wrap;gap:.35rem}
+.special-seat {flex:1 1 4rem;min-width:0;text-align:center;overflow-wrap:anywhere}
+.special-seat>strong,.special-seat>small {display:block;font-size:.74rem;line-height:1.15}
+.special-collection,.sleeping-grid {display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.special-face {box-sizing:border-box;display:inline-flex;flex:none;flex-direction:column;align-items:stretch;justify-content:space-between;overflow:hidden;position:relative;background:#fff3da;color:#241b2d;border:1px solid #c4a775;border-radius:.36rem;padding:1px;text-align:center;line-height:1;vertical-align:top;font-family:system-ui,sans-serif}
+.special-picture {display:grid;place-items:center;flex:1;min-height:0;background-position:center;background-size:contain;background-repeat:no-repeat;font:800 1.5rem Georgia,serif;color:#793b72}
+.special-label,.special-hint {display:block;font-size:.62rem;line-height:1.05;font-weight:750;overflow-wrap:anywhere}
+.special-hint {font-size:.53rem;color:#524351}
+.special-face:is(button) {cursor:pointer;border:2px solid #e6ad28}
+.special-face:focus-visible {outline:2px solid #fff;outline-offset:1px}
+.special-collection .special-face {width:2.35rem;height:2.85rem}
+.sleeping-grid {display:grid;grid-template-columns:repeat(6,minmax(0,2.8rem));margin:.35rem auto;gap:3px}
+.sleeping-grid>* {height:2.45rem}
+.special-back {background:radial-gradient(ellipse at center,#624069,#302248);border-color:#c9a759;color:#fff1d3}
+.special-back .special-picture {color:#ffdc82;font-size:1.35rem}
+.empty-bed {border:1px dashed #71887c;border-radius:.3rem}
+.special-note {font-size:.78rem;text-align:center}
+#screen-game #card-hand-dock .stable-card-panel>.special-rack {height:auto;min-height:0;flex-wrap:wrap;justify-content:center;gap:3px;overflow:visible}
+.special-rack .special-face {width:clamp(2.75rem,6vw,4.75rem);height:clamp(3.8rem,8vw,6.5rem)}
+.special-rack .special-label {font-size:.75rem}
+.special-rack .special-hint {font-size:.62rem}
+.special-picture.special-illustration {align-self:center;width:100%;max-height:100%;background-image:url("specialty-art.webp");background-size:600% 500%}
