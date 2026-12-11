@@ -28,7 +28,9 @@ function paintTableBacks(screen = document.getElementById('screen-game')) {
   if (!gameState || !screen || screen.dataset.pieceType === 'tile') return;
   const players = new Map(gameState.players.map(p => [p.id,p]));
   const host = gameState.players.find(p => p.isHost);
-  const positions = new Map();
+  // Reuse work within this pass so edits to a player’s design appear on the next refresh.
+  const ownerArt = new Map();
+  const nextScene = new Map();
   const selector = '.table-seat-card:not(.tile),.table-pile-back,.counted-deck:not(.empty),.castle-card.back';
   for (const card of screen.querySelectorAll(selector)) {
     if (card.closest('.tile-deck')) continue;
@@ -37,8 +39,8 @@ function paintTableBacks(screen = document.getElementById('screen-game')) {
     const id = owner?.id === myPlayerId ? equippedBackId() : knownBackId(owner?.cardBackId);
     const item = tableBackCatalog.get(id);
     if (item.ownerArt) {
-      const art=item.ownerArt(owner);
-      card.style.setProperty('--card-back',art);
+      if (!ownerArt.has(owner)) ownerArt.set(owner, item.ownerArt(owner));
+      card.style.setProperty('--card-back', ownerArt.get(owner));
       card.querySelector(':scope > .scripture-scene')?.remove();
       card.dataset.tableBack=id;
       delete card.dataset.backScene;
@@ -46,9 +48,8 @@ function paintTableBacks(screen = document.getElementById('screen-game')) {
     }
     const count = item.sceneCount || item.sunrises?.length || 1;
     const zone = seat ? 'seat/'+seat.id : 'pile/'+(card.closest('.counted-pile')?.firstElementChild?.textContent || 'table');
-    const position = positions.get(zone) || 0;
-    positions.set(zone,position+1);
-    const scene = (sceneOffset([gameState.code,gameState.roundNumber,zone].join('/'),count)+position)%count;
+    const scene = nextScene.get(zone) ?? sceneOffset([gameState.code,gameState.roundNumber,zone].join('/'),count);
+    nextScene.set(zone, (scene + 1) % count);
     if (card.dataset.tableBack === id && card.dataset.backScene === String(scene)) continue;
     card.dataset.tableBack = id;
     card.dataset.backScene = String(scene);

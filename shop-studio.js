@@ -174,12 +174,22 @@
   function decorate(){
     if(!gameState)return;
     const lobby=gameState.status==='lobby';
+    const seatsByOwner=new Map();
+    if(!lobby){
+      const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat';
+      for(const marker of $('screen-game').querySelectorAll('[data-back-owner]')){
+        const container=marker.closest(seatSelector);
+        if(!container)continue;
+        const owner=marker.dataset.backOwner;
+        if(!seatsByOwner.has(owner))seatsByOwner.set(owner,new Set());
+        seatsByOwner.get(owner).add(container);
+      }
+    }
     for(const [i,p] of gameState.players.entries()){
       const s=p.id===myPlayerId?{pet:wallet.mascot,still:wallet.stillMascot}:p.studio;
-      const seats=lobby?[$('lobby-players-list').children[i]]:Array.from($('screen-game').querySelectorAll('[data-back-owner="'+CSS.escape(p.id)+'"]'));
-      const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat';
-      const containers=lobby?seats:seats.map(el=>el.closest(seatSelector));
-      for(const el of new Set(containers.filter(Boolean))){
+      const containers=lobby?[$('lobby-players-list').children[i]]:seatsByOwner.get(String(p.id)) || [];
+      for(const el of containers){
+        if(!el)continue;
         let badge=el.querySelector(':scope > .studio-pet');
         if(!s?.pet||!knownPet(s.pet)){badge?.remove();continue;}
         if(!badge){badge=node('span',null,'studio-pet');el.classList.add('studio-seat');el.append(badge);}
