@@ -99,6 +99,7 @@ const collectionBackAliases = new Map();
   // Use the collection's own preview even for the two built-in default back IDs.
   const priorArt=cardBackArt;
   cardBackArt=function(item) {
+    if (item.firstSceneStyle) return item.firstSceneStyle;
     if (item === sunrise) return 'var(--glowing-sunrise-0)';
     return item.sunrises ? 'url("'+item.sunrises[0]+'")' : priorArt(item);
   };

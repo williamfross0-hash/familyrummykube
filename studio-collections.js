@@ -98,6 +98,7 @@
     ]
   ]
 ];
+  const movingScenes = [], stillScenes = [];
   for (const [key, name, captions] of collections) {
     const id = 'studio-' + key;
     const directory = 'deck-art/studio/' + key + '/';
@@ -105,12 +106,26 @@
       preview:"linear-gradient(#10192040,#10192055),url('" + directory + "table.webp') center / cover no-repeat"});
     SHOP_TILES.push({id, name, cost:300, texture:true, tileMotion:'illustrated',
       preview:"url('" + directory + "tile.webp') center / 100% 100% no-repeat"});
-    const backSuffix = key === 'lost' ? '.webp' : '.webp?v=full-scene';
-    const sunrises = ranks.map((_, i) => directory + 'b' + (i+1) + backSuffix);
-    SHOP_CARD_BACKS.push({id, name, cost:500, picture:sunrises[0], sunrises, sceneCount:sunrises.length});
+    const sunrises = ranks.map((_, i) => key === 'lost'
+      ? directory + 'b' + (i+1) + '.webp'
+      : directory + 'motion' + (i+1) + '.svg');
+    const back = {id, name, cost:500, picture:sunrises[0], sunrises, sceneCount:sunrises.length};
+    if (key !== 'lost') {
+      const property = i => '--' + id + '-scene-' + i;
+      sunrises.forEach((url, i) => {
+        movingScenes.push(property(i) + ':url("' + url + '")');
+        stillScenes.push(property(i) + ':url("' + directory + 'b' + (i+1) + '.webp?v=full-scene")');
+      });
+      back.firstSceneStyle = 'var(' + property(0) + ')';
+      back.paintScene = (card,i) => card.style.setProperty('--card-back','var(' + property(i) + ')');
+    }
+    SHOP_CARD_BACKS.push(back);
     const rankArt = Object.fromEntries(ranks.map((rank, i) => [rank, {
       name:captions[i], motion:'portrait', picture:directory + 'f' + (i+1) + '.webp'
     }]));
     SHOP_CARD_FACES.push({id, name, cost:500, rankArt});
   }
+  const style = document.createElement('style');
+  style.textContent = ':root{' + movingScenes.join(';') + '}@media(prefers-reduced-motion:reduce){:root{' + stillScenes.join(';') + '}}';
+  document.head.append(style);
 })();
