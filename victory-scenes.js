@@ -11,7 +11,9 @@
     {title:'Moonlit Reef',sky:['#153766','#087485','#132b55'],ink:'#103449',accent:'#80f9ee',icon:'shell'},
     {title:'Starlight Orbit',sky:['#141034','#372355','#865489'],ink:'#252045',accent:'#dfbcff',icon:'comet'},
     {title:'Jazz Night Encore',sky:['#251540','#602557','#b54767'],ink:'#381d3e',accent:'#ffda74',icon:'music'},
-    {title:'Butterfly Conservatory',sky:['#81d8cd','#a1d8ae','#377563'],ink:'#194438',accent:'#ffca81',icon:'butterfly'}
+    {title:'Butterfly Conservatory',sky:['#81d8cd','#a1d8ae','#377563'],ink:'#194438',accent:'#ffca81',icon:'butterfly'},
+    {title:'Summit at First Light',sky:['#29375f','#efa995','#fff1bd'],ink:'#283653',accent:'#efb67a',icon:'summit'},
+    {title:'Firefly Lantern',sky:['#061c20','#184445','#31564a'],ink:'#123b36',accent:'#c4ee82',icon:'lantern'}
   ];
   const colors=['#ffcf50','#ff688d','#5affdb','#7aaeff','#cf86ff','#fff3c6'];
   const noise=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n);};
@@ -254,8 +256,40 @@
       stroke(c,[[0,-.66],[0,.66]],'#372736',.16);c.restore();
     }
   }
-  const artwork=[fireworks,aurora,carnival,blossom,regatta,balloons,reef,orbit,jazz,glasshouse];
+  function summit(c,w,h,t){
+    circle(c,w*.76,h*(.38-.12*Math.min(t/6,1)),Math.min(w,h)*.085,'#fff1cb');
+    for(let layer=0;layer<3;layer++){
+      const step=w/5,base=h*(.63+.15*layer);
+      for(let j=-1;j<6;j++){
+        const x=step*(j+.55*layer),peak=base-h*(.17+.19*noise(31*j+layer));
+        polygon(c,[[x-step,base],[x,peak],[x+step,base]],['#9e8291','#66657e','#384961'][layer]);
+        polygon(c,[[x,peak],[x+step,base],[x+step*.23,base]],['#bca1a0','#827687','#506079'][layer]);
+        polygon(c,[[x-step*.32,peak+(base-peak)*.32],[x,peak],[x+step*.25,peak+(base-peak)*.25],[x+step*.08,peak+(base-peak)*.16],[x,peak+(base-peak)*.24],[x-step*.09,peak+(base-peak)*.14]],'#ffe7d1');
+      }
+      c.fillStyle=['#9e8291','#66657e','#384961'][layer];c.fillRect(0,base,w,h-base);
+    }
+    for(let i=0;i<28;i++)circle(c,wrap(noise(i)*w+13*t,w),wrap(noise(i+80)*h+8*t,h),1+noise(i+9),'#fff7df');
+  }
+  function lanternGrove(c,w,h,t){
+    for(let i=0;i<26;i++){
+      const x=noise(i)*w,base=h*(.8+.2*noise(i+2)),size=h*(.2+.42*noise(i+80));
+      const shade=i%2?'#123638':'#0b292d';
+      c.fillStyle=shade;c.fillRect(x-size*.018,base-size*.5,size*.036,h-base+size*.5);
+      for(let j=0;j<3;j++){
+        const y=base-size+j*size*.2,r=size*(.12+.044*j);
+        polygon(c,[[x,y],[x-r,y+size*.45],[x+r,y+size*.45]],shade);
+      }
+    }
+    for(let i=0;i<36;i++){
+      const x=noise(i+17)*w+Math.sin(t*.65+i)*w*.027,y=noise(i+32)*h+Math.cos(t*.7+i)*h*.025;
+      const r=2+5*(1+Math.sin(t*1.8+i))/2;
+      circle(c,x,y,r,'#ddff7529');circle(c,x,y,r*.45,'#ffffa0');
+    }
+  }
+  const artwork=[fireworks,aurora,carnival,blossom,regatta,balloons,reef,orbit,jazz,glasshouse,summit,lanternGrove];
   const icons={
+    summit:'M-24 18 L-6 -12 L0 -4 L9 -21 L25 18 Z M-11 -2 L-6 -12 L-1 -3 M4 -10 L9 -21 L16 -7 L10 -11 L7 -7',
+    lantern:'M-13 -12 L-8 -17 Q-8 -27 0 -27 Q8 -27 8 -17 L13 -12 Z M-12 -8 H12 L9 16 H-9 Z M-3 -4 L-5 9 H5 L2 -3 L0 1 Z M-13 19 H13 V22 H-13 Z',
     balloon:'M-4 10 C-26 -8 -14 -22 0 -22 C16 -22 26 -8 4 10 Z M-4 12 L-3 17 H3 L4 12 M-4 18 H4 V22 H-4 Z',
     shell:'M-4 18 C-13 11 -26 1 -20 -6 Q-21 -14 -13 -13 Q-11 -21 -5 -16 Q0 -25 5 -16 Q14 -21 15 -12 Q24 -12 20 -5 Q26 2 5 18 Z M0 14 L-13 -8 M0 14 L-5 -13 M1 14 L7 -13 M2 14 L15 -7',
     comet:'M-9 -6 L-5 -16 L-1 -6 L9 -5 L1 1 L4 11 L-5 5 L-14 11 L-11 1 L-19 -5 Z M4 3 L21 16 L8 10 M-1 9 L16 22 L3 15',
