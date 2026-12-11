@@ -59,3 +59,21 @@ body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .
 @media (min-width:1051px) {
   #screen-game[data-piece-type="tile"] #player-rack { flex-wrap:wrap; }
 }
+
+/* Size the whole set, including insertion targets and its validity indicator. */
+#screen-game[data-piece-type="tile"] #board-sets-container {
+  gap:calc(clamp(.35rem, 1vw, 1rem) * var(--set-fit, 1));
+}
+#screen-game[data-piece-type="tile"] #board-sets-container > div {
+  zoom:var(--set-fit, 1);
+}
+#screen-game[data-piece-type="tile"] #rack-area #player-rack .rummy-tile {
+  zoom:calc(2 * var(--table-card-scale, 1) * var(--rack-fit, 1));
+}
+@media (max-width:1050px) and (min-height:501px) {
+  #screen-game[data-piece-type="tile"] #player-rack {
+    grid-auto-columns:calc(2 * var(--piece-width) * var(--table-card-scale, 1) * var(--rack-fit, 1));
+    grid-template-rows:repeat(2, calc(2 * var(--piece-height) * var(--table-card-scale, 1) * var(--rack-fit, 1)));
+    column-gap:calc(.25rem * var(--rack-fit, 1));
+  }
+}
