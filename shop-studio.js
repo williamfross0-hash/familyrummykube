@@ -1,8 +1,7 @@
 // Room snapshots carry public designs. Gift messages travel only to their addressed seat.
 (() => {
   const backId='family-monogram';
-  const pets={fox:'🦊',dragon:'🐉',cat:'🐈',penguin:'🐧',bee:'🐝',octopus:'🐙',rabbit:'🐇',
-    turtle:'🐢',bat:'🦇',kangaroo:'🦘',crab:'🦀',dolphin:'🐬',butterfly:'🦋'};
+  const animals=["fox", "dragon", "cat", "penguin", "bee", "octopus", "rabbit", "turtle", "bat", "kangaroo", "crab", "dolphin", "butterfly"];
   const dolls={
     'troll-daisy':'Daisy the Gardener',
     'troll-orion':'Orion the Stargazer',
@@ -15,34 +14,22 @@
     'troll-prism':'Prism the Roller Skater',
     'troll-cinder':'Cinder the Drummer'
   };
-  const mascotIds=[...Object.keys(dolls),...Object.keys(pets)];
-  const knownPet=id=>Object.hasOwn(dolls,id)||Object.hasOwn(pets,id);
+  const mascotIds=[...Object.keys(dolls),...animals];
+  const knownPet=id=>Object.hasOwn(dolls,id)||animals.includes(id);
   function mascotName(id){return dolls[id] || id[0].toUpperCase()+id.slice(1);}
   function paintMascot(el,id){
     if(el.dataset.pet===id)return;
     el.dataset.pet=id;
-    if(Object.hasOwn(dolls,id)){
-      const image=document.createElement('img');
-      image.alt='';image.src='mascot-art/'+id.slice(6)+'.webp';el.replaceChildren(image);
-    }else el.textContent=pets[id];
+    const image=document.createElement('img');
+    image.alt='';
+    image.src=Object.hasOwn(dolls,id) ? 'mascot-art/'+id.slice(6)+'.webp' : 'mascot-art/animals/'+id+'.webp';
+    el.replaceChildren(image);
   }
   // Keep the original four values valid for previously saved monograms.
   const emblemNames={'♛':'Crown','★':'Star','✿':'Flower','♦':'Diamond',
     compass:'Compass rose',anchor:'Anchor',mountains:'Mountain peaks',music:'Music notes',
     rocket:'Rocket',paw:'Paw print',moon:'Crescent moon',bolt:'Lightning bolt',leaf:'Leaf',heart:'Heart'};
-  // Original line art in a common 24-unit view box, tinted by the player's accent.
-  const paths={
-    compass:'M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z M12 1v11l-3-3 M23 12H12l3 3 M12 23V12l-3 3',
-    anchor:'M14 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0z M12 6v15 M7 9h10 M2 13q1 6 10 8 9-2 10-8 M2 17v-4l4 2 M22 17v-4l-4 2',
-    mountains:'M1 20 9 5l5 9 3-6 6 12z M6 11l3 2 2-3 M15 12l2 2 2-2',
-    music:'M9 17V6l12-3v12 M9 9l12-3 M9 17c0 4-7 5-7 2s7-6 7-2z M21 15c0 4-7 5-7 2s7-6 7-2z',
-    rocket:'M7 13Q12 3 22 2q-1 10-11 15z M7 13l-5 1 3-6 6-1 M11 17l-1 5 6-3 1-6 M6 17l-4 5 M16 7a1.5 1.5 0 1 0 .1 0z',
-    paw:'M6 15q6-10 12 0 4 6-2 6l-4-1-4 1q-6 0-2-6z M5 9a2 3 0 1 1-4 0 2 3 0 1 1 4 0z M10 5a2 3 0 1 1-4 0 2 3 0 1 1 4 0z M17 5a2 3 0 1 1-4 0 2 3 0 1 1 4 0z M23 9a2 3 0 1 1-4 0 2 3 0 1 1 4 0z',
-    moon:'M16 2a10 10 0 1 0 6 15A10 10 0 0 1 16 2z',
-    bolt:'M15 1 3 14h8l-2 9 12-14h-8z',
-    leaf:'M3 18Q0 4 21 2q1 20-16 17 M2 22 16 8 M7 17l-1-6 M11 13h5',
-    heart:'M12 21 3 12C-3 4 7-2 12 6c5-8 15-2 9 6z'
-  };
+  const originalEmblems={'♛':'crown','★':'star','✿':'flower','♦':'diamond'};
   function design(value={}) {
     const color=(v,fallback)=>/^#[a-f\d]{6}$/i.test(v)?v:fallback;
     return {initials:String(value?.initials||'FG').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3)||'FG',
@@ -51,11 +38,9 @@
   }
   function art(value){
     const d=design(value);
-    const emblem=Object.hasOwn(paths,d.emblem)
-      ? `<path transform="translate(39 42)" d="${paths[d.emblem]}" fill="none" stroke="${d.accent}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
-      : `<text x="50" y="63" font-size="25">${d.emblem}</text>`;
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><defs><pattern id="p" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M9 0 18 9 9 18 0 9Z" fill="none" stroke="${d.accent}" opacity=".24"/></pattern></defs><rect width="100" height="144" fill="${d.base}"/><rect width="100" height="144" fill="url(#p)"/><g stroke="${d.accent}" fill="none"><rect x="4" y="4" width="92" height="136" rx="8"/><rect x="8" y="8" width="84" height="128" rx="6"/><path d="M50 28 86 72 50 116 14 72Z" fill="${d.base}"/></g><g fill="${d.accent}" text-anchor="middle" font-family="serif">${emblem}<text x="50" y="87" font-size="22" font-weight="bold">${d.initials}</text></g></svg>`;
-    return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+    const emblem=originalEmblems[d.emblem] || d.emblem;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><defs><pattern id="p" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M9 0 18 9 9 18 0 9Z" fill="none" stroke="${d.accent}" opacity=".24"/></pattern></defs><rect width="100" height="144" fill="${d.base}"/><rect width="100" height="144" fill="url(#p)"/><g stroke="${d.accent}" fill="none"><rect x="4" y="4" width="92" height="136" rx="8"/><rect x="8" y="8" width="84" height="128" rx="6"/><path d="M50 28 86 72 50 116 14 72Z" fill="${d.base}"/></g><g fill="${d.accent}" text-anchor="middle" font-family="serif"><text x="50" y="87" font-size="22" font-weight="bold">${d.initials}</text></g></svg>`;
+    return 'url("emblem-art/'+emblem+'.webp"),url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   }
   const custom={id:backId,name:'Family Monogram',cost:300,
     ownerArt:p=>art(p?.id===myPlayerId?wallet.monogram:p?.studio?.design),
