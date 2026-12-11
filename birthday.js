@@ -2,15 +2,30 @@
 (() => {
   const profile=()=>window.familyProfile;
   const localDate=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  const giftAmount=500;
   function validDate(s){
     if(typeof s!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
     const d=new Date(s+'T12:00:00');
     return Number.isFinite(d.getTime()) && localDate(d)===s && s<=localDate(new Date());
   }
+  async function saveGift(db,year){
+    if(db.read('birthdayGiftYear')===year)return;
+    // Save the balance and both receipts in one revision-checked profile update.
+    wallet=loadWallet();
+    wallet.coins+=giftAmount;
+    db.writeFields({birthdayGiftYear:year,birthdayAwardYear:year,ftr_wallet_v1:JSON.stringify(wallet)});
+    await db.flush();
+    updateWalletDisplays();
+  }
   window.addEventListener('DOMContentLoaded',()=>{
+    // Honor a cake already earned earlier today on a version without the coin gift.
+    const db=profile(),today=localDate(new Date()),year=today.slice(0,4),dob=db?.read('birthdate');
+    if(validDate(dob) && dob.slice(5)===today.slice(5) && db.read('birthdayAwardYear')===year && db.read('birthdayGiftYear')!==year)
+      saveGift(db,year).then(()=>showToast('Birthday gift received · 500 Family Coins','info')).catch(()=>{});
+
     const panel=document.querySelector('[data-shop-section="profile"]');
     const form=document.createElement('form');form.className='birthday-profile';
-    form.innerHTML='<label>Birthdate (optional) <input type="date" autocomplete="bday"></label><button type="submit">Save birthdate</button><small>Your first winning celebration on your birthday is shared with your table. Your birthdate stays in your profile. Clear the date and save to remove it.</small><p role="status"></p>';
+    form.innerHTML='<label>Birthdate (optional) <input type="date" autocomplete="bday"></label><button type="submit">Save birthdate</button><small>Your first birthday win with a winner celebration earns 500 Family Coins and a cake for the table. Your birthdate stays in your profile. Clear the date and save to remove it.</small><p role="status"></p>';
     panel.append(form);
     const field=form.querySelector('input'),status=form.querySelector('p'),btn=form.querySelector('button');
     field.max=localDate(new Date());field.value=profile()?.read('birthdate')||'';
@@ -58,7 +73,7 @@
     if(!solo && (lastResult?.key!==msg.round || !lastResult.ids.has(id)))return;
     const key=JSON.stringify([msg.round,id]);if(accepted.has(key))return;
     accepted.add(key);
-    queue.push({token:crypto.randomUUID(),player:id,name:p.name,blown:false});
+    queue.push({token:crypto.randomUUID(),player:id,name:p.name,blown:false,gift:msg.gift===giftAmount?giftAmount:0});
     if(!gameState.birthdayAward)next();
   }
   function send(msg){
@@ -69,10 +84,8 @@
     const db=profile(),today=localDate(new Date()),dob=db?.read('birthdate'),year=today.slice(0,4);
     if(!validDate(dob) || dob.slice(5)!==today.slice(5) || db.read('birthdayAwardYear')===year || claiming)return false;
     const room=gameState.code,round=roundKey(gameState);claiming=true;
-    // The existing profile revision check serializes the annual receipt across devices.
-    db.write('birthdayAwardYear',year);
-    db.flush().then(()=>{
-      if(gameState?.code===room)send({type:'birthday_win',round});
+    saveGift(db,year).then(()=>{
+      if(gameState?.code===room)send({type:'birthday_win',round,gift:giftAmount});
     }).catch(normal).finally(()=>{claiming=false;});
     return true;
   };
@@ -135,6 +148,9 @@
       const layer=document.createElement('dialog');layer.className='birthday-scene';layer.setAttribute('aria-labelledby','birthday-heading');
       layer.innerHTML='<header><h1 id="birthday-heading">Happy Birtday!!!</h1><div class="birthday-winner" aria-label="Winner"></div><h2></h2></header><div class="birthday-stage"><button class="birthday-cake" aria-label="Click on the cake to make your wish"><span class="birthday-wax"><i class="birthday-flame"></i><i class="birthday-smoke"></i></span></button><p class="birthday-instruction" role="status"></p></div><canvas aria-hidden="true"></canvas>';
       layer.querySelector('h2').textContent=award.name;
+      if(award.gift===giftAmount){
+        const gift=document.createElement('p');gift.className='birthday-gift';gift.textContent='Birthday gift · +500 Family Coins';layer.querySelector('header').append(gift);
+      }
       [...'WINNER!!!'].forEach((letter,i)=>{const span=document.createElement('span');span.textContent=letter;span.style.setProperty('--delay',i*-.095+'s');layer.querySelector('.birthday-winner').append(span);});
       const button=layer.querySelector('button'),mine=award.player===myPlayerId;
       button.disabled=!mine;button.onclick=()=>{enableVictoryAudio();send({type:'birthday_wish',token:award.token});};

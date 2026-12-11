@@ -43,12 +43,9 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
     await rememberDevice();
     const row=result.data;
     let revision=row.revision, data={...row.profile}, chain=Promise.resolve(), failed=false;
-    window.familyProfile={
-      id,
-      read(k){return data[k]??null;},
-      write(k,v){
-        if(data[k]===v || failed)return;
-        data[k]=v;
+    function writeFields(changes){
+        if(failed || Object.entries(changes).every(([k,v])=>data[k]===v))return;
+        Object.assign(data,changes);
         const next={...data};
         chain=chain.then(async()=>{
           if(failed)return;
@@ -56,7 +53,12 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
           if(saved.error || !saved.data)throw Error('Save interrupted');
           revision=saved.data.revision;
         }).catch(()=>{failed=true;const d=document.createElement('dialog');d.innerHTML='<p>Your latest change could not be saved. Reopen the game to load your last saved profile before continuing.</p><button>Reopen game</button>';document.body.append(d);d.oncancel=e=>e.preventDefault();d.querySelector('button').onclick=()=>location.reload();d.showModal();});
-      },
+    }
+    window.familyProfile={
+      id,
+      read(k){return data[k]??null;},
+      write(k,v){writeFields({[k]:v});},
+      writeFields,
       async flush(){await chain;if(failed)throw Error('Profile save interrupted');},
       async signOut(){await chain;const {error}=await client.auth.signOut({scope:'local'});if(!error)location.reload();}
     };
@@ -64,7 +66,7 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
     page=page.replace('function storageGet(key) {','function storageGet(key) { if ('+keys+') return window.familyProfile.read(key); if(key==="ftr_player_id")return window.familyProfile.id;')
       .replace('function storageSet(key, val) {','function storageSet(key, val) { if ('+keys+') return window.familyProfile.write(key,val); if(key==="ftr_player_id")return;')
       .replace("const raw = $('input-import-profile').value.trim();","return showToast('Online profiles are saved automatically.', 'info');")
-      .replace("const savedName = storageGet('ftr_player_name');","const panel=document.querySelector('[data-shop-section=profile]');panel.textContent='Your coins and purchases are saved to your Family Games account.';const out=document.createElement('button');out.textContent='Sign out of this device';out.onclick=window.familyProfile.signOut;panel.append(out);const savedName=storageGet('ftr_player_name');");
+      .replace("const savedName = storageGet('ftr_player_name');","const panel=document.querySelector('[data-shop-section=profile]');panel.textContent='Your coins, purchases, and optional birthdate are saved to your Family Games profile. Use the same profile address on another device to get them back.';const out=document.createElement('button');out.textContent='Sign out of this device';out.onclick=window.familyProfile.signOut;panel.append(out);const savedName=storageGet('ftr_player_name');");
     document.open();document.write(page);document.close();
   }
   async function start(){

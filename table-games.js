@@ -242,7 +242,7 @@ function paintDomino(el, tile, player) {
     fgFinish(g,gameState.players.map(p=>p.rack.reduce((sum,d)=>sum+pips(d),0)),g.hand===13,why,true);
   }
   registerTable('mexicantrain',{name:'Mexican Train Dominoes',min:2,max:8,deck:91,domino:true,summary:g=>'Totals · '+gameState.players.map((p,i)=>p.name+' '+g.score[i]).join(' · '),
-    rules:'Play 13 rounds with a double-twelve set. The station starts at double twelve and drops one pip each round. Each turn play one matching domino on your own train, the shared Mexican train, or a marked personal train. Cover a double before playing elsewhere. If you cannot play, draw one and play it if possible. Otherwise your train opens to others. Playing on your own train closes it. Going out ends the round, including on a double. A full table of passes with an empty boneyard also ends it. Count the pips left in hand, with blanks worth zero. Lowest total after double blank wins.',
+    rules:'Play 13 rounds with a double-twelve set. Deal 15 tiles each with 2–4 players, 12 with 5–6, or 10 with 7–8. The station starts at double twelve and drops one pip each round. Each turn play one matching domino on your own train, the shared Mexican train, or a marked personal train. Cover a double before playing elsewhere. If you cannot play, draw one and play it if possible. Otherwise your train opens to others. Playing on your own train closes it. Going out ends the round, including on a double. A full table of passes with an empty boneyard also ends it. Count the pips left in hand, with blanks worth zero. Lowest total after double blank wins.',
     start(g){
       const t=g.public,n=gameState.players.length;
       t.engine=13-g.hand;t.trains=Array.from({length:n+1},()=>[]);t.marked=Array(n).fill(false);
@@ -568,7 +568,7 @@ function paintDomino(el, tile, player) {
     name:'Chicken Foot',min:2,max:8,deck:55,domino:true,pips:true,
     description:'Fill three branches on each new double.',
     help:[
-      ['Start','The center double starts with four branches. Fill all four before extending one. The center starts at double nine and drops by one each hand.'],
+      ['Start','Deal 10 tiles each with 2–4 players, 9 with five, 8 with six, 7 with seven, or 6 with eight. The center double starts with four branches. Fill all four before extending one. The center starts at double nine and drops by one each hand.'],
       ['Your turn','Match a tile to an open end. If several fit, tap the end you want. A new double needs three matching branches before anyone can play elsewhere.'],
       ['If stuck','Draw one tile. Play it if it fits. Otherwise pass. An empty rack or a full table of passes with an empty draw pile ends the hand.'],
       ['Score','Count the dots left in your rack. Double blank costs 50. Lowest total after ten hands wins.']

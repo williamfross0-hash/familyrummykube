@@ -164,6 +164,7 @@
     name:'Sushi Go!',min:2,max:5,deck:108,render,
     description:'Pick a dish, pass your hand, score the best meal.',
     help:[
+      ['Deal','Start with 10 cards each for two players, 9 for three, 8 for four, or 7 for five.'],
       ['Pick and pass','Everyone picks privately. Once all picks are ready, reveal them together and pass the hands left. Play three rounds.'],
       ['Make sets','Two tempura score 5. Three sashimi score 10. One to five dumplings score 1, 3, 6, 10 or 15. Nigiri score 1–3 each. An earlier unused wasabi triples the next nigiri.'],
       ['Maki and chopsticks','Most maki icons score 6, second most score 3. Ties split points. A tie for first skips second. Trade chopsticks already on your plate to take two cards on a later pick.'],
@@ -275,6 +276,7 @@
     name:'Sleeping Queens',min:2,max:5,deck:79,render,
     description:'Wake queens and protect your court.',
     help:[
+      ['Deal','Twelve queens start face down. Each player starts with five cards. On your turn, play a power card or trade cards, then refill your hand.'],
       ['Win','With 2–3 players, collect 5 queens or 50 points. With 4–5, collect 4 queens or 40 points. If all queens wake first, most points wins.'],
       ['Wake and defend','A king wakes a queen. A knight steals one. A potion sends one back to bed. Answer a knight with a dragon, or a potion with a wand. The Rose Queen wakes another queen. Cat and Dog cannot stay together.'],
       ['Jester','Reveal the top card. A power card joins your hand and gives you another turn. A number counts around the table from you. That player wakes a queen.'],
@@ -351,4 +353,10 @@
       add('Trade cards',()=>{g.trade=true;g.phase='Choose a card or a number trade';},1);
     }
   });
+  for (const [id,cards] of [['sushigo',[{kind:0},{kind:9},{kind:7}]],['sleepingqueens',[{kind:0},{kind:2},{number:5}]]]) {
+    const panel=$('help-panel-'+id);
+    cardElement(panel,'h4','Example cards');
+    const row=cardElement(panel,'div','','special-rack');
+    cards.forEach(c=>handFace(row,c,null,id==='sushigo'));
+  }
 })();

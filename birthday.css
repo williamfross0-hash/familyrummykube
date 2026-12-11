@@ -18,3 +18,4 @@ dialog.birthday-scene{box-sizing:border-box;position:fixed;inset:0;margin:0;widt
 @media(prefers-reduced-motion:reduce){.birthday-winner span,.birthday-flame{animation:none}.blown .birthday-flame{animation:none;opacity:0}}
 .birthday-scene::before{content:'';position:absolute;inset:-2rem;background:linear-gradient(#1a0c14b8,#210f19ae),url('birthday-cake.webp') center/cover;filter:blur(18px);pointer-events:none}
 @media(orientation:portrait){.birthday-scene[open]{align-content:center;grid-template-rows:auto min(60dvh,99vw)}.birthday-stage .birthday-cake{width:min(115cqw,150cqh);flex:none}.birthday-instruction{bottom:0;right:3%;max-width:75%}}
+.birthday-scene .birthday-gift{font:600 clamp(.88rem,2.4vmin,1.4rem)/1.2 system-ui;color:#ffdf8f;margin:.2em 0 .35em}

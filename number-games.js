@@ -46,7 +46,8 @@
       ['Pick','Choose one card in secret. Everyone reveals together. The lowest number goes first.'],
       ['Place','Your card joins the row ending closest below it. For example, 24 goes after 20 if the other rows end at 8, 31 and 70.'],
       ['Take a row','Play the sixth card and you collect the first five. Below all four rows? Choose one to collect. Your card starts the new row.'],
-      ['Win','Each bullhead costs one point. After ten picks, deal again. When anyone reaches 66 points, the lowest total wins.']
+      ['Read the card','Most cards cost 1. Numbers ending in 5 cost 2, multiples of 10 cost 3, and doubles such as 44 cost 5. The 55 costs 7.'],
+      ['Win','Each bullhead costs one point. After ten picks, deal again. If any total reaches 66 at the end of a hand, the lowest total wins. Players tied for lowest share the win.']
     ],
     start(g) {
       g.stock=Array.from({length:104},(_,i)=>({id:i+1}));shuffleDeck(g.stock);tableDeal(g,10);
@@ -119,7 +120,7 @@
       ['Setup','Each player gets four face-down cards. Cats and rats score their printed number, from 0 to 9.'],
       ['Start','Peek at your two outside cards. Tap Hide when you have memorized them.'],
       ['Draw','Draw from the deck, then replace one of your four cards or discard the draw. If you take a number from the discard pile, you must keep it.'],
-      ['Powers','Peek shows one of your cards. Swap trades one card with another player, unseen. Draw Two lets you use the first draw or discard it and try once more. A new Draw Two starts that choice again. Powers work only when drawn from the deck.'],
+      ['Powers','Peek shows one of your cards. Swap trades one card with another player, unseen. Draw Two lets you use the first draw or discard it and try once more. A new Draw Two starts that choice again. Use powers only when drawn from the deck. A discarded power cannot be picked up.'],
       ['Knock','At the end of your turn, knock if you think your total is lowest. Everyone else gets one last turn. Leftover powers are replaced with numbers. Shuffle the discards when the deck runs out. Lowest total after three rounds wins. Tied players share the win.']
     ],
     start(g) {

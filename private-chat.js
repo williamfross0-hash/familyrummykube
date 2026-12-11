@@ -157,5 +157,5 @@
       conn.on('error',()=>finish(false));conn.on('close',()=>finish(false));
     }catch{finish(false);}
   }
-  cardElement($('help-panel-controls'),'p','In Chat, use Send to → Choose players to start a private chat. Check the names and select Open private chat. Replies go to everyone in that conversation. Choose Everyone to return to room chat.');
+  cardElement($('help-panel-controls'),'p','In Chat, choose a name under Send to for a one-to-one message. For a group, select Choose players, check the names, then select Open private chat. Check the names above the conversation before sending. Replies go only to that group. Delivered and Unconfirmed show the status for each recipient. Select Everyone for a room message. Voice still goes to the table.');
 })();

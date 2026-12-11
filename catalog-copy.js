@@ -21,6 +21,18 @@
     solitaire:'Build four suits from ace to king.',sushigo:'Pick dishes and pass your hand.',
     sleepingqueens:'Wake queens and protect your collection.'
   };
+  document.querySelector('[data-tab="howto"]').textContent='Tile basics';
+  document.querySelector('[data-tab="modes"]').textContent='Tile variants';
+  const controls=$('help-panel-controls');
+  const online=controls.children[1];
+  online.querySelector('h4').textContent='Online rooms';
+  const roomTips=[
+    'Share the invite link or six-character room code. Each game has its own seat limit. In the four Rummy Kube tile modes, large tables get extra tiles so everyone starts with 14.',
+    'Join Voice in the lobby, at the table, or in Chat. Mute turns off your microphone. The speaker button in Chat silences incoming voices. Leave Voice ends your voice connection.',
+    'If you disconnect, rejoin the same room using your profile and player name. When available, the host can choose → Bot to take over a disconnected seat.'
+  ];
+  online.querySelectorAll('p').forEach((p,i)=>{p.textContent=roomTips[i];});
+  const chat=document.createElement('h4');chat.textContent='Room and private chat';controls.append(chat);
   const tileModes=['classic','twist','tournament','megawrap'];
   const modeDetails=Array.from($('help-panel-modes').children);
   tileModes.forEach((id,i)=>{
@@ -41,6 +53,16 @@
       if(title)title.after(intro);else panel.prepend(intro);
     }
     const select=$('select-game-mode');
+    for(const option of select.options){
+      const panel=$('help-panel-'+option.value);
+      const seats=option.text.match(/(\d+(?:–\d+| or \d+)?) players?/i)?.[1] || (tileModes.includes(option.value)?'2–8':'');
+      if(panel && seats){
+        const count=document.createElement('p');
+        count.textContent=seats+(seats==='1'?' player':' players');
+        const title=panel.querySelector('h3,h4');
+        if(title)title.after(count);else panel.prepend(count);
+      }
+    }
     $('mode-desc-home').textContent=GAME_MODES[select.value].desc;
     for(const id of ['btn-show-rules-home','btn-show-rules-lobby','btn-show-rules-game']){
       $(id).addEventListener('click',()=>{
