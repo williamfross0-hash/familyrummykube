@@ -67,6 +67,17 @@
             <li><strong>Blackjack:</strong> a regular win pays 1:1 profit and a natural blackjack pays 3:2, plus the returned stake. A push returns the stake only.</li>
           </ul>
         </section>` + '\n')
+      .replace('<button type="button" data-tab="modes"', `<button type="button" data-tab="about" class="help-tab-btn px-3 py-2 text-xs font-bold rounded-t-xl border-b-2 border-transparent text-emerald-300 hover:text-white">About</button>
+        <button type="button" data-tab="modes"`)
+      .replace('<div id="help-panel-howto"', `<section id="help-panel-about" class="help-panel hidden space-y-3" aria-labelledby="about-family-games">
+          <h3 id="about-family-games" class="font-display text-xl font-bold text-amber-200">About Family Games</h3>
+          <p>Family Games brings card and tile games to your computer, tablet, or phone. Play a hand of Solitaire on your own, practice against bots, or invite family and friends to your table.</p>
+          <p><strong>At the table.</strong> Host a room and share its code, or enter a code to join. Choose a game such as Rummy Kube, Castle, Cribbage, or Hearts. The number of seats depends on the game. Use text chat or turn on voice chat to talk while you play.</p>
+          <p><strong>Coins and the shop.</strong> Claim a daily bonus and earn Family Coins in eligible games. Preview card faces, card backs, tile designs, and table themes before buying. Other players can see your chosen card backs and tile stacks. You can also wager Family Coins in poker and blackjack.</p>
+          <p><strong>Your profile.</strong> Use the same profile address on each device to bring your coins, purchases, and favorite designs with you. Your browser remembers you between visits.</p>
+          <p>Software Designed by Bill Ross.</p>
+        </section>
+        <div id="help-panel-howto"`)
       .replace('</body>',
       '<script src="royal-decks.js?v=closed-beetles"></script><script src="horse-portraits.js?v=full-muzzles"></script><script src="bird-flight.js?v=steady-clear"></script><link rel="stylesheet" href="scripture-deck.css?v=light-only"><script src="scripture-deck.js?v=light-only"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><link rel="stylesheet" href="tile-styles.css?v=3"><script src="table-themes.js?v=1"></script><script src="tile-styles.js?v=player-stacks"></script><script src="deck-collections.js?v=still-hover"></script><link rel="stylesheet" href="christmas-decks.css?v=still-hover"><script src="christmas-decks.js?v=1"></script><script src="holiday-decks.js?v=clear-backs"></script><link rel="stylesheet" href="journey-backs.css?v=portrait2"><script src="featured-decks.js?v=upright"></script><script src="player-backs.js?v=collections1"></script><link rel="stylesheet" href="solitaire.css?v=1"><link rel="stylesheet" href="play-design.css?v=horse-stills"><script src="shop-preview.js?v=preview-cleanup"></script><script src="turn-results.js?v=1"></script><script src="solitaire.js?v=2"></script></body>');
     await openFamilyProfile(gamePage, () => deviceKey(key), entry, showLoading);
