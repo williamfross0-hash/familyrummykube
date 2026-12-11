@@ -12,3 +12,13 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
 .domino-seats .extra-seat{min-width:0;overflow-wrap:anywhere}
 
 .domino-piece, .domino-count { zoom:2; }
+
+#screen-game #card-hand-dock .stable-card-panel > .dock-cards:has(> .domino-piece) {
+  flex-wrap:wrap;
+  height:auto;
+  min-height:0;
+  align-content:start;
+}
+#card-hand-dock .domino-piece {
+  zoom:calc(2 * var(--domino-fit, 1));
+}

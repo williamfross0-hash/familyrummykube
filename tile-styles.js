@@ -94,3 +94,45 @@
     paintStacks();
   };
 })();
+
+// Measure the actual scrollable region after the base layout sets its seat scale.
+// The nested rack and meld board can overflow even when the outer table fits.
+(() => {
+  const previous = fitTabletopCards;
+  const cache = new WeakMap();
+  function fit(region, property, signature) {
+    if (!region.clientWidth || !region.clientHeight) return;
+    const key = [region.clientWidth, region.clientHeight, signature].join('/');
+    const fits = () => region.scrollWidth <= region.clientWidth + 1 &&
+      region.scrollHeight <= region.clientHeight + 1;
+    if (cache.get(region) === key && fits()) return;
+    const set = value => region.style.setProperty(property, value);
+    set(1);
+    if (!fits()) {
+      let lower = 0, upper = 1;
+      for (let i = 0; i < 8; i++) {
+        const middle = (lower + upper) / 2;
+        set(middle);
+        if (fits()) lower = middle;
+        else upper = middle;
+      }
+      set(lower || 1 / 256);
+    }
+    cache.set(region, [region.clientWidth, region.clientHeight, signature].join('/'));
+  }
+  fitTabletopCards = function() {
+    previous();
+    const screen = $('screen-game');
+    if (!screen.clientWidth || !gameState) return;
+    const scale = screen.style.getPropertyValue('--table-card-scale') + '/' +
+      screen.style.getPropertyValue('--layout-zoom');
+    if (screen.dataset.pieceType === 'tile') {
+      const rack = $('player-rack'), board = $('board-sets-container');
+      fit(rack, '--rack-fit', scale + '/' + rack.childElementCount);
+      fit(board, '--set-fit', scale + '/' + gameState.board.map(set => set.tiles.length).join(','));
+    } else if (gameState.mode === 'mexicantrain') {
+      const rack = $('card-hand-dock');
+      fit(rack, '--domino-fit', scale + '/' + rack.querySelectorAll('.domino-piece').length);
+    }
+  };
+})();
