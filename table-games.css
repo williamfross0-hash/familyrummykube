@@ -10,3 +10,5 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
 .sequence-0{background:#195a98}.sequence-1{background:#27753f}.sequence-2{background:#a82f43}
 .domino-seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(2.1rem,auto))}
 .domino-seats .extra-seat{min-width:0;overflow-wrap:anywhere}
+
+.domino-piece, .domino-count { zoom:2; }
