@@ -3,7 +3,7 @@ const tableGames = new Map();
 function registerTable(id, config) {
   tableGames.set(id, config);
   familyGames[id] = config;
-  GAME_MODES[id] = {id, name:config.name, desc:config.rules, forceTimer:0};
+  GAME_MODES[id] = {id, name:config.name, desc:config.description || config.rules, forceTimer:0};
   for (const select of [$('select-game-mode'), $('lobby-mode-select')]) {
     const seats = config.min === config.max ? config.min : config.min+'–'+config.max;
     const option = new Option(config.name+' ('+seats+' players)',id);
@@ -18,7 +18,12 @@ function registerTable(id, config) {
   panel.id='help-panel-'+id;
   panel.classList.add('hidden');
   cardElement(panel,'h3',config.name);
-  cardElement(panel,'p',config.rules);
+  if (config.help) {
+    for (const [heading, text] of config.help) {
+      cardElement(panel,'h4',heading);
+      cardElement(panel,'p',text);
+    }
+  } else cardElement(panel,'p',config.rules);
   $('help-panel-howto').after(panel);
 }
 function tableDeal(g,count) {
@@ -26,6 +31,26 @@ function tableDeal(g,count) {
 }
 function tableNext(seat) { gameState.turnIndex=fgNext(seat); }
 function tableWin(g,seat,reason) { fgFinish(g,fgZeros().map((_,i)=>Number(i===seat)),true,reason); }
+function dominoStyle(player) {
+  const owner = player.isBot ? gameState.players.find(p => p.isHost) : player;
+  const id = owner?.id === myPlayerId ? wallet.equippedTiles : owner?.tileStyleId;
+  return (SHOP_TILES.find(style => style.id === id) || SHOP_TILES[0]).preview;
+}
+const dominoPips = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+function paintDomino(el, tile, player) {
+  el.textContent = '';
+  el.setAttribute('aria-label', tile.a + ' by ' + tile.b);
+  el.classList.add('pip-face');
+  el.style.background = dominoStyle(player);
+  for (const value of [tile.a, tile.b]) {
+    const half = cardElement(el, 'span', '', 'pip-half');
+    half.setAttribute('aria-hidden', 'true');
+    for (const position of dominoPips[value]) {
+      const dot = cardElement(half, 'i', '', 'domino-pip');
+      dot.style.gridArea = (1 + Math.floor(position / 3)) + ' / ' + (1 + position % 3);
+    }
+  }
+}
 (() => {
   const start=startKids, moves=fgMoves, view=fgView, render=renderFamily;
   startKids=function(g,mode) {
@@ -67,9 +92,7 @@ function tableWin(g,seat,reason) { fgFinish(g,fgZeros().map((_,i)=>Number(i===se
       cardElement(seat,'strong',p.name+(rules.seatLabel?' · '+rules.seatLabel(i):'')+(i===gameState.turnIndex?' ◀':''));
       if (rules.domino) {
         const stack=cardElement(seat,'span',String(count),'domino-count');
-        const owner=p.isBot?gameState.players.find(x=>x.isHost):p;
-        const style=SHOP_TILES.find(t=>t.id===(owner?.id===myPlayerId?wallet.equippedTiles:owner?.tileStyleId)) || SHOP_TILES[0];
-        stack.style.background=style.preview;
+        stack.style.background=dominoStyle(p);
       } else renderCountedDeck(seat,'Hand',count);
       if (!p.connected && isHost && !p.isBot) appendBotTakeover(seat,p);
     }
@@ -77,6 +100,14 @@ function tableWin(g,seat,reason) { fgFinish(g,fgZeros().map((_,i)=>Number(i===se
     $('turn-status-text').textContent=(active?'Your turn':gameState.players[gameState.turnIndex].name)+' · '+g.phase;
     const submit=i=>sendAction({type:'familyMove',round:g.id,turn:g.turn,choice:i});
     const board=cardElement(table,'div','','extra-board');
+    if (rules.pips) {
+      seats.classList.add('draw-domino-seats');
+      const chain = cardElement(table, 'div', '', 'domino-chain');
+      board.before(chain);
+      for (const tile of g.table.chain) {
+        paintDomino(cardElement(chain, 'span', '', 'domino-piece'), tile, gameState.players[tile.seat]);
+      }
+    }
     const targets=rules.board(g);
     if(rules.grid) board.classList.add(rules.grid);
     for(const [key,label,style] of targets) {
@@ -94,6 +125,7 @@ function tableWin(g,seat,reason) { fgFinish(g,fgZeros().map((_,i)=>Number(i===se
       const i=g.choices.findIndex(m=>m.card===c.id);
       const label=rules.domino?c.a+'│'+c.b:fgName(c);
       const el=cardElement(row,active && i>=0?'button':'span',label,rules.domino?'domino-piece':'castle-card');
+      if(rules.pips) paintDomino(el,c,me);
       if(!rules.domino && [1,2].includes(c.suit)) el.classList.add('red');
       if(active && i>=0){el.onclick=()=>submit(i);el.title=g.choices[i].label;}
     }
@@ -334,4 +366,115 @@ function tableWin(g,seat,reason) { fgFinish(g,fgZeros().map((_,i)=>Number(i===se
       const side=g.table.chips[i],locked=g.table.locked.includes(i);
       return [i,side===null?f:colors[side][0]+' '+f+(locked?'✓':''),side===null?'sequence-free':'sequence-'+side];
     })});
+})();
+
+(() => {
+  const pipTotal = tile => tile.a + tile.b;
+  const openingRank = tile => (tile.a === tile.b ? 1000 : 0) + 10 * pipTotal(tile) + tile.b;
+
+  function finishHand(g, seat) {
+    const totals = gameState.players.map(p => p.rack.reduce((sum, tile) => sum + pipTotal(tile), 0));
+    const blocked = seat === null;
+    if (blocked) {
+      const lowest = Math.min(...totals);
+      const tied = totals.filter(total => total === lowest).length > 1;
+      if (tied) return fgFinish(g, fgZeros(), false, 'Blocked hand tied. No points awarded.');
+      seat = totals.indexOf(lowest);
+    }
+    const points = totals.reduce((sum, total, i) => sum + (i === seat ? 0 : total), 0) - totals[seat];
+    const delta = fgZeros();
+    delta[seat] = points;
+    const reason = (blocked ? 'Blocked hand. ' : 'Empty rack. ') + gameState.players[seat].name + ' scores ' + points + '.';
+    fgFinish(g, delta, scores => scores[seat] >= 100, reason);
+  }
+
+  function legalEnds(chain, tile, opener) {
+    if (!chain.length) return tile.id === opener ? ['start'] : [];
+    const ends = [];
+    const left = chain[0].a, right = chain.at(-1).b;
+    if (tile.a === left || tile.b === left) ends.push('left');
+    if (tile.a === right || tile.b === right) ends.push('right');
+    return ends;
+  }
+
+  function place(g, seat, rack, tile, end) {
+    const chain = g.public.chain;
+    let {a, b} = tile;
+    if ((end === 'left' && b !== chain[0].a) || (end === 'right' && a !== chain.at(-1).b)) [a,b] = [b,a];
+    const played = {a,b,seat};
+    if (end === 'left') chain.unshift(played);
+    else chain.push(played);
+    fgRemove(rack,[tile]);
+    g.selected = null;
+    g.passes = 0;
+    g.phase = 'Match an open end';
+    if (rack.length) tableNext(seat);
+    else finishHand(g,seat);
+  }
+
+  registerTable('drawdominoes', {
+    name:'Draw Dominoes', min:2, max:4, deck:28, domino:true, pips:true,
+    description:'Match dots at either end. First to 100 wins.',
+    help:[
+      ['Start', 'Two players get 7 tiles each. With 3 or 4 players, take 5 each. The rest form the draw pile (boneyard).'],
+      ['First tile', 'Play the highest double anyone holds. If no one has a double, play the tile with the most dots. A tie goes to the tile with the higher end. The game highlights the opening tile.'],
+      ['Your turn', 'Pick a tile that matches an open end. If it fits both ends, choose Left or Right. If none fit, draw until you can play. Pass only if the boneyard is empty and you cannot play.'],
+      ['Score', 'Empty your hand to score all the dots left in the other hands. If everyone passes, the player with the fewest dots scores the others’ dots minus their own. A tie for fewest scores nothing. First to 100 wins.']
+    ],
+    start(g) {
+      g.stock = [];
+      for (let a=0; a<=6; a++) for (let b=a; b<=6; b++) g.stock.push({a,b,id:a*7+b});
+      shuffleDeck(g.stock);
+      tableDeal(g,gameState.players.length === 2 ? 7 : 5);
+      let best = -1;
+      gameState.players.forEach((p,seat) => {
+        for (const tile of p.rack) {
+          const rank = openingRank(tile);
+          if (rank <= best) continue;
+          best = rank;
+          gameState.turnIndex = seat;
+          g.opener = tile.id;
+        }
+      });
+      g.public.chain = [];
+      g.selected = null;
+      g.passes = 0;
+      g.phase = 'Play the opening domino';
+    },
+    moves(g,seat,rack,add) {
+      const chain = g.public.chain;
+      if (g.selected !== null) {
+        const tile = rack.find(t => t.id === g.selected);
+        for (const end of legalEnds(chain,tile,g.opener)) {
+          add('Play on the '+end, () => place(g,seat,rack,tile,end), 1, null, end);
+        }
+        add('Cancel', () => { g.selected=null; g.phase='Match an open end'; }, -1);
+        return;
+      }
+      let playable = false;
+      for (const tile of rack) {
+        const ends = legalEnds(chain,tile,g.opener);
+        if (!ends.length) continue;
+        playable = true;
+        add('Play '+tile.a+' by '+tile.b, () => {
+          if (ends.length === 1) return place(g,seat,rack,tile,ends[0]);
+          g.selected = tile.id;
+          g.phase = 'Choose Left or Right';
+        }, 1+pipTotal(tile), tile);
+      }
+      if (playable) return;
+      if (g.stock.length) add('Draw one domino', () => rack.push(g.stock.pop()));
+      else add('Pass', () => {
+        if (++g.passes === gameState.players.length) finishHand(g,null);
+        else tableNext(seat);
+      });
+    },
+    board(g) {
+      const chain = g.table.chain;
+      const targets = [[null,'Boneyard · '+g.stockCount]];
+      if (chain.length) targets.push(['left','Left · '+chain[0].a], ['right','Right · '+chain.at(-1).b]);
+      return targets;
+    },
+    summary:g => 'First to 100 · '+gameState.players.map((p,i) => p.name+' '+g.score[i]).join(' · ')
+  });
 })();

@@ -31,3 +31,11 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
   min-height:0;
   align-content:start;
 }
+
+.domino-seats.draw-domino-seats { grid-template-rows:auto; grid-auto-columns:minmax(0,1fr); grid-template-columns:none; grid-auto-flow:column; }
+.domino-chain { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:2px; margin:.3rem 0; }
+.domino-chain:empty { display:none; }
+#screen-game .domino-piece.pip-face { grid-template-columns:1fr 1fr; align-items:stretch; justify-items:stretch; }
+.pip-half { display:grid; grid-template:repeat(3,1fr) / repeat(3,1fr); place-items:center; padding:.13rem; }
+.pip-half + .pip-half { border-left:1px solid #473b2a; }
+.domino-pip { width:.28rem; height:.28rem; background:#141414; border-radius:50%; box-shadow:0 0 0 .055rem #fff; }

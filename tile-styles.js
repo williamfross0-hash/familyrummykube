@@ -130,13 +130,16 @@
       const rack = $('player-rack'), board = $('board-sets-container');
       fit(rack, '--rack-fit', scale + '/' + rack.childElementCount);
       fit(board, '--set-fit', scale + '/' + gameState.board.map(set => set.tiles.length).join(','));
-    } else if (gameState.mode === 'mexicantrain') {
+    } else if (tableGames.get(gameState.mode)?.domino) {
       const rack = $('card-hand-dock');
       const counter = screen.querySelector('.domino-count');
       if (!counter) return;
       const seat = counter.parentElement;
-      const fitsSeat = () => counter.getBoundingClientRect().width <= seat.getBoundingClientRect().width;
-      const signature = [scale, rack.querySelectorAll('.domino-piece').length, seat.clientWidth].join('/');
+      const area = $('tabletop-area');
+      const chain = screen.querySelector('.domino-chain');
+      const fitsSeat = () => counter.getBoundingClientRect().width <= seat.getBoundingClientRect().width &&
+        (!chain || (area.scrollHeight <= area.clientHeight + 1 && area.scrollWidth <= area.clientWidth + 1));
+      const signature = [scale, rack.querySelectorAll('.domino-piece').length, seat.clientWidth, chain?.childElementCount, area.clientHeight].join('/');
       fit(rack, '--domino-fit', signature, screen, fitsSeat);
     }
   };
