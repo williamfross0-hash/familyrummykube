@@ -37,12 +37,26 @@
   for (const [offset,color] of [[0,'#79806a'],[.77,'#465040'],[.94,'#30382e'],[1,'#1d211b']]) {
     recess.append(element('stop',{offset,'stop-color':color}));
   }
-  const opening = element('clipPath',{id:'horse-opening'});
-  opening.append(element('ellipse',{cx:100,cy:100,rx:89,ry:98}),
-    element('rect',{x:-18,y:-30,width:236,height:132}));
-  const lowerRim = element('clipPath',{id:'horse-lower-rim'});
-  lowerRim.append(element('rect',{x:0,y:102,width:200,height:110}));
-  defs.append(metal,frame,recess,opening,lowerRim);
+  // Clip the shoulders to the inside of the gold rim. Extend the opening
+  // down the muzzle side for low three-quarter poses, mirrored for left views.
+  defs.append(metal,frame,recess);
+  const openings = new Map();
+  const muzzleHeights = [120,96,122,140,124,125,126,114,130,136,109,120,130];
+  function openingFor(rank,pose) {
+    const depth = pose === 1 || pose === 3
+      ? Math.round(1.25*muzzleHeights[ranks.indexOf(rank)]-25+13) : 116;
+    const side = pose < 2 ? 'left' : pose > 2 ? 'right' : 'front';
+    const id = 'horse-opening-'+side+'-'+depth;
+    if (openings.has(id)) return id;
+    const opening = element('clipPath',{id});
+    const outline = '-25,-30 225,-30 225,'+depth+' 148,'+depth+' 110,108 -25,108';
+    const headroom = element('polygon',{points:outline});
+    if (side === 'left') headroom.setAttribute('transform','translate(200 0) scale(-1 1)');
+    opening.append(element('ellipse',{cx:100,cy:100,rx:88,ry:97}),headroom);
+    defs.append(opening);
+    openings.set(id,opening);
+    return id;
+  }
 
   const paint = paintFace;
   paintFace = function(card,item) {
@@ -63,15 +77,13 @@
       : element('image',{href:'deck-art/horses/'+rank+'-looks.webp?v=clear',
           x:-800*pose,width:3400,height:200});
     head.append(portrait);
-    const throughOpening = element('g',{'clip-path':'url(#horse-opening)'});
+    const throughOpening = element('g',{'clip-path':'url(#'+openingFor(rank,pose)+')'});
     const foreground = element('g',{transform:'translate(-25 -25) scale(1.25)'});
     foreground.style.filter = 'drop-shadow(1px 2px 1.6px #231b1499)';
     foreground.append(head);
     throughOpening.append(foreground);
-    const lip = element('g',{'clip-path':'url(#horse-lower-rim)'});
-    lip.append(element('use',{href:'#equestrian-oval'}));
     art.append(element('ellipse',{cx:100,cy:100,rx:91,ry:100,fill:'url(#equestrian-recess)'}),
-      element('use',{href:'#equestrian-oval'}),throughOpening,lip);
+      element('use',{href:'#equestrian-oval'}),throughOpening);
     photo.replaceWith(art);
   };
 })();
