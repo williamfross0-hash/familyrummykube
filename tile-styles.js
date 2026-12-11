@@ -18,3 +18,79 @@
   ];
   SHOP_TILES.push(...gradients.map(style=>({...style,cost:300,texture:true,tileMotion:'static-gradient'})));
 })();
+
+// Rack counts are public. Share only the selected catalog ID for each seat.
+(() => {
+  const catalog = new Map(SHOP_TILES.map(item => [item.id, item]));
+  const knownId = id => catalog.has(id) ? id : 'ivory';
+  const equippedId = () => wallet.ownedTiles?.includes(wallet.equippedTiles)
+    ? knownId(wallet.equippedTiles) : 'ivory';
+
+  function seatStyle(player) {
+    if (player.id === myPlayerId) return equippedId();
+    if (player.isBot) {
+      const host = gameState.players.find(seat => seat.isHost);
+      return host?.id === myPlayerId ? equippedId() : knownId(host?.tileStyleId);
+    }
+    return knownId(player.tileStyleId);
+  }
+
+  const serialize = sanitizeStateForPlayer;
+  sanitizeStateForPlayer = function(playerId) {
+    const state = serialize(playerId);
+    state.players.forEach((seat, index) => {
+      seat.tileStyleId = seatStyle(gameState.players[index]);
+    });
+    return state;
+  };
+
+  const send = sendPeerMessage;
+  sendPeerMessage = function(conn, message) {
+    const sent = send(conn, message);
+    if (sent && message.type === 'join') {
+      send(conn, {type:'tile_style', tileStyleId:equippedId()});
+    }
+    return sent;
+  };
+
+  const receive = handleGuestMessage;
+  handleGuestMessage = function(conn, message) {
+    if (message.type !== 'tile_style') return receive(conn, message);
+    if (!isHost || !gameState || guestConns[conn._playerId] !== conn) return;
+    const player = getPlayerById(conn._playerId);
+    const id = knownId(message.tileStyleId);
+    if (player && player.tileStyleId !== id) {
+      player.tileStyleId = id;
+      broadcastState();
+    }
+  };
+
+  function paintStacks() {
+    for (const rack of document.querySelectorAll('#table-seats .tile-deck[data-back-owner]')) {
+      const player = getPlayerById(rack.dataset.backOwner);
+      const stack = rack.querySelector('.counted-deck:not(.empty)');
+      if (player && stack) stack.style.background = catalog.get(seatStyle(player)).preview;
+    }
+  }
+
+  const renderSeats = renderTableSeats;
+  renderTableSeats = function(me, cardMode) {
+    renderSeats(me, cardMode);
+    if (!cardMode && me) paintStacks();
+  };
+
+  const apply = applyCosmetics;
+  applyCosmetics = function() {
+    apply();
+    if (!gameState) return;
+    const me = getPlayerById(myPlayerId);
+    if (!me) return;
+    const id = equippedId();
+    if (me.tileStyleId !== id) {
+      me.tileStyleId = id;
+      if (isHost) broadcastState();
+      else if (hostConn?.open) send(hostConn, {type:'tile_style', tileStyleId:id});
+    }
+    paintStacks();
+  };
+})();
