@@ -1,0 +1,337 @@
+// Additional tables use the existing host-authoritative familyMove protocol.
+const tableGames = new Map();
+function registerTable(id, config) {
+  tableGames.set(id, config);
+  familyGames[id] = config;
+  GAME_MODES[id] = {id, name:config.name, desc:config.rules, forceTimer:0};
+  for (const select of [$('select-game-mode'), $('lobby-mode-select')]) {
+    const seats = config.min === config.max ? config.min : config.min+'–'+config.max;
+    const option = new Option(config.name+' ('+seats+' players)',id);
+    select.add(option, Array.from(select.options).find(o=>o.text.localeCompare(option.text)>0) || null);
+  }
+  const tabs = document.querySelector('.rules-tabs');
+  const button = tabs.querySelector('[data-tab="modes"]').cloneNode(false);
+  button.dataset.tab=id;
+  button.textContent=config.name;
+  tabs.insertBefore(button,Array.from(tabs.children).find(b=>familyGames[b.dataset.tab] && b.textContent.localeCompare(config.name)>0) || tabs.lastElementChild);
+  const panel=$('help-panel-howto').cloneNode(false);
+  panel.id='help-panel-'+id;
+  panel.classList.add('hidden');
+  cardElement(panel,'h3',config.name);
+  cardElement(panel,'p',config.rules);
+  $('help-panel-howto').after(panel);
+}
+function tableDeal(g,count) {
+  for (const p of gameState.players) p.rack=g.stock.splice(0,count);
+}
+function tableNext(seat) { gameState.turnIndex=fgNext(seat); }
+function tableWin(g,seat,reason) { fgFinish(g,fgZeros().map((_,i)=>Number(i===seat)),true,reason); }
+(() => {
+  const start=startKids, moves=fgMoves, view=fgView, render=renderFamily;
+  startKids=function(g,mode) {
+    const rules=tableGames.get(mode);
+    if (!rules) return start(g,mode);
+    g.public={};
+    rules.start(g);
+  };
+  fgMoves=function(seat=gameState.turnIndex) {
+    const rules=tableGames.get(gameState.mode);
+    if (!rules) return moves(seat);
+    const result=[];
+    rules.moves(gameState.family,seat,gameState.players[seat].rack,(label,run,weight=0,card=null,target=null)=>{
+      result.push({label,run,weight,card:card?.id,target});
+    });
+    return result;
+  };
+  fgView=function(seat) {
+    if (!tableGames.has(gameState.mode)) return view(seat);
+    const g=gameState.family;
+    return {id:g.id,turn:g.turn,phase:g.phase,hand:g.hand,score:g.score,table:g.public,
+      stockCount:g.stock.length,discard:g.discard.slice(-1),note:g.note,
+      choices:gameState.status==='playing' && seat===gameState.turnIndex ? fgMoves(seat).map(({label,card,target})=>({label,card,target})):[]};
+  };
+  renderFamily=function(me) {
+    const rules=tableGames.get(gameState.mode);
+    if (!rules) return render(me);
+    const root=$('castle-table');
+    root.replaceChildren();
+    if (!me) return;
+    const g=isHost?fgView(gameState.players.indexOf(me)):gameState.family;
+    const table=cardPanel(root,rules.name+' · Hand '+g.hand);
+    const seats=cardElement(table,'div','','extra-seats');
+    if(rules.domino) seats.classList.add('domino-seats');
+    for (const [i,p] of gameState.players.entries()) {
+      const seat=cardElement(seats,'div','','extra-seat');
+      seat.dataset.backOwner=p.id;
+      const count=isHost || p===me?p.rack.length:p.rackCount;
+      cardElement(seat,'strong',p.name+(rules.seatLabel?' · '+rules.seatLabel(i):'')+(i===gameState.turnIndex?' ◀':''));
+      if (rules.domino) {
+        const stack=cardElement(seat,'span',String(count),'domino-count');
+        const owner=p.isBot?gameState.players.find(x=>x.isHost):p;
+        const style=SHOP_TILES.find(t=>t.id===(owner?.id===myPlayerId?wallet.equippedTiles:owner?.tileStyleId)) || SHOP_TILES[0];
+        stack.style.background=style.preview;
+      } else renderCountedDeck(seat,'Hand',count);
+      if (!p.connected && isHost && !p.isBot) appendBotTakeover(seat,p);
+    }
+    const active=!isHostDisconnected && g.choices.length>0;
+    $('turn-status-text').textContent=(active?'Your turn':gameState.players[gameState.turnIndex].name)+' · '+g.phase;
+    const submit=i=>sendAction({type:'familyMove',round:g.id,turn:g.turn,choice:i});
+    const board=cardElement(table,'div','','extra-board');
+    const targets=rules.board(g);
+    if(rules.grid) board.classList.add(rules.grid);
+    for(const [key,label,style] of targets) {
+      const i=g.choices.findIndex(m=>m.target===key && key!=null);
+      const node=cardElement(board,active && i>=0?'button':'span',label,'extra-cell');
+      if(style) node.classList.add(style);
+      if(active && i>=0){node.onclick=()=>submit(i);node.title=g.choices[i].label;}
+    }
+    if(rules.summary) cardElement(table,'p',rules.summary(g));
+    if(g.note) cardElement(table,'p',g.note);
+    const hand=cardPanel(root,(rules.domino?'Your rack':'Your hand')+' · '+g.phase);
+    const row=cardElement(hand,'div','','castle-row');
+    if(rules.handInfo) cardElement(hand,'small',rules.handInfo(me.rack));
+    for(const c of me.rack) {
+      const i=g.choices.findIndex(m=>m.card===c.id);
+      const label=rules.domino?c.a+'│'+c.b:fgName(c);
+      const el=cardElement(row,active && i>=0?'button':'span',label,rules.domino?'domino-piece':'castle-card');
+      if(!rules.domino && [1,2].includes(c.suit)) el.classList.add('red');
+      if(active && i>=0){el.onclick=()=>submit(i);el.title=g.choices[i].label;}
+    }
+    const actions=cardElement(hand,'div','','castle-row');
+    g.choices.forEach((m,i)=>{
+      if(m.card!=null || m.target!=null || !active)return;
+      cardElement(actions,'button',m.label,'castle-action').onclick=()=>submit(i);
+    });
+  };
+})();
+
+(() => {
+  function score(rack) {
+    const sums=[0,0,0,0];
+    rack.forEach(c=>sums[c.suit]+=c.rank===14?11:Math.min(10,c.rank));
+    return Math.max(...sums);
+  }
+  function finish(g,reason) {
+    fgFinish(g,gameState.players.map(p=>score(p.rack)),true,reason);
+  }
+  registerTable('thirtyone',{name:'Thirty-One',min:2,max:8,deck:52,handInfo:r=>'Best suit · '+score(r),
+    rules:'Single-hand Scat. Score your best suit in three cards. Aces count 11, face cards 10. Draw from stock or discard, then discard one. You cannot immediately return a card taken from the discard pile. Knock instead of drawing to give everyone else one final turn. A score of 31 wins immediately. If the stock runs out, finish the current turn and compare hands. Highest score wins, including ties.',
+    start(g){tableDeal(g,3);g.discard.push(g.stock.pop());g.phase='Draw or knock';g.knocker=null;
+      if(gameState.players.some(p=>score(p.rack)===31))finish(g,'31 on the deal');},
+    moves(g,s,r,add){
+      if(g.phase==='Discard'){
+        for(const c of r)if(c.id!==g.pickup)add('Discard '+fgName(c),()=>{
+          fgRemove(r,[c]);g.discard.push(c);g.pickup=null;tableNext(s);g.phase='Draw or knock';
+          if(score(r)===31 || gameState.turnIndex===g.knocker || !g.stock.length)finish(g,'Hands compared');
+        },score(r.filter(x=>x!==c)),c);
+      }else{
+        for(const [label,pile] of [['stock',g.stock],['discard',g.discard]]) {
+          const top=pile.at(-1);
+          const improves=label==='discard' && r.some(c=>score([...r.filter(x=>x!==c),top])>score(r));
+          add('Draw from '+label,()=>{r.push(pile.pop());g.pickup=label==='discard'?top.id:null;g.phase='Discard';},improves?3:label==='stock'?1:0);
+        }
+        if(g.knocker===null)add('Knock',()=>{g.knocker=s;g.note=gameState.players[s].name+' knocked. One last turn each.';tableNext(s);},score(r)>=24?5:0);
+      }
+    },board:g=>[[null,'Stock · '+g.stockCount],[null,'Discard · '+(g.discard.length?fgName(g.discard[0]):'Empty')]]});
+})();
+
+(() => {
+  registerTable('germanwhist',{name:'German Whist',min:2,max:2,deck:52,
+    rules:'Deal 13 cards each. The first face-up stock card sets trump for the whole hand. Follow the led suit if possible. The higher trump wins, otherwise the higher card of the led suit wins. The winner leads next and takes the face-up prize; the loser takes the next stock card unseen. Only the last 13 tricks score. Win at least seven of them to win the hand.',
+    start(g){tableDeal(g,13);g.public.prize=g.stock.pop();g.public.trump=g.public.prize.suit;g.public.trick=[];g.public.won=[0,0];g.phase='Play a card';},
+    moves(g,s,r,add){
+      const t=g.public,lead=t.trick[0]?.card;
+      const follows=r.some(c=>c.suit===lead?.suit);
+      for(const c of r.filter(c=>!follows || c.suit===lead.suit)){
+        const beats=lead && ((c.suit===lead.suit && c.rank>lead.rank) || (c.suit===t.trump && lead.suit!==t.trump));
+        const valuable=!t.prize || t.prize.suit===t.trump || t.prize.rank>=10;
+        add('Play '+fgName(c),()=>{
+          fgRemove(r,[c]);t.trick.push({seat:s,card:c});
+          if(!lead){tableNext(s);return;}
+          const winner=beats?s:1-s;
+          g.note=gameState.players[winner].name+' won '+t.trick.map(x=>fgName(x.card)).join(' / ')+'.';
+          if(t.prize){
+            gameState.players[winner].rack.push(t.prize);gameState.players[1-winner].rack.push(g.stock.pop());
+            t.prize=g.stock.pop() || null;
+          }else t.won[winner]++;
+          t.trick=[];gameState.turnIndex=winner;
+          if(!r.length)fgFinish(g,t.won,true,'Final 13 tricks scored');
+        },lead?(valuable && beats?30:0)-c.rank:(valuable?c.rank:-c.rank),c);
+      }
+    },board:g=>[[null,'Trump '+castleSuits[g.table.trump]],[null,g.table.prize?'Prize '+fgName(g.table.prize):'Scoring tricks'],
+      [null,'Tricks · '+g.table.won.join(' – ')],...g.table.trick.map(x=>[null,fgName(x.card)])]});
+})();
+
+(() => {
+  const red=c=>c.suit===1 || c.suit===2;
+  const label=i=>(i<4?'Side '+(i+1):'Corner '+(i-3));
+  function fits(c,pile,i){
+    const top=pile.at(-1);
+    return top?fgLow(top)===fgLow(c)+1 && red(top)!==red(c):i<4 || c.rank===13;
+  }
+  registerTable('kingscorners',{name:'Kings in the Corners',min:2,max:4,deck:52,grid:'kings-layout',
+    rules:'Deal seven cards each and start four side piles. Build down in alternating colors, with aces low. Only a king can start an empty corner. Select a card or a whole pile, then a highlighted destination. Any card can fill an empty side. Make as many plays as you like, then draw one to end your turn. First empty hand wins. If the stock is empty and everyone passes without playing, fewest cards wins.',
+    start(g){tableDeal(g,7);g.public.piles=Array.from({length:8},(_,i)=>i<4?[g.stock.pop()]:[]);g.selected=null;g.passes=0;g.phase='Choose a card or pile';},
+    moves(g,s,r,add){
+      const piles=g.public.piles;
+      function destinations(c,src){return piles.map((pile,i)=>i!==src && fits(c,pile,i) && (src===null || pile.length || (i>=4 && src<4))?i:-1).filter(i=>i>=0);}
+      if(g.selected){
+        const {card,src}=g.selected,c=src===null?r.find(x=>x.id===card):piles[src][0];
+        for(const i of destinations(c,src))add('Place on '+label(i),()=>{
+          if(src===null){fgRemove(r,[c]);piles[i].push(c);}else piles[i].push(...piles[src].splice(0));
+          g.selected=null;g.played=true;g.phase='Choose a card or pile';
+          if(!r.length)tableWin(g,s,'Empty hand');
+        },10+(piles[i].length?3:0)+(i>=4?2:0),null,i);
+        add('Cancel',()=>{g.selected=null;g.phase='Choose a card or pile';},-1);
+        return;
+      }
+      const select=(card,src)=>{g.selected={card:card.id,src};g.phase='Choose a destination';};
+      for(const c of r)if(destinations(c,null).length)add('Play '+fgName(c),()=>select(c,null),20+fgLow(c),c);
+      for(const [i,p] of piles.entries())if(p.length && destinations(p[0],i).length)add('Move '+label(i),()=>select(p[0],i),5,null,i);
+      add(g.stock.length?'Draw and end turn':'End turn',()=>{
+        if(g.stock.length){r.push(g.stock.pop());g.passes=0;}else g.passes=g.played?0:g.passes+1;
+        g.played=false;tableNext(s);
+        if(g.passes>=gameState.players.length)fgFinish(g,gameState.players.map(p=>p.rack.length),true,'Blocked table · fewest cards wins',true);
+      });
+    },board:g=>[4,0,5,1,null,2,6,3,7].map(i=>i===null?[null,'Stock · '+g.stockCount]:[i,label(i)+' · '+(g.table.piles[i].length?fgNames(g.table.piles[i]):'Empty')])});
+})();
+
+(() => {
+  const pips=d=>d.a+d.b;
+  const tileName=d=>d.a+'│'+d.b;
+  const trainName=i=>i===gameState.players.length?'Mexican train':gameState.players[i].name+'’s train';
+  function finish(g,why){
+    fgFinish(g,gameState.players.map(p=>p.rack.reduce((sum,d)=>sum+pips(d),0)),g.hand===13,why,true);
+  }
+  registerTable('mexicantrain',{name:'Mexican Train Dominoes',min:2,max:8,deck:91,domino:true,summary:g=>'Totals · '+gameState.players.map((p,i)=>p.name+' '+g.score[i]).join(' · '),
+    rules:'Play 13 rounds with a double-twelve set. The station starts at double twelve and drops one pip each round. Each turn play one matching domino on your own train, the shared Mexican train, or a marked personal train. Cover a double before playing elsewhere. If you cannot play, draw one and play it if possible. Otherwise your train opens to others. Playing on your own train closes it. Going out ends the round, including on a double. A full table of passes with an empty boneyard also ends it. Count the pips left in hand, with blanks worth zero. Lowest total after double blank wins.',
+    start(g){
+      const t=g.public,n=gameState.players.length;
+      t.engine=13-g.hand;t.trains=Array.from({length:n+1},()=>[]);t.marked=Array(n).fill(false);
+      t.double=null;g.stock=[];
+      for(let a=0;a<=12;a++)for(let b=a;b<=12;b++)if(a!==t.engine || b!==t.engine)g.stock.push({id:a*13+b,a,b});
+      shuffleDeck(g.stock);tableDeal(g,n<=4?15:n<=6?12:10);
+      g.phase='Select a domino';g.selected=null;g.drawn=null;g.passes=0;
+    },
+    moves(g,s,r,add){
+      const t=g.public,n=gameState.players.length;
+      const end=i=>t.trains[i].at(-1)?.b??t.engine;
+      const targets=d=>t.trains.map((_,i)=>{
+        const open=t.double!==null?i===t.double:i===s || i===n || t.marked[i];
+        return open && (d.a===end(i) || d.b===end(i))?i:-1;
+      }).filter(i=>i>=0);
+      if(g.selected!==null){
+        const d=r.find(x=>x.id===g.selected);
+        for(const i of targets(d))add('Play on '+trainName(i),()=>{
+          const a=end(i),b=d.a===a?d.b:d.a;
+          t.trains[i].push({a,b});fgRemove(r,[d]);g.selected=null;g.drawn=null;g.passes=0;
+          if(i===s)t.marked[s]=false;
+          t.double=a===b?i:null;g.phase='Select a domino';
+          if(!r.length)finish(g,'A player emptied their rack');
+          else if(t.double===null)tableNext(s);
+        },i===s?3:2,null,i);
+        add('Cancel',()=>{g.selected=null;g.phase='Select a domino';},-1);
+        return;
+      }
+      const playable=r.filter(d=>(g.drawn===null || d.id===g.drawn) && targets(d).length);
+      for(const d of playable)add('Play '+tileName(d),()=>{g.selected=d.id;g.phase='Choose a train';},1+pips(d),d);
+      if(playable.length)return;
+      if(g.drawn===null && g.stock.length){
+        add('Draw one domino',()=>{const d=g.stock.pop();r.push(d);g.drawn=d.id;g.passes=0;});
+      }else add('Mark train and pass',()=>{
+        t.marked[s]=true;g.drawn=null;tableNext(s);
+        if(!g.stock.length && ++g.passes>=n)finish(g,'All trains blocked');
+      });
+    },board:g=>[[null,'Station '+g.table.engine+'│'+g.table.engine],[null,'Boneyard · '+g.stockCount],
+      ...g.table.trains.map((train,i)=>[i,trainName(i)+' · '+(train.length?tileName(train.at(-1)):'Start '+g.table.engine)+
+        (g.table.double===i?' · Cover double':g.table.marked[i]?' · Open':'')])]});
+})();
+
+(() => {
+  const colors=['Blue','Green','Red'];
+  const corners=new Set([0,9,90,99]);
+  const lines=[];
+  for(let y=0;y<10;y++)for(let x=0;x<10;x++)for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]){
+    if(x+4*dx<0 || x+4*dx>9 || y+4*dy>9)continue;
+    lines.push(Array.from({length:5},(_,k)=>(y+k*dy)*10+x+k*dx));
+  }
+  const team=s=>gameState.players.length===4?s%2:s;
+  const oneEye=c=>c.rank===11 && ['♥','♠'].includes(castleSuits[c.suit]);
+  function targets(t,c,side){
+    const spots=[];
+    for(let i=0;i<100;i++){
+      if(corners.has(i))continue;
+      if(oneEye(c)){
+        if(t.chips[i]!==null && t.chips[i]!==side && !t.locked.includes(i))spots.push(i);
+      }else if(t.chips[i]===null && (c.rank===11 || t.faces[i]===fgName(c)))spots.push(i);
+    }
+    return spots;
+  }
+  function strength(t,i,side){
+    let best=0;
+    for(const line of lines){
+      if(!line.includes(i))continue;
+      const friendly=line.filter(j=>t.chips[j]===side || corners.has(j)).length;
+      const enemy=line.filter(j=>t.chips[j]!==null && t.chips[j]!==side).length;
+      best=Math.max(best,!enemy?friendly*3:0,enemy>=3?enemy*2:0);
+    }
+    return best;
+  }
+  function replaceCard(g,r,c){
+    fgRemove(r,[c]);g.discard.push(c);
+    if(!g.stock.length){g.stock=g.discard.splice(0);shuffleDeck(g.stock);}
+    r.push(g.stock.pop());
+  }
+  function endTurn(g,s){g.selected=null;g.swapped=false;g.phase='Select a card';tableNext(s);}
+  registerTable('sequence',{name:'Sequence',min:2,max:4,deck:104,grid:'sequence-layout',seatLabel:i=>colors[team(i)],summary:g=>'Lines · '+g.table.lines.slice(0,gameState.players.length===3?3:2).map((xs,i)=>colors[i]+' '+xs.length).join(' · '),
+    rules:'The 10×10 board has two spaces for each non-jack card and four free corners. This table shuffles the board at the start. Select a card, then a highlighted space to place your chip. The jacks of clubs and diamonds place a chip anywhere open. The jacks of hearts and spades remove an opposing chip outside a completed line. Once per turn you may exchange a dead non-jack. Draws are automatic. Make five in a straight line. With two players or two teams, make two lines (one shared chip allowed). With three players, one line wins. At four seats opposite partners share a color.',
+    start(g){
+      const t=g.public;
+      g.stock=standardCardDeck(2);tableDeal(g,gameState.players.length===4?6:7);
+      const faces=standardCardDeck(2).filter(c=>c.rank!==11).map(fgName);
+      t.faces=Array.from({length:100},(_,i)=>corners.has(i)?'★':faces.pop());
+      t.chips=Array(100).fill(null);t.locked=[];t.lines=[[],[],[]];g.selected=null;g.phase='Select a card';g.passes=0;
+    },moves(g,s,r,add){
+      const t=g.public,side=team(s);
+      if(g.selected!==null){
+        const c=r.find(x=>x.id===g.selected);
+        for(const i of targets(t,c,side))add('Choose '+t.faces[i],()=>{
+          replaceCard(g,r,c);g.passes=0;
+          if(oneEye(c))t.chips[i]=null;
+          else{
+            t.chips[i]=side;
+            for(const line of lines){
+              if(!line.includes(i) || !line.every(j=>corners.has(j)||t.chips[j]===side))continue;
+              if(t.lines[side].some(old=>line.filter(j=>old.includes(j)).length>1))continue;
+              t.lines[side].push(line);
+              t.locked=[...new Set([...t.locked,...line])];
+            }
+          }
+          endTurn(g,s);
+          if(t.lines[side].length>=(gameState.players.length===3?1:2)){
+            const winners=gameState.players.flatMap((_,j)=>team(j)===side?[j]:[]);
+            fgFinish(g,fgZeros().map((_,j)=>Number(winners.includes(j))),true,colors[side]+' completed the required lines',false,winners);
+          }
+        },1+strength(t,i,side),null,i);
+        add('Cancel',()=>{g.selected=null;g.phase='Select a card';},-1);
+        return;
+      }
+      let playable=false;
+      for(const c of r){
+        const spots=targets(t,c,side);
+        if(spots.length){
+          playable=true;
+          add('Play '+fgName(c),()=>{g.selected=c.id;g.phase='Choose a highlighted space';},2+Math.max(...spots.map(i=>strength(t,i,side))),c);
+        }else if(!g.swapped && c.rank!==11){
+          add('Exchange dead '+fgName(c),()=>{replaceCard(g,r,c);g.swapped=true;g.note='Dead card exchanged.';},1,c);
+        }
+      }
+      if(!playable)add('Pass',()=>{
+        endTurn(g,s);
+        if(++g.passes>=gameState.players.length)fgFinish(g,fgZeros().map((_,j)=>t.lines[team(j)].length),true,'No playable cards · completed lines scored');
+      },0);
+    },board:g=>g.table.faces.map((f,i)=>{
+      const side=g.table.chips[i],locked=g.table.locked.includes(i);
+      return [i,side===null?f:colors[side][0]+' '+f+(locked?'✓':''),side===null?'sequence-free':'sequence-'+side];
+    })});
+})();
