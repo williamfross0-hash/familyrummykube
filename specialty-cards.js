@@ -40,7 +40,11 @@
       const i=v.choices.findIndex(m=>m[key]===value);
       return i<0 || isHostDisconnected ? null : ()=>submit(i);
     };
-    $('turn-status-text').textContent=v.phase;
+    const prompt=!sushi && !v.choices.length && gameState.status==='playing'
+      ? 'Waiting for '+gameState.players[gameState.turnIndex].name
+      : v.phase;
+    $('turn-status-text').textContent=prompt;
+    if(sushi) $('game-round-num').textContent=v.table.round;
     const seats=cardElement(table,'div','','special-seats');
     gameState.players.forEach((p,i)=>{
       const box=cardElement(seats,'div','','special-seat');
@@ -62,12 +66,15 @@
       const grid=cardElement(table,'div','','sleeping-grid');
       v.table.asleep.forEach((occupied,i)=>{
         const click=choose('target','slot'+i);
-        if(occupied || click) face(grid,(occupied?'Sleeping ':'Place here ')+(i+1),'',null,click,true);
+        if(occupied || click) {
+          const bed=face(grid,'Bed '+(i+1),'',null,click,true);
+          bed.setAttribute('aria-label',(occupied?'Sleeping queen in bed ':'Place queen in bed ')+(i+1));
+        }
         else cardElement(grid,'span','','empty-bed');
       });
     }
     if(v.note) cardElement(table,'p',v.note,'special-note');
-    const hand=cardPanel(root,'Your hand · '+v.phase);
+    const hand=cardPanel(root,'Your hand · '+prompt);
     const row=cardElement(hand,'div','','castle-row special-rack');
     for(const c of me.rack) handFace(row,c,choose('card',c.id),sushi);
     const actions=cardElement(hand,'div','','castle-row');
