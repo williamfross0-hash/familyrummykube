@@ -105,7 +105,8 @@
       preview:"linear-gradient(#10192040,#10192055),url('" + directory + "table.webp') center / cover no-repeat"});
     SHOP_TILES.push({id, name, cost:300, texture:true, tileMotion:'illustrated',
       preview:"url('" + directory + "tile.webp') center / 100% 100% no-repeat"});
-    const sunrises = ranks.map((_, i) => directory + 'b' + (i+1) + '.webp');
+    const backSuffix = key === 'lost' ? '.webp' : '.webp?v=full-scene';
+    const sunrises = ranks.map((_, i) => directory + 'b' + (i+1) + backSuffix);
     SHOP_CARD_BACKS.push({id, name, cost:500, picture:sunrises[0], sunrises, sceneCount:sunrises.length});
     const rankArt = Object.fromEntries(ranks.map((rank, i) => [rank, {
       name:captions[i], motion:'portrait', picture:directory + 'f' + (i+1) + '.webp'
