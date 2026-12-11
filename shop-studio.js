@@ -23,6 +23,8 @@
     const image=document.createElement('img');
     image.alt='';
     image.src=Object.hasOwn(dolls,id) ? 'mascot-art/'+id.slice(6)+'.webp' : 'mascot-art/animals/'+id+'.webp';
+    if(animals.includes(id)) el.style.setProperty('--animal-motion-image','url("mascot-art/motion/'+id+'.webp")');
+    else el.style.removeProperty('--animal-motion-image');
     el.replaceChildren(image);
   }
   // Keep the original four values valid for previously saved monograms.

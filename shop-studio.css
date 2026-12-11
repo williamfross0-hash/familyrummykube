@@ -4,12 +4,18 @@
 .studio-seat:has(> .studio-pet){padding-block-start:4rem}.studio-seat > .studio-pet{width:4rem;height:4rem;text-align:center}.galaxy-caption{text-align:center;line-height:1.3;font-size:.85rem;margin:.4rem auto;max-width:48ch}.galaxy-caption a{text-decoration:underline}
 
 .mascot-sample{display:inline-block;margin-right:.55em;font-size:1.35em;line-height:1.1;vertical-align:middle}
+[data-pet="fox"]{--mascot-animation:studio-alert}
+@keyframes studio-alert{55%{transform:rotate(1.4deg)}}
+[data-pet="cat"]{--mascot-animation:studio-rest}
+@keyframes studio-rest{55%{transform:scaleY(1.015)}}
+[data-pet="dragon"]{--mascot-animation:studio-inhale}
+@keyframes studio-inhale{24%{transform:scale(1.025,1.015)}60%{transform:rotate(-1deg)}}
 [data-pet="penguin"]{--mascot-animation:studio-waddle}
-@keyframes studio-waddle{35%{transform:translateX(-3px) rotate(-12deg)}70%{transform:translateX(3px) rotate(12deg)}}
+@keyframes studio-waddle{35%{transform:translateX(-3px) rotate(-7deg)}70%{transform:translateX(3px) rotate(7deg)}}
 [data-pet="bee"]{--mascot-animation:studio-buzz}
 @keyframes studio-buzz{20%{transform:translate(4px,-3px) rotate(9deg)}50%{transform:translate(-3px,-5px) rotate(-7deg)}75%{transform:translate(-5px,1px) rotate(5deg)}}
 [data-pet="octopus"]{--mascot-animation:studio-pulse}
-@keyframes studio-pulse{40%{transform:scale(1.13,.82)}72%{transform:translateY(-4px) scale(.9,1.1)}}
+@keyframes studio-pulse{40%{transform:scale(1.04,.96)}72%{transform:translateY(-4px) scale(.97,1.04)}}
 [data-pet="rabbit"]{--mascot-animation:studio-hop}
 @keyframes studio-hop{20%,65%{transform:scale(1.1,.88)}42%{transform:translateY(-8px)}80%{transform:translateY(-4px)}}
 [data-pet="turtle"]{--mascot-animation:studio-crawl}
@@ -23,7 +29,7 @@
 [data-pet="dolphin"]{--mascot-animation:studio-breach}
 @keyframes studio-breach{20%{transform:translate(-4px,2px) rotate(-18deg)}50%{transform:translateY(-9px) rotate(4deg)}78%{transform:translate(5px,1px) rotate(30deg)}}
 [data-pet="butterfly"]{--mascot-animation:studio-flutter}
-@keyframes studio-flutter{20%,65%{transform:translateY(-3px) scaleX(.55) rotate(-6deg)}42%,80%{transform:translateY(-5px) scaleX(1.05) rotate(6deg)}}
+@keyframes studio-flutter{20%,65%{transform:translateY(-3px) scaleX(.89) rotate(-6deg)}42%,80%{transform:translateY(-5px) scaleX(1.02) rotate(6deg)}}
 @media(prefers-reduced-motion:no-preference){
   .studio-pet[data-motion=wait]{animation-name:var(--mascot-animation,studio-breathe)}
   .studio-pet[data-motion=active]{animation-name:var(--mascot-animation,studio-nod)}
@@ -52,3 +58,12 @@
 @keyframes troll-prism{25%{transform:translate(-4px,1px)}50%{transform:translateY(-6px) rotate(9deg)}75%{transform:translate(4px,1px)}}
 [data-pet="troll-cinder"]{--mascot-animation:troll-cinder}
 @keyframes troll-cinder{15%,50%,80%{transform:translateY(2px) rotate(-4deg)}30%,65%{transform:translateY(-3px) rotate(5deg)}}
+
+/* Both surfaces use the same portrait loop. CSS restores the original still
+   image whenever the owner or the viewer requests reduced motion. */
+@media(prefers-reduced-motion:no-preference){
+  .studio:not(.mascots-still) .mascot-sample img,
+  .studio-pet:is([data-motion=wait],[data-motion=active],[data-motion=cheer]) img {
+    content:var(--animal-motion-image,normal);
+  }
+}
