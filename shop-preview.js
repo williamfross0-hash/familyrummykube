@@ -8,6 +8,12 @@
   dialog.innerHTML = '<header><h2 id="preview-title"></h2><button type="button" data-close>Close</button></header><section class="preview-felt" aria-label="Sample table"></section><footer><button type="button" data-prev aria-label="Previous design">←</button><span role="status"></span><button type="button" data-next aria-label="Next design">→</button><button type="button" data-flip>Flip cards</button></footer>';
   document.body.append(dialog);
   const felt = dialog.querySelector('section');
+  const footer = dialog.querySelector('footer');
+  const title = dialog.querySelector('h2');
+  const status = dialog.querySelector('[role=status]');
+  const prev = dialog.querySelector('[data-prev]');
+  const next = dialog.querySelector('[data-next]');
+  const flip = dialog.querySelector('[data-flip]');
   let kind, item, position, showBack, count;
   function render() {
     felt.replaceChildren();
@@ -15,18 +21,18 @@
     const theme = showingTheme ? SHOP_THEMES[position] : SHOP_THEMES.find(t => t.id === wallet.equippedTheme);
     felt.style.background = theme?.preview || '#124536';
     felt.classList.toggle('theme-sample',showingTheme);
-    dialog.querySelector('[data-flip]').hidden = showingTheme;
+    flip.hidden = showingTheme;
     if (showingTheme) {
       count = SHOP_THEMES.length;
-      dialog.querySelector('footer').hidden = false;
-      dialog.querySelector('h2').textContent = theme.name;
-      dialog.querySelector('[role=status]').textContent = 'Table theme · '+(position+1)+' / '+count;
-      for (const control of dialog.querySelectorAll('[data-prev],[data-next]')) control.disabled = count < 2;
+      footer.hidden = false;
+      title.textContent = theme.name;
+      status.textContent = 'Table theme · '+(position+1)+' / '+count;
+      prev.disabled = next.disabled = count < 2;
       for (const card of ['A♠','Q♥','7♣']) cardElement(felt,'span',card,'castle-card');
       return;
     }
     const tiles = kind === 'tiles';
-    dialog.querySelector('footer').hidden = tiles;
+    footer.hidden = tiles;
     if (tiles) {
       [1,8,13].forEach((number,i) => {
         const tile = createTileElement({number,color:['red','blue','orange'][i]});
@@ -36,12 +42,13 @@
       });
       return;
     }
-    const face = kind === 'faces' ? item : equippedFace();
+    const activeFace = equippedFace();
     const back = kind === 'backs' ? item : SHOP_CARD_BACKS.find(b => b.id === equippedBackId()) || SHOP_CARD_BACKS[0];
     const scenes = back.sceneCount || back.sunrises?.length || 1;
     count = showBack ? scenes : 52;
     position %= count;
-    for (let i=0; i<5; i++) {
+    // The responsive preview shows up to three cards.
+    for (let i=0; i<3; i++) {
       const index = (position+i)%52;
       if (showBack) {
         const card = cardElement(felt,'span','','castle-card back');
@@ -53,20 +60,20 @@
       } else {
         const suit=suits[Math.floor(index/13)], card=cardElement(felt,'span',ranks[index%13]+suit,'castle-card');
         card.classList.toggle('red',suit==='♥'||suit==='♦');
-        paintFace(card,face);
+        if (kind === 'faces' && item !== activeFace) paintFace(card,item);
       }
     }
-    dialog.querySelector('[role=status]').textContent = (showBack ? 'Backs' : 'Faces')+' · '+(position+1)+' / '+count;
-    dialog.querySelector('[data-prev]').disabled=dialog.querySelector('[data-next]').disabled=count===1;
+    status.textContent = (showBack ? 'Backs' : 'Faces')+' · '+(position+1)+' / '+count;
+    prev.disabled=next.disabled=count===1;
   }
   function open(group, choice) {
     kind=group;item=choice;position=group==='themes' ? SHOP_THEMES.indexOf(choice) : 0;showBack=group==='backs';
-    dialog.querySelector('h2').textContent=item.name;
+    title.textContent=item.name;
     render();dialog.showModal();
   }
-  dialog.querySelector('[data-prev]').onclick=()=>{position=(position+count-1)%count;render()};
-  dialog.querySelector('[data-next]').onclick=()=>{position=(position+1)%count;render()};
-  dialog.querySelector('[data-flip]').onclick=()=>{showBack=!showBack;render()};
+  prev.onclick=()=>{position=(position+count-1)%count;render()};
+  next.onclick=()=>{position=(position+1)%count;render()};
+  flip.onclick=()=>{showBack=!showBack;render()};
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{if (!dialog.open) felt.replaceChildren()});
   const previous=renderShopModal;
