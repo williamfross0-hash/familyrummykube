@@ -1,18 +1,17 @@
 /* Runs after the family access code unlocks the game. */
-async function openFamilyProfile(page, rememberDevice) {
+async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
   const api = 'https://wyusejjbbtlbpvqtjjvw.supabase.co';
   const key = 'sb_publishable_W7_gFMvBEG6Z9ORmxdYFwQ__CDe3zFd';
   const client = window.supabase.createClient(api,key,{auth:{storageKey:'family-games-login',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-  const main = document.querySelector('main');
-  main.innerHTML = `
-    <h1>Keep your coins and purchases</h1>
+  entry.innerHTML = `
+    <h2>Keep your coins and purchases</h2>
     <p>Choose an address you’ll remember. A made-up one works. I won’t send you an email or ask for a verification code.</p>
     <p>Use the same address on each device to get your coins, purchases, and favorite designs back. This browser remembers you until you sign out or clear its site data.</p>
     <p>Choose an address just for you. Anyone who knows it and can open the family game can use your coins. I don’t use your profile to track your browsing.</p>
     <form><label>Profile address<input type="email" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
     <button>Open my profile</button></form><p role="status" aria-live="polite"></p>`;
-  const form = main.querySelector('form'), email = form.querySelector('input');
-  const submit = form.querySelector('button'), status = main.querySelector('[role=status]');
+  const form = entry.querySelector('form'), email = form.querySelector('input');
+  const submit = form.querySelector('button'), status = entry.querySelector('[role=status]');
   async function openAddress(address) {
     // Separate the database login from the address the player types. The address is the player's shared secret.
     async function digest(label) {
@@ -73,16 +72,17 @@ async function openFamilyProfile(page, rememberDevice) {
       const {data,error}=await client.auth.getSession();
       if(error)throw error;
       if(data.session)await launch(data.session);
-    }catch(e){status.textContent=e.message;email.required=false;submit.textContent="Try again";}
+      else showLoading(false);
+    }catch(e){showLoading(false);status.textContent=e.message;email.required=false;submit.textContent="Try again";}
     finally{submit.disabled=false;}
   }
   form.onsubmit=async e=>{
-    e.preventDefault();submit.disabled=true;
+    e.preventDefault();submit.disabled=true;showLoading(true);
     try{
       const current=await client.auth.getSession();
       if(current.data.session){await launch(current.data.session);return;}
       await launch(await openAddress(email.value.trim().toLowerCase()));
-    }catch(err){status.textContent=err.message;}
+    }catch(err){showLoading(false);status.textContent=err.message;}
     finally{submit.disabled=false;}
   };
   await start();
