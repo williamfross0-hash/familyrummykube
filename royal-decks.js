@@ -64,7 +64,8 @@ const animateCardPath = (() => {
       get picture() {
         if (directory === 'birds' || directory === 'butterflies') return withMotionPreference('deck-art/' + directory + '/' + rank + '.svg');
         if (directory === 'dragons') return withMotionPreference('deck-art/dragons/' + rank + '-fire.svg');
-        const suffix = directory === 'insects' || useStillPortrait || reducedMotion.matches ? '-still' : '';
+        if (directory === 'insects') return 'deck-art/insects/' + rank + '-still.webp?v=overhead';
+        const suffix = useStillPortrait || reducedMotion.matches ? '-still' : '';
         return 'deck-art/' + directory + '/' + rank + suffix + '.webp';
       }
     }]));
@@ -97,7 +98,7 @@ const animateCardPath = (() => {
   const walkRoutes = new Map();
   function insectRoute(index) {
     if (!walkRoutes.has(index)) {
-      const directions = [[1,0,0,1],[0,1,90,1],[-1,0,0,-1],[0,-1,-90,1]];
+      const directions = [[1,0,0,1],[0,1,90,1],[-1,0,180,1],[0,-1,-90,1]];
       const order = Math.random() < .5 ? 1 : -1;
       const passes = Array.from({length:4}, (_,pass)=>{
         const [dx,dy,angle,facing] = directions[(index+4+pass*order)%4];
@@ -122,7 +123,7 @@ const animateCardPath = (() => {
     const picture = document.createElement('picture');
     const moving = document.createElement('source');
     moving.media = '(prefers-reduced-motion: no-preference)';
-    moving.srcset = 'deck-art/insects/' + card.dataset.rank + '.webp';
+    moving.srcset = 'deck-art/insects/' + card.dataset.rank + '.webp?v=overhead';
     portrait.replaceWith(track);
     picture.append(moving, portrait);
     track.append(picture);
