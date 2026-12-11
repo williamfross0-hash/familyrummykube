@@ -3,7 +3,13 @@
   const input = document.querySelector('#code');
   const message = document.querySelector('#message');
   const button = form.querySelector('button');
-  const bytes = value => Uint8Array.from(atob(value), ch => ch.charCodeAt(0));
+  function bytes(value) {
+    if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(value);
+    const decoded = atob(value);
+    const result = new Uint8Array(decoded.length);
+    for (let i = 0; i < decoded.length; i++) result[i] = decoded.charCodeAt(i);
+    return result;
+  }
   const salt = 'QXucGJE4Yhw78JQeF6T1mw==';
   async function deviceKey(value) {
     const db = await new Promise((resolve, reject) => {
@@ -27,6 +33,7 @@
     const response = await fetch('game-playerbacks.bundle.txt?v=1');
     if (!response.ok) throw Error('The game could not load. Please try again.');
     const payload = (await response.text()).match(/<script id="payload" type="application\/octet-stream">([^<]+)</);
+    if (!payload) throw Error('The game could not load. Please try again.');
     const clear = await crypto.subtle.decrypt({name:'AES-GCM', iv:bytes('4ifIHkdep73bVO6g')}, key, bytes(payload[1]));
     // Family photographs use the same access key as the game, including on remembered devices.
     window.readFamilyPhotoPack = async pack => {
@@ -55,7 +62,7 @@
           </ul>
         </section>` + '\n')
       .replace('</body>',
-      '<script src="royal-decks.js?v=closed-beetles"></script><script src="horse-portraits.js?v=full-muzzles"></script><script src="bird-flight.js?v=steady-clear"></script><link rel="stylesheet" href="scripture-deck.css?v=light-only"><script src="scripture-deck.js?v=light-only"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><link rel="stylesheet" href="tile-styles.css?v=3"><script src="table-themes.js?v=1"></script><script src="tile-styles.js?v=2"></script><script src="deck-collections.js?v=still-hover"></script><link rel="stylesheet" href="christmas-decks.css?v=still-hover"><script src="christmas-decks.js?v=1"></script><script src="holiday-decks.js?v=clear-backs"></script><link rel="stylesheet" href="journey-backs.css?v=portrait2"><script src="featured-decks.js?v=upright"></script><script src="player-backs.js?v=collections1"></script><link rel="stylesheet" href="solitaire.css?v=1"><link rel="stylesheet" href="play-design.css?v=horse-stills"><script src="shop-preview.js?v=theme-preview"></script><script src="turn-results.js?v=1"></script><script src="solitaire.js?v=2"></script></body>');
+      '<script src="royal-decks.js?v=closed-beetles"></script><script src="horse-portraits.js?v=full-muzzles"></script><script src="bird-flight.js?v=steady-clear"></script><link rel="stylesheet" href="scripture-deck.css?v=light-only"><script src="scripture-deck.js?v=light-only"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><link rel="stylesheet" href="tile-styles.css?v=3"><script src="table-themes.js?v=1"></script><script src="tile-styles.js?v=2"></script><script src="deck-collections.js?v=still-hover"></script><link rel="stylesheet" href="christmas-decks.css?v=still-hover"><script src="christmas-decks.js?v=1"></script><script src="holiday-decks.js?v=clear-backs"></script><link rel="stylesheet" href="journey-backs.css?v=portrait2"><script src="featured-decks.js?v=upright"></script><script src="player-backs.js?v=collections1"></script><link rel="stylesheet" href="solitaire.css?v=1"><link rel="stylesheet" href="play-design.css?v=horse-stills"><script src="shop-preview.js?v=preview-cleanup"></script><script src="turn-results.js?v=1"></script><script src="solitaire.js?v=2"></script></body>');
     await openFamilyProfile(gamePage, () => deviceKey(key));
   }
   form.onsubmit = async event => {
