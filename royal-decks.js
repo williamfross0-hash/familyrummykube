@@ -64,7 +64,7 @@ const animateCardPath = (() => {
       get picture() {
         if (directory === 'birds' || directory === 'butterflies') return withMotionPreference('deck-art/' + directory + '/' + rank + '.svg');
         if (directory === 'dragons') return withMotionPreference('deck-art/dragons/' + rank + '-fire.svg');
-        if (directory === 'insects') return 'deck-art/insects/' + rank + '-still.webp?v=overhead';
+        if (directory === 'insects') return 'deck-art/insects/' + rank + '-still.webp?v=slow-wings';
         const suffix = useStillPortrait || reducedMotion.matches ? '-still' : '';
         return 'deck-art/' + directory + '/' + rank + suffix + '.webp';
       }
@@ -123,7 +123,7 @@ const animateCardPath = (() => {
     const picture = document.createElement('picture');
     const moving = document.createElement('source');
     moving.media = '(prefers-reduced-motion: no-preference)';
-    moving.srcset = 'deck-art/insects/' + card.dataset.rank + '.webp?v=overhead';
+    moving.srcset = 'deck-art/insects/' + card.dataset.rank + '.webp?v=slow-wings';
     portrait.replaceWith(track);
     picture.append(moving, portrait);
     track.append(picture);
