@@ -1,3 +1,45 @@
+// Time each straight segment by its rendered length so position advances
+// uniformly through curves, across different edges, and after a resize.
+const animateCardPath = (() => {
+  const routes = new WeakMap();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  function update(carrier,width,height) {
+    const route = routes.get(carrier);
+    route.animation?.cancel();
+    if (reduced.matches || !width || !height) return;
+    const frames = [];
+    let seconds = 0;
+    for (const pass of route.passes) {
+      let previous;
+      for (const [x,y,angle,facing] of pass) {
+        const px = x*width/100, py = y*height/100;
+        if (previous) seconds += Math.hypot(px-previous[0],py-previous[1])/(width*.65);
+        frames.push({offset:seconds,opacity:1,transform:
+          'translate('+px+'px,'+py+'px) rotate('+angle+'deg) scaleX('+facing+')'});
+        previous = [px,py];
+      }
+      frames.push({...frames[frames.length-1],opacity:0});
+      seconds += .12;
+      frames.push({...frames[frames.length-1],offset:seconds});
+    }
+    for (const frame of frames) frame.offset /= seconds;
+    const duration = seconds*1000;
+    route.animation = carrier.animate(frames,{duration,iterations:Infinity,easing:'linear'});
+    route.animation.currentTime = (performance.now()+duration*route.phase)%duration;
+  }
+  const observer = new ResizeObserver(entries=>{
+    for (const {target,contentRect} of entries) update(target,contentRect.width,contentRect.height);
+  });
+  reduced.addEventListener('change',()=>{
+    for (const node of document.querySelectorAll('.insect-track,.bird-flight')) {
+      if (routes.has(node)) update(node,node.clientWidth,node.clientHeight);
+    }
+  });
+  return (carrier,passes,index)=>{
+    routes.set(carrier,{passes,phase:((index*19+9)%52)/52});
+    observer.observe(carrier);
+  };
+})();
 // The normal card and shop renderers both use the rankArt catalog.
 (() => {
   const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -52,32 +94,20 @@
 
   // Each lap visits all four edges. Alternating axes guarantees a fresh entry
   // edge after an insect has walked out through the opposite edge.
-  const walkStyles = document.createElement('style');
-  document.head.append(walkStyles);
-  const walkRoutes = new Set();
+  const walkRoutes = new Map();
   function insectRoute(index) {
-    const name = 'insect-crossing-'+index;
-    if (walkRoutes.has(name)) return name;
-    const directions = [[1,0,0,1],[0,1,90,1],[-1,0,0,-1],[0,-1,-90,1]];
-    const order = Math.random() < .5 ? 1 : -1;
-    const frames = [];
-    for (let pass=0;pass<4;pass++) {
-      const [dx,dy,angle,facing] = directions[(index+4+pass*order)%4];
-      const lane = Math.round(Math.random()*36-18);
-      // Percentages cover the entire pass, including the time beyond the clip.
-      for (const [time,position,opacity] of [
-        [0,-82,0],[.01,-82,1],[7,-40,1],[89,40,1],[96,82,1],[96.01,82,0],[99.99,82,0]
-      ]) {
-        const x = dx ? dx*position : lane;
-        const y = dy ? dy*position : lane;
-        frames.push((pass*25+time/4)+'%{opacity:'+opacity+';transform:translate('+
-          x+'%,'+y+'%) rotate('+angle+'deg) scaleX('+facing+')}');
-      }
+    if (!walkRoutes.has(index)) {
+      const directions = [[1,0,0,1],[0,1,90,1],[-1,0,0,-1],[0,-1,-90,1]];
+      const order = Math.random() < .5 ? 1 : -1;
+      const passes = Array.from({length:4}, (_,pass)=>{
+        const [dx,dy,angle,facing] = directions[(index+4+pass*order)%4];
+        const lane = Math.round(Math.random()*36-18);
+        return [-74,74].map(position=>[dx ? dx*position : lane,
+          dy ? dy*position : lane,angle,facing]);
+      });
+      walkRoutes.set(index,passes);
     }
-    frames.push('100%{opacity:0}');
-    walkStyles.sheet.insertRule('@keyframes '+name+'{'+frames.join('')+'}');
-    walkRoutes.add(name);
-    return name;
+    return walkRoutes.get(index);
   }
   const paintPortrait = paintFace;
   paintFace = function(card, item) {
@@ -89,14 +119,6 @@
     track.className = 'insect-track';
     const suit = '♣♦♥♠'.indexOf(card.dataset.suit);
     const cardIndex = suit * ranks.length + ranks.indexOf(card.dataset.rank);
-    const passSeconds = 4.8 + (cardIndex*11%17)/10;
-    const duration = 4*passSeconds;
-    const phase = ((cardIndex*19)%52+.5)/52;
-    // Use a shared clock so repainting the hand cannot restart the first pass.
-    const elapsed = performance.now()/1000 + passSeconds*(.18+.58*phase);
-    track.style.setProperty('--walk-route',insectRoute(cardIndex));
-    track.style.setProperty('--walk-time',duration+'s');
-    track.style.setProperty('--walk-delay',-(elapsed%duration)+'s');
     const picture = document.createElement('picture');
     const moving = document.createElement('source');
     moving.media = '(prefers-reduced-motion: no-preference)';
@@ -104,6 +126,7 @@
     portrait.replaceWith(track);
     picture.append(moving, portrait);
     track.append(picture);
+    animateCardPath(track,insectRoute(cardIndex),cardIndex);
   };
   install("chess", "Chess Royalty", "chess", ["Boxwood Pawn", "Ebony Pawn", "Rosewood Pawn", "Ivory Pawn", "Ivory Rook", "Ebony Rook", "Boxwood Knight", "Walnut Knight", "Ivory Bishop", "Ebony Bishop", "Armored Knight", "Royal Queen", "Royal King"]);
 })();

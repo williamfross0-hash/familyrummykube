@@ -83,7 +83,7 @@
     const duration = 9 + (index*17%53)/10;
     const head = element('g',{class:'horse-head',filter:'url(#'+poseFilter(rank,card.dataset.suit)+')'});
     const crop = element('svg',{width:200,height:200,overflow:'hidden'});
-    const poses = element('image',{class:'horse-looks',href:'deck-art/horses/'+rank+'-looks.webp',
+    const poses = element('image',{class:'horse-looks',href:'deck-art/horses/'+rank+'-looks.webp?v=clear',
       width:3400,height:200});
     poses.style.setProperty('--look-time',duration+'s');
     poses.style.setProperty('--look-offset',-(performance.now()/1000 + duration*((index*19+3)%52)/52)%duration+'s');
