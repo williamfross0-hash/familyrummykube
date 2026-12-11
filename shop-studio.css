@@ -67,3 +67,17 @@
     content:var(--animal-motion-image,normal);
   }
 }
+
+/* Keep the animated portrait inside the space above the player's name. */
+#screen-game .studio-seat:has(> .studio-pet) {
+  --seat-pet-size: 3.25rem;
+  padding-block-start: calc(var(--seat-pet-size) + .85rem);
+}
+#screen-game .studio-seat > .studio-pet {
+  width: var(--seat-pet-size);
+  height: var(--seat-pet-size);
+  right: .25rem;
+}
+@media (max-width: 600px) {
+  #screen-game .studio-seat:has(> .studio-pet) { --seat-pet-size: 2.25rem; }
+}
