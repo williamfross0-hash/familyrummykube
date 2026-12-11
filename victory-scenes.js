@@ -44,12 +44,14 @@
     }
     c.globalAlpha=1;
   }
-  function fireworks(c,w,h,t){
+  function fireworks(c,w,h,t,skyline=true){
+    if(skyline){
     water(c,w,h,t,h*.85,'#683665');
     for(let i=0;i<44;i++){
       const x=i*w/43,bw=w/40,top=h*(.84-noise(i+7)*.13);
       c.fillStyle='#241d45';c.fillRect(x,top,bw,h*.85-top);
       for(let j=0;j<4;j++)c.fillStyle=j%2?'#ffa789':'#fde6ab',c.fillRect(x+bw*.26,top+5+j*7,2,2);
+    }
     }
     for(let i=0;i<7;i++){
       const loop=t*.51+i*.271,age=wrap(loop,1),seed=Math.floor(loop)+i*31;
@@ -308,6 +310,7 @@
     const s=scenes[index];c.fillStyle=gradient(c,0,0,0,h,s.sky);c.fillRect(0,0,w,h);
     artwork[index](c,w,h,t);award(c,w,h,t,s);
   }
+  window.drawBirthdayFireworks=(ctx,w,h,t)=>fireworks(ctx,w,h,t,false);
   let closeActive;
   celebrateGameWin=function(){
     const key='victory-scene-next';
@@ -318,7 +321,7 @@
     if(!window.familyProfile?.read(medalKey)) {
       window.familyProfile?.write(medalKey,{game:GAME_MODES[gameState.mode]?.name || gameState.mode,earned:new Date().toISOString()});
     }
-    playScene(index);
+    if(!window.beginBirthdayAward?.(()=>playScene(index)))playScene(index);
   };
   function playScene(index,parent=document.body){
     closeActive?.();

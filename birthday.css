@@ -1,0 +1,20 @@
+.birthday-profile{display:grid;justify-items:start;gap:.45rem;margin-top:.8rem}.birthday-profile input,.birthday-profile button{margin-left:.3rem;border:1px solid #94ae91;border-radius:.4rem;padding:.35rem;color:#18362a;background:#fff8e5}.birthday-profile small{max-width:48ch}
+dialog.birthday-scene{box-sizing:border-box;position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;overflow:hidden;color:#fff5dc;text-align:center;background:radial-gradient(ellipse at 50% 68%,#603a26 0,#301b21 54%,#100c15 100%)}
+.birthday-scene[open]{display:grid;grid-template-rows:auto minmax(0,1fr);align-content:center}.birthday-scene::backdrop{background:#160e14}.birthday-scene header{position:relative;z-index:2;padding:clamp(.4rem,2vh,1.5rem) 1rem 0;line-height:1.04;color:#ffebc2;text-shadow:0 3px 10px #170d13}
+.birthday-scene h1{font:bold clamp(2rem,7vmin,5.2rem) Georgia,serif;margin:0}.birthday-winner{margin:.45em 0 .1em;font:900 clamp(1.55rem,4.8vmin,3.5rem)/1 system-ui;color:#ffce62;letter-spacing:.06em}.birthday-winner span{display:inline-block;animation:bday-bounce .9s var(--delay) infinite ease-in-out}.birthday-scene h2{font:600 clamp(1.1rem,3.8vmin,2.5rem) Georgia,serif;margin:.3em 0;overflow-wrap:anywhere}
+.birthday-stage{display:grid;place-items:center;position:relative;min-height:0;container-type:size}
+.birthday-stage .birthday-cake{position:relative;display:block;width:min(100cqw,150cqh);aspect-ratio:3/2;border:0;border-radius:3%;padding:0;background:#34201b url('birthday-cake.webp') center/100% 100% no-repeat;box-shadow:0 .5rem 2rem #11090b80;opacity:1;cursor:pointer;touch-action:manipulation}
+.birthday-cake:disabled{cursor:default}.birthday-cake:focus-visible{outline:3px solid gold;outline-offset:-4px}
+.birthday-wax{position:absolute;left:48.5%;bottom:67%;width:3%;height:19%;background:linear-gradient(90deg,#85562a80,transparent 42%,#fff3c158,transparent),repeating-linear-gradient(145deg,#e87e86 0 15%,#ffe0b5 16% 31%);border-radius:40% 40% 26% 26% / 6%;box-shadow:2px 2px 3px #32170f50}
+.birthday-wax::before{content:'';position:absolute;width:11%;height:8%;bottom:98%;left:45%;background:#302122}
+.birthday-flame{position:absolute;bottom:104%;left:12%;width:76%;height:37%;border-radius:78% 20% 67% 48%;background:radial-gradient(ellipse at 45% 72%,#fffee6 12%,#fff48e 42%,#ffab36 69%,#fd671d 90%);box-shadow:0 0 14px 5px #ffbb4f9c;transform-origin:50% 100%;animation:bday-flame .32s infinite alternate ease-in-out}
+.birthday-instruction{position:absolute;z-index:2;right:max(2%,env(safe-area-inset-right));bottom:8%;margin:0;max-width:min(16rem,80%);padding:.65em 1em;border:1px solid #d6a965;border-radius:.65rem;background:#26151eea;font:bold clamp(.95rem,2.6vmin,1.45rem)/1.25 Georgia,serif;pointer-events:none}.birthday-dismiss{position:absolute;bottom:.5rem;left:.5rem;color:white;background:#47232c;padding:.4rem}
+.birthday-scene canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.blown .birthday-flame{animation:bday-out .35s forwards}.blown .birthday-smoke{position:absolute;bottom:104%;left:40%;width:90%;height:32%;border-left:3px solid #eee7da;filter:blur(1px);border-radius:50%;animation:bday-smoke 1.5s forwards}
+@keyframes bday-flame{from{transform:scale(.9,1.04) rotate(-7deg)}to{transform:scale(1.05,.92) rotate(7deg)}}
+@keyframes bday-bounce{50%{transform:translateY(-.19em)}}
+@keyframes bday-out{to{transform:skew(-55deg) scale(.12,.35);opacity:0}}
+@keyframes bday-smoke{to{transform:translate(85%,-115%) scale(2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.birthday-winner span,.birthday-flame{animation:none}.blown .birthday-flame{animation:none;opacity:0}}
+.birthday-scene::before{content:'';position:absolute;inset:-2rem;background:linear-gradient(#1a0c14b8,#210f19ae),url('birthday-cake.webp') center/cover;filter:blur(18px);pointer-events:none}
+@media(orientation:portrait){.birthday-scene[open]{align-content:center;grid-template-rows:auto min(60dvh,99vw)}.birthday-stage .birthday-cake{width:min(115cqw,150cqh);flex:none}.birthday-instruction{bottom:0;right:3%;max-width:75%}}
