@@ -41,17 +41,22 @@
   // down the muzzle side for low three-quarter poses, mirrored for left views.
   defs.append(metal,frame,recess);
   const openings = new Map();
-  const muzzleHeights = [120,96,122,140,124,125,126,114,130,136,109,120,130];
+  const portraitTransform = 'translate(-25 -25) scale(1.25)';
+  // Lower tips measured on the unframed, right-facing 200px source portraits.
+  // Build head clearance in that same coordinate system, including the shadow.
+  const muzzleBottom = [137,116,141,155,147,147,147,136,151,152,127,142,164];
   function openingFor(rank,pose) {
-    const depth = pose === 1 || pose === 3
-      ? Math.round(1.25*muzzleHeights[ranks.indexOf(rank)]-25+13) : 116;
+    const quarter = pose === 1 || pose === 3;
+    const depth = quarter ? muzzleBottom[ranks.indexOf(rank)] + 5 : 128;
     const side = pose < 2 ? 'left' : pose > 2 ? 'right' : 'front';
     const id = 'horse-opening-'+side+'-'+depth;
     if (openings.has(id)) return id;
     const opening = element('clipPath',{id});
-    const outline = '-25,-30 225,-30 225,'+depth+' 148,'+depth+' 110,108 -25,108';
-    const headroom = element('polygon',{points:outline});
-    if (side === 'left') headroom.setAttribute('transform','translate(200 0) scale(-1 1)');
+    const headroom = element('path',{d:side === 'front'
+      ? 'M-10 -10 H210 V108 H139 V160 H61 V108 H-10 Z'
+      : 'M-10 -10 H210 V'+depth+' H131 Q116 '+depth+' 103 109 H-10 Z'});
+    const mirror = side === 'left' ? ' translate(200 0) scale(-1 1)' : '';
+    headroom.setAttribute('transform',portraitTransform+mirror);
     opening.append(element('ellipse',{cx:100,cy:100,rx:88,ry:97}),headroom);
     defs.append(opening);
     openings.set(id,opening);
@@ -78,7 +83,7 @@
           x:-800*pose,width:3400,height:200});
     head.append(portrait);
     const throughOpening = element('g',{'clip-path':'url(#'+openingFor(rank,pose)+')'});
-    const foreground = element('g',{transform:'translate(-25 -25) scale(1.25)'});
+    const foreground = element('g',{transform:portraitTransform});
     foreground.style.filter = 'drop-shadow(1px 2px 1.6px #231b1499)';
     foreground.append(head);
     throughOpening.append(foreground);
