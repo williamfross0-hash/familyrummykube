@@ -73,3 +73,10 @@
 .castle-card .bird-flight .rank-creature {
   width:43%;height:35%;max-width:none;aspect-ratio:auto;object-fit:contain;
 }
+
+@media (max-width:700px) {
+  #screen-game > header > div:last-child:has(#btn-voice-hud) {
+    flex-wrap:wrap;
+    overflow-x:visible;
+  }
+}
