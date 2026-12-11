@@ -1,8 +1,7 @@
-// Pose the head and upper neck independently of the shoulders.
+// Give each card a stable portrait pose within its engraved frame.
 (() => {
   const ns = 'http://www.w3.org/2000/svg';
   const ranks = 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ');
-  const filters = new Map();
   function element(name, attributes) {
     const node = document.createElementNS(ns, name);
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
@@ -14,7 +13,7 @@
   library.append(defs);
   document.body.append(library);
 
-  // One shared engraving for the set, drawn outside the moving artwork.
+  // One shared engraving for the set, drawn around the portrait.
   const frame = element('g',{id:'equestrian-oval',fill:'none',transform:'translate(20 17) scale(.8 .83)'});
   const metal = element('linearGradient',{id:'equestrian-gold',x1:'0%',y1:'0%',x2:'85%',y2:'100%'});
   for (const [offset,color] of [[0,'#78502c'],[.24,'#efd49a'],[.48,'#a8793c'],[.72,'#f4dc9d'],[1,'#80512b']]) {
@@ -45,31 +44,6 @@
   lowerRim.append(element('rect',{x:0,y:102,width:200,height:110}));
   defs.append(metal,frame,recess,opening,lowerRim);
 
-  function poseFilter(rank, suit) {
-    const index = ranks.indexOf(rank) + 13 * '♣♦♥♠'.indexOf(suit);
-    if (filters.has(index)) return filters.get(index);
-    const id = 'horse-pose-' + index;
-    const filter = element('filter', {id, filterUnits:'userSpaceOnUse', x:0, y:0,
-      width:200, height:200, 'color-interpolation-filters':'sRGB'});
-    const phase = ((index * 19 + 3) % 52) / 52;
-    function addPose(name, input, values, duration, offset) {
-      const map = element('feImage', {href:'deck-art/horses/'+rank+'-'+name+'.png',
-        x:0,y:0,width:200,height:200,preserveAspectRatio:'none',result:name+'-field'});
-      const warp = element('feDisplacementMap', {in:input,in2:name+'-field',
-        xChannelSelector:'R',yChannelSelector:'G',scale:0,result:name});
-      const times = '0;.08;.18;.37;.47;.62;.72;.88;1';
-      warp.append(element('animate', {attributeName:'scale',values:values.join(';'),keyTimes:times,
-        calcMode:'spline',keySplines:Array(8).fill('.42 0 .35 1').join(';'),
-        dur:duration+'s',begin:-(offset*duration)+'s',repeatCount:'indefinite'}));
-      filter.append(map,warp);
-    }
-    addPose('nod','SourceGraphic',[0,0,-28,-28,8,8,45,45,0],
-      6.3 + (index*13%37)/10, (phase+.31)%1);
-    defs.append(filter);
-    filters.set(index,id);
-    return id;
-  }
-
   const paint = paintFace;
   paintFace = function(card,item) {
     paint(card,item);
@@ -79,17 +53,16 @@
     const art = element('svg',{viewBox:'-20 -30 240 260',class:'rank-creature',role:'img',
       'aria-label':photo.alt});
     const rank = card.dataset.rank;
-    const index = ranks.indexOf(rank) + 13*'♣♦♥♠'.indexOf(card.dataset.suit);
-    const duration = 9 + (index*17%53)/10;
-    const head = element('g',{class:'horse-head',filter:'url(#'+poseFilter(rank,card.dataset.suit)+')'});
-    const crop = element('svg',{width:200,height:200,overflow:'hidden'});
-    const poses = element('image',{class:'horse-looks',href:'deck-art/horses/'+rank+'-looks.webp?v=clear',
-      width:3400,height:200});
-    poses.style.setProperty('--look-time',duration+'s');
-    poses.style.setProperty('--look-offset',-(performance.now()/1000 + duration*((index*19+3)%52)/52)%duration+'s');
-    poses.style.setProperty('--look-order',index%2 ? 'reverse' : 'normal');
-    crop.append(poses);
-    head.append(crop);
+    const suit = '♣♦♥♠'.indexOf(card.dataset.suit);
+    const pose = (ranks.indexOf(rank) + 2*suit) % 5;
+    const quarter = pose === 1 || pose === 3;
+    const head = element('svg',{width:200,height:200,overflow:'hidden'});
+    const portrait = quarter
+      ? element('image',{href:photo.getAttribute('src'),width:200,height:200,
+          transform:pose === 1 ? 'translate(200 0) scale(-1 1)' : 'none'})
+      : element('image',{href:'deck-art/horses/'+rank+'-looks.webp?v=clear',
+          x:-800*pose,width:3400,height:200});
+    head.append(portrait);
     const throughOpening = element('g',{'clip-path':'url(#horse-opening)'});
     const foreground = element('g',{transform:'translate(-25 -25) scale(1.25)'});
     foreground.style.filter = 'drop-shadow(1px 2px 1.6px #231b1499)';
