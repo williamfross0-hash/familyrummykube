@@ -310,15 +310,22 @@
   }
   let closeActive;
   celebrateGameWin=function(){
-    closeActive?.();
     const key='victory-scene-next';
     const saved=window.familyProfile?.read(key);
     const index=Number.isInteger(saved)&&saved>=0&&saved<scenes.length?saved:Math.floor(Math.random()*scenes.length);
     window.familyProfile?.write(key,(index+1)%scenes.length);
+    const medalKey='victory-medal-'+scenes[index].title;
+    if(!window.familyProfile?.read(medalKey)) {
+      window.familyProfile?.write(medalKey,{game:GAME_MODES[gameState.mode]?.name || gameState.mode,earned:new Date().toISOString()});
+    }
+    playScene(index);
+  };
+  function playScene(index,parent=document.body){
+    closeActive?.();
     const layer=document.createElement('div'),canvas=document.createElement('canvas');
     layer.className='win-layer';layer.setAttribute('role','status');layer.setAttribute('aria-label','Winner! '+scenes[index].title);
     canvas.setAttribute('aria-hidden','true');canvas.style.cssText='display:block;width:100%;height:100%';
-    layer.append(canvas);document.body.append(layer);
+    layer.append(canvas);parent.append(layer);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)'),start=performance.now();
     let raf=0;
     function draw(now){
@@ -337,5 +344,40 @@
     }
     closeActive=close;window.addEventListener('resize',reset);reduced.addEventListener('change',reset);
     draw(start);playVictoryTrumpet();
-  };
+  }
+  const book=document.createElement('dialog');
+  book.className='scrapbook';book.setAttribute('aria-labelledby','scrapbook-title');
+  book.innerHTML='<header><h2 id="scrapbook-title">Winner’s scrapbook</h2><button type="button">Close</button></header><p class="medal-count"></p><div class="medal-grid"></div>';
+  document.body.append(book);
+  book.querySelector('button').onclick=()=>book.close();
+  book.addEventListener('close',()=>{if(book.querySelector('.win-layer'))closeActive?.();});
+  function openBook(){
+    const grid=book.querySelector('.medal-grid');
+    grid.replaceChildren();book.showModal();
+    let count=0;
+    scenes.forEach((scene,index)=>{
+      const record=window.familyProfile?.read('victory-medal-'+scene.title);
+      const card=document.createElement('article');grid.append(card);
+      if(record){
+        count++;
+        const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
+        card.append(canvas);frame(canvas,index,2.25);
+      }else{
+        const lock=document.createElement('span');lock.className='medal-locked';lock.textContent='◇';
+        lock.setAttribute('aria-hidden','true');card.append(lock);
+      }
+      const title=document.createElement('h3');title.textContent=scene.title;card.append(title);
+      const detail=document.createElement('small');card.append(detail);
+      if(record){
+        detail.textContent=record.game+' · '+new Date(record.earned).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+        const replay=document.createElement('button');replay.type='button';replay.textContent='Replay';
+        replay.setAttribute('aria-label','Replay '+scene.title);
+        replay.onclick=()=>playScene(index,book);card.append(replay);
+      }else detail.textContent='Earn this scene by winning games.';
+    });
+    book.querySelector('.medal-count').textContent=count+' of '+scenes.length+' medals collected';
+  }
+  for(const id of ['btn-show-rules-home','btn-show-rules-lobby']){
+    const b=document.createElement('button');b.type='button';b.className='social-button';b.textContent='Scrapbook';b.onclick=openBook;$(id).before(b);
+  }
 })();
