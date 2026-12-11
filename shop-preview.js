@@ -8,6 +8,9 @@
   dialog.innerHTML = '<header><h2 id="preview-title"></h2><button type="button" data-close>Close</button></header><section class="preview-felt" aria-label="Sample table"></section><footer><button type="button" data-prev aria-label="Previous design">←</button><span role="status"></span><button type="button" data-next aria-label="Next design">→</button><button type="button" data-flip>Flip cards</button></footer>';
   document.body.append(dialog);
   const felt = dialog.querySelector('section');
+  const caption = document.createElement('p');
+  caption.className = 'galaxy-caption';
+  felt.after(caption);
   const footer = dialog.querySelector('footer');
   const title = dialog.querySelector('h2');
   const status = dialog.querySelector('[role=status]');
@@ -17,6 +20,7 @@
   let kind, item, position, showBack, count;
   function render() {
     felt.replaceChildren();
+    caption.hidden = true;
     const showingTheme = kind === 'themes';
     const theme = showingTheme ? SHOP_THEMES[position] : SHOP_THEMES.find(t => t.id === wallet.equippedTheme);
     felt.style.background = theme?.preview || '#124536';
@@ -47,6 +51,14 @@
     const scenes = back.sceneCount || back.sunrises?.length || 1;
     count = showBack ? scenes : 52;
     position %= count;
+    if (showBack && back.id === 'crosshatch') {
+      const [mission,subject,credit,url] = galaxyPhotos[position];
+      const source = document.createElement('a');
+      source.href=url; source.target='_blank'; source.rel='noopener noreferrer';
+      source.textContent='NASA image record';
+      caption.replaceChildren(mission+' · '+subject,document.createElement('br'),credit+' · ',source);
+      caption.hidden=false;
+    }
     // The responsive preview shows up to three cards.
     for (let i=0; i<3; i++) {
       const index = (position+i)%52;
@@ -56,7 +68,7 @@
         card.dataset.tableBack = back.id;
         if (back.paintScene) back.paintScene(card,scene);
         else card.style.setProperty('--card-back',back.sunrises ? 'url("'+back.sunrises[scene]+'")' : cardBackArt(back));
-        card.setAttribute('aria-label',back.name+' · back '+(scene+1));
+        card.setAttribute('aria-label',back.id==='crosshatch' ? galaxyPhotos[scene].slice(0,2).join(' · ') : back.name+' · back '+(scene+1));
       } else {
         const suit=suits[Math.floor(index/13)], card=cardElement(felt,'span',ranks[index%13]+suit,'castle-card');
         card.classList.toggle('red',suit==='♥'||suit==='♦');

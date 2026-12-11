@@ -21,7 +21,7 @@ const collectionBackAliases = new Map();
   back('mythic-dragon','Mythic Dragons',scenes((i,r)=>'deck-art/dragons/'+r+'-fire.svg'));
   back('aurora','Fractal Gallery',atlas('fractals'),['ocean','violet','forest','sunburst','ice','rose']);
   back('midnight-fireworks','Midnight Fireworks',atlas('fireworks'));
-  back('crosshatch','Black Crosshatch',atlas('crosshatch'));
+  back('crosshatch','Galaxy',galaxyPhotos.map((_,i) => 'deck-art/galaxy/'+String(i+1).padStart(2,'0')+'.webp'));
   const sunrise = SHOP_CARD_BACKS.find(d=>d.id==='bubble-sub');
   back(sunrise.id,sunrise.name,Array.from({length:52}, (_,i) =>
     'deck-art/sunrises/'+String(i+1).padStart(2,'0')+'.svg?v=water'));

@@ -141,7 +141,9 @@
     for(const [i,p] of gameState.players.entries()){
       const s=p.id===myPlayerId?{pet:wallet.mascot,still:wallet.stillMascot}:p.studio;
       const seats=lobby?[$('lobby-players-list').children[i]]:Array.from($('screen-game').querySelectorAll('[data-back-owner="'+CSS.escape(p.id)+'"]'));
-      for(const el of seats.filter(Boolean)){
+      const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat';
+      const containers=lobby?seats:seats.map(el=>el.closest(seatSelector));
+      for(const el of new Set(containers.filter(Boolean))){
         let badge=el.querySelector(':scope > .studio-pet');
         if(!s?.pet||!Object.hasOwn(pets,s.pet)){badge?.remove();continue;}
         if(!badge){badge=node('span',null,'studio-pet');el.classList.add('studio-seat');el.append(badge);}
@@ -187,6 +189,9 @@
   const giftButton=button('Send a gift',gifts);$('round-end-scores').after(giftButton);
   const lobbyGift=button('Send a gift',gifts);$('btn-open-shop-lobby').after(lobbyGift);
   let lastRoom=null,completed=false;
+  const previousLobby=renderLobby, previousTable=renderGameTable;
+  renderLobby=function(){previousLobby();decorate();};
+  renderGameTable=function(){previousTable();decorate();};
   const render=renderCurrentScreen;
   renderCurrentScreen=function(){
     render();if(!gameState)return;
@@ -194,7 +199,7 @@
     if(gameState.status==='round_end')completed=true;
     const available=!isOfflineMode&&gameState.players.some(p=>p.id!==myPlayerId&&seat(p.id));
     lobbyGift.hidden=!completed||!available;giftButton.hidden=!available;
-    decorate();queueMicrotask(sync);
+    queueMicrotask(sync);
   };
   updateInbox();lobbyGift.hidden=true;giftButton.hidden=true;
 })();

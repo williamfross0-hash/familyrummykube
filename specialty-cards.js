@@ -48,6 +48,7 @@
     const seats=cardElement(table,'div','','special-seats');
     gameState.players.forEach((p,i)=>{
       const box=cardElement(seats,'div','','special-seat');
+      box.dataset.backOwner=p.id;
       const collection=sushi?v.table.plates[i]:v.table.won[i];
       const points=sushi?v.score[i]:collection.reduce((n,q)=>n+queens[q][1],0);
       cardElement(box,'strong',p.name+' · '+points+' pts','');
