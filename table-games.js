@@ -36,7 +36,7 @@ function dominoStyle(player) {
   const id = owner?.id === myPlayerId ? wallet.equippedTiles : owner?.tileStyleId;
   return (SHOP_TILES.find(style => style.id === id) || SHOP_TILES[0]).preview;
 }
-const dominoPips = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const dominoPips = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8],[0,2,3,4,5,6,8],[0,1,2,3,5,6,7,8],[0,1,2,3,4,5,6,7,8]];
 function paintDomino(el, tile, player) {
   el.textContent = '';
   el.setAttribute('aria-label', tile.a + ' by ' + tile.b);
@@ -101,10 +101,11 @@ function paintDomino(el, tile, player) {
     const submit=i=>sendAction({type:'familyMove',round:g.id,turn:g.turn,choice:i});
     const board=cardElement(table,'div','','extra-board');
     if (rules.pips) {
-      seats.classList.add('draw-domino-seats');
+      if (gameState.players.length <= 4) seats.classList.add('draw-domino-seats');
       const chain = cardElement(table, 'div', '', 'domino-chain');
       board.before(chain);
-      for (const tile of g.table.chain) {
+      if (rules.renderBranches) rules.renderBranches(chain,g,submit);
+      else for (const tile of g.table.chain) {
         paintDomino(cardElement(chain, 'span', '', 'domino-piece'), tile, gameState.players[tile.seat]);
       }
     }
@@ -372,20 +373,31 @@ function paintDomino(el, tile, player) {
   const pipTotal = tile => tile.a + tile.b;
   const openingRank = tile => (tile.a === tile.b ? 1000 : 0) + 10 * pipTotal(tile) + tile.b;
 
+  const isBergen = () => gameState.mode === 'bergen';
+  const isBlock = () => gameState.mode === 'blockdominoes';
+  function targetScore() {
+    if (isBergen()) return gameState.players.length === 2 ? 15 : 10;
+    return isBlock() && gameState.players.length > 2 ? 61 : 100;
+  }
   function finishHand(g, seat) {
     const totals = gameState.players.map(p => p.rack.reduce((sum, tile) => sum + pipTotal(tile), 0));
     const blocked = seat === null;
     if (blocked) {
       const lowest = Math.min(...totals);
       const tied = totals.filter(total => total === lowest).length > 1;
-      if (tied) return fgFinish(g, fgZeros(), false, 'Blocked hand tied. No points awarded.');
+      if (tied) return fgFinish(g, isBergen() ? g.public.earned : fgZeros(), false, 'Blocked hand tied. No end-of-hand bonus.');
       seat = totals.indexOf(lowest);
+    }
+    if (isBergen()) {
+      g.public.earned[seat] += blocked ? 1 : 2;
+      return fgFinish(g,g.public.earned,scores => Math.max(...scores)>=targetScore(),
+        (blocked ? 'Fewest dots' : 'Empty rack')+' · '+gameState.players[seat].name);
     }
     const points = totals.reduce((sum, total, i) => sum + (i === seat ? 0 : total), 0) - totals[seat];
     const delta = fgZeros();
     delta[seat] = points;
     const reason = (blocked ? 'Blocked hand. ' : 'Empty rack. ') + gameState.players[seat].name + ' scores ' + points + '.';
-    fgFinish(g, delta, scores => scores[seat] >= 100, reason);
+    fgFinish(g, delta, scores => scores[seat] >= targetScore(), reason);
   }
 
   function legalEnds(chain, tile, opener) {
@@ -408,11 +420,20 @@ function paintDomino(el, tile, player) {
     g.selected = null;
     g.passes = 0;
     g.phase = 'Match an open end';
+    if (isBergen() && chain[0].a === chain.at(-1).b) {
+      const first=chain[0], last=chain.at(-1);
+      const triple=chain.length>1 && (first.a===first.b || last.a===last.b);
+      const remaining=targetScore()-g.score[seat]-g.public.earned[seat];
+      const points=remaining<=2 ? 1 : remaining===3 ? 2 : triple ? 3 : 2;
+      g.public.earned[seat]+=points;
+      g.note=gameState.players[seat].name+' matched the ends for '+points+'.';
+      if (points>=remaining) return fgFinish(g,g.public.earned,true,g.note);
+    }
     if (rack.length) tableNext(seat);
     else finishHand(g,seat);
   }
 
-  registerTable('drawdominoes', {
+  const lineGame = {
     name:'Draw Dominoes', min:2, max:4, deck:28, domino:true, pips:true,
     description:'Match dots at either end. First to 100 wins.',
     help:[
@@ -425,11 +446,21 @@ function paintDomino(el, tile, player) {
       g.stock = [];
       for (let a=0; a<=6; a++) for (let b=a; b<=6; b++) g.stock.push({a,b,id:a*7+b});
       shuffleDeck(g.stock);
-      tableDeal(g,gameState.players.length === 2 ? 7 : 5);
+      const n=gameState.players.length;
+      tableDeal(g,isBergen() ? (n===4 ? 5 : 6) : (n===2 ? 7 : 5));
+      if (isBergen()) {
+        g.public.earned=fgZeros();
+        // A hand needs a double to start. Exchange one stock double if none were dealt.
+        if (!gameState.players.some(p=>p.rack.some(t=>t.a===t.b))) {
+          const i=g.stock.findIndex(t=>t.a===t.b);
+          const rack=gameState.players[g.dealer].rack;
+          [rack[0],g.stock[i]]=[g.stock[i],rack[0]];
+        }
+      }
       let best = -1;
       gameState.players.forEach((p,seat) => {
         for (const tile of p.rack) {
-          const rank = openingRank(tile);
+          const rank = isBergen() ? (tile.a===tile.b ? 10-tile.a : -2) : openingRank(tile);
           if (rank <= best) continue;
           best = rank;
           gameState.turnIndex = seat;
@@ -463,7 +494,7 @@ function paintDomino(el, tile, player) {
         }, 1+pipTotal(tile), tile);
       }
       if (playable) return;
-      if (g.stock.length) add('Draw one domino', () => rack.push(g.stock.pop()));
+      if (!isBlock() && g.stock.length>(isBergen()?2:0)) add('Draw one domino', () => rack.push(g.stock.pop()));
       else add('Pass', () => {
         if (++g.passes === gameState.players.length) finishHand(g,null);
         else tableNext(seat);
@@ -471,10 +502,127 @@ function paintDomino(el, tile, player) {
     },
     board(g) {
       const chain = g.table.chain;
-      const targets = [[null,'Boneyard · '+g.stockCount]];
+      const targets = isBlock() ? [] : [[null,isBergen() ? 'Available to draw · '+(g.stockCount-2) : 'Boneyard · '+g.stockCount]];
       if (chain.length) targets.push(['left','Left · '+chain[0].a], ['right','Right · '+chain.at(-1).b]);
       return targets;
     },
-    summary:g => 'First to 100 · '+gameState.players.map((p,i) => p.name+' '+g.score[i]).join(' · ')
+    summary:g => 'First to '+targetScore()+' · '+gameState.players.map((p,i) => p.name+' '+(g.score[i]+(g.table.earned?.[i]||0))).join(' · ')
+  };
+  registerTable('drawdominoes',lineGame);
+  registerTable('blockdominoes',{...lineGame,name:'Block Dominoes',
+    description:'Match either end. Pass if you’re stuck.',
+    help:[
+      ['Start','Each player gets 7 tiles for two players, or 5 for three or four. The highest double opens. If nobody holds a double, the heaviest tile opens.'],
+      ['Your turn','Match either end of the chain. Choose Left or Right if both fit. If nothing fits, pass. Nobody draws.'],
+      ['Score','Empty your hand to score the dots left in other hands. If everyone passes, the lowest hand scores the others’ dots minus its own. A tie scores zero. Play to 100 with two players, or 61 with three or four.']
+    ]});
+  registerTable('bergen',{...lineGame,name:'Bergen',
+    description:'Make both ends match to score.',
+    help:[
+      ['Start','The lowest double opens and scores 2. You get 6 tiles each, or 5 with four players.'],
+      ['Your turn','Match an end. If stuck, draw until you can play. The last two tiles stay in the pile. Pass when you cannot draw or play.'],
+      ['Score','Leave equal ends for 2 points, or 3 if one end is a double. With 3 points to go, a match earns 2. With 1 or 2 to go, it earns 1.'],
+      ['Win','Going out earns 2. If everyone passes, fewest dots earns 1. A tie earns zero. First to 15 wins with two players, or 10 with three or four.']
+    ]});
+})();
+
+(() => {
+  const doubleName = n => n+'–'+n;
+  function finish(g) {
+    const penalty = gameState.players.map(p => p.rack.reduce((sum,t) => sum+(t.a+t.b || 50),0));
+    fgFinish(g,penalty,g.hand===10,'Dots remaining in each rack',true);
+  }
+  function openArms(t) {
+    if (t.toesLeft) return [{key:'toe',pip:t.foot}];
+    return t.arms.flatMap((arm,i) => arm.closed ? [] : [{key:i,pip:arm.tiles.at(-1).b}]);
+  }
+  function play(g,seat,rack,tile,target) {
+    const t=g.public;
+    let arm;
+    if (target.key==='toe') {
+      arm={from:t.foot,tiles:[]};
+      t.arms.push(arm);
+      t.toesLeft--;
+    } else arm=t.arms[target.key];
+    const other=tile.a===target.pip ? tile.b : tile.a;
+    arm.tiles.push({a:target.pip,b:other,seat});
+    if (tile.a===tile.b) {
+      arm.closed=true;
+      t.foot=tile.a;
+      t.toesLeft=3;
+    }
+    fgRemove(rack,[tile]);
+    g.selected=null;
+    g.drawn=false;
+    g.passes=0;
+    g.phase=t.toesLeft ? 'Fill '+t.toesLeft+' branches on '+doubleName(t.foot) : 'Match an open end';
+    if (!rack.length) finish(g);
+    else tableNext(seat);
+  }
+  registerTable('chickenfoot',{
+    name:'Chicken Foot',min:2,max:8,deck:55,domino:true,pips:true,
+    description:'Fill three branches on each new double.',
+    help:[
+      ['Start','The center double starts with four branches. Fill all four before extending one. The center starts at double nine and drops by one each hand.'],
+      ['Your turn','Match a tile to an open end. If several fit, tap the end you want. A new double needs three matching branches before anyone can play elsewhere.'],
+      ['If stuck','Draw one tile. Play it if it fits. Otherwise pass. An empty rack or a full table of passes with an empty draw pile ends the hand.'],
+      ['Score','Count the dots left in your rack. Double blank costs 50. Lowest total after ten hands wins.']
+    ],
+    start(g) {
+      const center=10-g.hand,n=gameState.players.length;
+      g.stock=[];
+      for(let a=0;a<=9;a++) for(let b=a;b<=9;b++) {
+        if(a!==center || b!==center) g.stock.push({a,b,id:10*a+b});
+      }
+      shuffleDeck(g.stock);
+      tableDeal(g,Math.min(10,Math.floor(49/n)));
+      Object.assign(g.public,{center,foot:center,toesLeft:4,arms:[]});
+      g.phase='Fill four branches on '+doubleName(center);
+      g.selected=null; g.passes=0; g.drawn=false;
+    },
+    moves(g,seat,rack,add) {
+      const ends=openArms(g.public);
+      const matches=tile=>ends.filter(end=>tile.a===end.pip || tile.b===end.pip);
+      if(g.selected!==null) {
+        const tile=rack.find(t=>t.id===g.selected);
+        for(const end of matches(tile)) add('Choose branch '+(end.key+1),()=>play(g,seat,rack,tile,end),1,null,end.key);
+        add('Cancel',()=>{g.selected=null;g.phase='Match an open end';},-1);
+        return;
+      }
+      let playable=false;
+      for(const tile of rack) {
+        const options=matches(tile);
+        if(!options.length) continue;
+        playable=true;
+        add('Play '+tile.a+' by '+tile.b,()=>{
+          if(options.length===1) return play(g,seat,rack,tile,options[0]);
+          g.selected=tile.id;g.phase='Tap a highlighted branch end';
+        },1+(tile.a+tile.b || 50),tile);
+      }
+      if(playable) return;
+      if(!g.drawn && g.stock.length) add('Draw one domino',()=>{rack.push(g.stock.pop());g.drawn=true;g.passes=0;});
+      else add('Pass',()=>{
+        g.drawn=false;
+        if(!g.stock.length && ++g.passes>=gameState.players.length) finish(g);
+        else tableNext(seat);
+      });
+    },
+    renderBranches(chain,g,submit) {
+      const t=g.table;
+      chain.classList.add('chicken-branches');
+      for(const [i,arm] of t.arms.entries()) {
+        const lane=cardElement(chain,'div','','chicken-arm');
+        const origin=cardElement(lane,'small',doubleName(arm.from)+' ›','branch-origin');
+        origin.title='Branch from double '+arm.from;
+        for(const [j,tile] of arm.tiles.entries()) {
+          const choice=j===arm.tiles.length-1 ? g.choices.findIndex(m=>m.target===i) : -1;
+          const el=cardElement(lane,choice>=0?'button':'span','','domino-piece');
+          paintDomino(el,tile,gameState.players[tile.seat]);
+          if(choice>=0){el.onclick=()=>submit(choice);el.title='Play at this end';}
+        }
+      }
+    },
+    board:g=>[[null,'Center · '+doubleName(g.table.center)],[null,'Boneyard · '+g.stockCount]],
+    summary:g=>'Low score wins · '+gameState.players.map((p,i)=>p.name+' '+g.score[i]).join(' · ')
   });
 })();
