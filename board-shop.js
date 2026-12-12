@@ -2,7 +2,9 @@
 function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,token,preview}){
   const currentTheme=()=>themes.find(t=>t[0]===wallet[selectedKey]&&(wallet[ownedKey]||[]).includes(t[0]))||themes[0];
   const key='sets-'+mode;
-  const tab=cardElement($('desktop-shop-tabs'),'button',title);
+  const tabs=$('desktop-shop-tabs');
+  const tab=document.createElement('button');tab.textContent=title;
+  tabs.insertBefore(tab,tabs.querySelector('[data-shop-tab="profile"]'));
   tab.type='button';tab.dataset.shopTab=key;tab.setAttribute('aria-pressed','false');
   const template=document.querySelector('#shop-content > [data-shop-section="themes"]');
   const section=template.cloneNode(false);section.dataset.shopSection=key;$('shop-content').append(section);
