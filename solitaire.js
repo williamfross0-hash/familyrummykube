@@ -156,6 +156,7 @@
     mode.add(option,[...mode.options].find(o=>o.text.localeCompare(option.text)>0)||null);
     GAME_MODES.solitaire={id:'solitaire',name:'Solitaire',desc:'Draw-one Klondike. Build four foundations from ace to king.',forceTimer:0};
     const play=control(solo.parentElement,'Play Solitaire',start,solo.className);
+    play.id='btn-play-solitaire';
     $('btn-show-rules-home').addEventListener('click',()=>{if(mode.value==='solitaire')helpTab.click()});
     function toggle() {
       const single=mode.value==='solitaire';

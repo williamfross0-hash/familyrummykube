@@ -102,6 +102,7 @@
     // Save the balance and both receipts in one revision-checked profile update.
     wallet=loadWallet();
     wallet.coins+=giftAmount;
+    recordCoinChange(wallet,loadWallet(),'Birthday gift');
     db.writeFields({birthdayGiftYear:year,birthdayAwardYear:year,ftr_wallet_v1:JSON.stringify(wallet)});
     await db.flush();
     updateWalletDisplays();

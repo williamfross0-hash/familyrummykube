@@ -1,3 +1,10 @@
+function fitsMultiplayerTable(id,n){
+  if(id==='solitaire')return false;
+  if(familyGames[id])return n>=familyGames[id].min && n<=familyGames[id].max;
+  if(id==='gin'||id==='cribbage')return n===2 || n===4;
+  if(isFourSeatCardGame(id))return n===4;
+  return n>=2 && n<=(id==='skipbo'?6:id==='castle'?5:MAX_PLAYERS);
+}
 // Host-owned ballots use room snapshots. Reactions are transient room messages.
 (() => {
   const phrases=['Nice play!','So close!','👏 Applause','Good game!'];
@@ -62,19 +69,12 @@
   const clearNetwork=cleanupNetworking;
   cleanupNetworking=function(){clearTimeout(animation);animation=0;last.clear();for(const item of active.values())item.bubble.remove();active.clear();return clearNetwork();};
 
-  function compatible(id,n){
-    if(id==='solitaire')return false;
-    if(familyGames[id])return n>=familyGames[id].min && n<=familyGames[id].max;
-    if(id==='gin'||id==='cribbage')return n===2 || n===4;
-    if(isFourSeatCardGame(id))return n===4;
-    return n>=2 && n<=(id==='skipbo'?6:id==='castle'?5:MAX_PLAYERS);
-  }
   const voters=()=>gameState.players.filter(p=>p.connected && !p.isBot);
   function options(poll){
     const n=gameState.players.length;
-    const games=Object.keys(GAME_MODES).filter(id=>id!==poll.previous && compatible(id,n)).sort((a,b)=>GAME_MODES[a].name.localeCompare(GAME_MODES[b].name));
+    const games=Object.keys(GAME_MODES).filter(id=>id!==poll.previous && fitsMultiplayerTable(id,n)).sort((a,b)=>GAME_MODES[a].name.localeCompare(GAME_MODES[b].name));
     if(poll.phase==='game')return games;
-    return Object.keys(choices).filter(key=>key==='rematch'?compatible(poll.previous,n):games.length);
+    return Object.keys(choices).filter(key=>key==='rematch'?fitsMultiplayerTable(poll.previous,n):games.length);
   }
   function votes(poll,allowed){
     return poll.votes.filter(v=>voters().some(p=>p.id===v.id) && allowed.includes(v.value));
