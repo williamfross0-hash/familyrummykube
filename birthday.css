@@ -19,3 +19,11 @@ dialog.birthday-scene{box-sizing:border-box;position:fixed;inset:0;margin:0;widt
 .birthday-scene::before{content:'';position:absolute;inset:-2rem;background:linear-gradient(#1a0c14b8,#210f19ae),url('birthday-cake.webp') center/cover;filter:blur(18px);pointer-events:none}
 @media(orientation:portrait){.birthday-scene[open]{align-content:center;grid-template-rows:auto min(60dvh,99vw)}.birthday-stage .birthday-cake{width:min(115cqw,150cqh);flex:none}.birthday-instruction{bottom:0;right:3%;max-width:75%}}
 .birthday-scene .birthday-gift{font:600 clamp(.88rem,2.4vmin,1.4rem)/1.2 system-ui;color:#ffdf8f;margin:.2em 0 .35em}
+
+.birthday-hello {position:fixed;inset:0;z-index:10000;overflow:hidden;pointer-events:none;display:grid;place-items:center}
+.birthday-hello strong {z-index:1;padding:.28em .6em;border-radius:.4em;color:#fff3b6;background:#163d39f2;text-align:center;font:bold clamp(2rem,8vw,6rem)/1.1 Georgia,serif;text-shadow:0 2px 4px #122c25}
+.birthday-hello i {position:absolute;top:100%;left:var(--left);width:clamp(1.8rem,5vw,4rem);aspect-ratio:.8;border-radius:52% 52% 47% 47%;background:radial-gradient(ellipse at 30% 23%,#ffffffe0,transparent 22%),var(--color);animation:birthday-rise calc(5s - var(--delay)) var(--delay) ease-in-out both}
+.birthday-hello i::after {content:"";position:absolute;top:98%;left:49%;width:1px;height:1.8em;background:#f6eedb}
+@keyframes birthday-rise {to{transform:translate(var(--drift),calc(-100dvh - 100% - 2em))}}
+@media(prefers-reduced-motion:reduce){.birthday-hello i{top:18%;animation:birthday-glow 5s both}.birthday-hello i:nth-child(even){top:72%}@keyframes birthday-glow{0%,100%{opacity:0}25%,75%{opacity:1}}}
+.birthday-hello button {position:absolute;top:65%;z-index:2;pointer-events:auto;color:white;background:#163d39;border:1px solid #e9cd81;padding:.5em 1em;border-radius:1em}
