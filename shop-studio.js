@@ -44,7 +44,7 @@
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><defs><pattern id="p" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M9 0 18 9 9 18 0 9Z" fill="none" stroke="${d.accent}" opacity=".24"/></pattern></defs><rect width="100" height="144" fill="${d.base}"/><rect width="100" height="144" fill="url(#p)"/><g stroke="${d.accent}" fill="none"><rect x="4" y="4" width="92" height="136" rx="8"/><rect x="8" y="8" width="84" height="128" rx="6"/><path d="M50 28 86 72 50 116 14 72Z" fill="${d.base}"/></g><g fill="${d.accent}" text-anchor="middle" font-family="serif"><text x="50" y="87" font-size="22" font-weight="bold">${d.initials}</text></g></svg>`;
     return 'url("emblem-art/'+emblem+'.webp"),url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   }
-  const custom={id:backId,name:'Family Monogram',cost:300,
+  const custom={id:backId,name:'Family Monogram',cost:300000,
     ownerArt:p=>art(p?.id===myPlayerId?wallet.monogram:p?.studio?.design),
     paintScene:el=>el.style.setProperty('--card-back',art(wallet.monogram))};
   SHOP_CARD_BACKS.push(custom);tableBackCatalog.set(backId,custom);
@@ -56,7 +56,7 @@
   }
   for(const [group,items,key] of [['Deck',SHOP_CARD_BACKS,'ownedCardBacks'],['Faces',SHOP_CARD_FACES,'ownedCardFaces'],['Table',SHOP_THEMES,'ownedThemes'],['Tiles',SHOP_TILES,'ownedTiles']])
     items.forEach(item=>catalogItem(group,item,key));
-  mascotIds.forEach(id=>catalogItem('Mascot',{id,name:mascotName(id),cost:200},'ownedMascots'));
+  mascotIds.forEach(id=>catalogItem('Mascot',{id,name:mascotName(id),cost:200000},'ownedMascots'));
   function owned(item){return wallet[item.key]?.includes(item.id);}
   function myStudio(){
     return {design:design(wallet.monogram),pet:knownPet(wallet.mascot)?wallet.mascot:'',still:!!wallet.stillMascot,
@@ -147,8 +147,8 @@
     const draft=()=>design({initials:initials.value,base:colors[0].value,accent:colors[1].value,emblem:emblem.value});
     const preview=()=>sample.style.backgroundImage=art(draft());[initials,...colors,emblem].forEach(el=>el.oninput=preview);preview();
     const item=catalog.get('Deck/'+backId);
-    dlg.append(button(owned(item)?'Save and equip':'Buy and equip · 300 coins',()=>{
-      if(!owned(item)){if(wallet.coins<item.cost)return showToast('You need 300 coins.','info');wallet.coins-=item.cost;wallet.ownedCardBacks.push(backId);}
+    dlg.append(button(owned(item)?'Save and equip':'Buy and equip · 300,000 coins',()=>{
+      if(!owned(item)){if(wallet.coins<item.cost)return showToast('You need 300,000 coins.','info');wallet.coins-=item.cost;wallet.ownedCardBacks.push(backId);}
       wallet.monogram=draft();wallet.equippedCardBack=backId;save();sync();applyCosmetics();renderShopModal();dlg.close();
     }));
   }
@@ -158,8 +158,8 @@
       if(id===mascotIds[0])dlg.append(node('h3','Troll dolls'));
       if(id==='fox')dlg.append(node('h3','Animals'));
       const item=catalog.get('Mascot/'+id);
-      const b=button(item.name+' · '+(wallet.mascot===id?'Equipped':owned(item)?'Equip':'Adopt for 200 coins'),()=>{
-        if(!owned(item)){if(wallet.coins<item.cost)return showToast('You need 200 coins.','info');wallet.coins-=item.cost;(wallet.ownedMascots||=[]).push(id);}
+      const b=button(item.name+' · '+(wallet.mascot===id?'Equipped':owned(item)?'Equip':'Adopt for 200,000 coins'),()=>{
+        if(!owned(item)){if(wallet.coins<item.cost)return showToast('You need 200,000 coins.','info');wallet.coins-=item.cost;(wallet.ownedMascots||=[]).push(id);}
         wallet.mascot=id;save();sync();decorate();mascots();
       });
       const sample=node('span',null,'mascot-sample');
@@ -214,11 +214,11 @@
     function list(){
       const recipient=seat(who.value);what.replaceChildren();
       for(const [key,item] of catalog)if(recipient&&!recipient.studio.owned.includes(key)&&!pending().some(o=>o.to===recipient.id&&o.key===key))
-        what.add(new Option(item.name+' · '+item.cost+' coins',key));
+        what.add(new Option(item.name+' · '+item.cost.toLocaleString('en-US')+' coins',key));
       const item=catalog.get(what.value);send.disabled=!item||wallet.coins<item.cost;
-      send.textContent=!item?'No items available':wallet.coins<item.cost?'More coins needed':'Send gift · '+item.cost+' coins';
+      send.textContent=!item?'No items available':wallet.coins<item.cost?'More coins needed':'Send gift · '+item.cost.toLocaleString('en-US')+' coins';
     }
-    who.onchange=list;what.onchange=()=>{const item=catalog.get(what.value);send.disabled=wallet.coins<item.cost;send.textContent=send.disabled?'More coins needed':'Send gift · '+item.cost+' coins';};list();
+    who.onchange=list;what.onchange=()=>{const item=catalog.get(what.value);send.disabled=wallet.coins<item.cost;send.textContent=send.disabled?'More coins needed':'Send gift · '+item.cost.toLocaleString('en-US')+' coins';};list();
   }
   function openInbox(){
     panel('Your gifts');

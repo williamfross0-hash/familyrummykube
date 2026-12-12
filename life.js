@@ -76,7 +76,7 @@
     ['Follow the road','Collect every payday you pass. Apply other events only when you land on them. Home, Wedding Day, and Family Plans always stop your spin. Choose an option to finish your turn. You can carry a negative balance.'],
     ['Retire','Buy a home for $50,000 and sell it for $75,000 at retirement. A wedding costs $10,000 and adds $15,000 at retirement. Welcoming a child costs $10,000 and adds $20,000 at retirement. Each is optional.'],
     ['Win','Retired players wait while everyone finishes. Highest final savings wins. Equal highest balances share the win. Winning pays 500,000 Family Coins before separate bonuses. Game money and Family Coins are separate.'],
-    ['Themes','Shop → Life sets offers ten optional sets at 300 Family Coins each. Your choice changes the board, spinner, milestone cards, and every vehicle on your screen.']
+    ['Themes','Shop → Life sets offers ten optional sets at 300,000 Family Coins each. Your choice changes the board, spinner, milestone cards, and every vehicle on your screen.']
   ];
   registerTable('life',{name:'Life',min:2,max:8,deck:0,description:'Choose a path, spin through life’s milestones, and retire with the most savings.',help:rules,
     start(g){
@@ -130,7 +130,7 @@
     const dial=cardElement(center,'div','','life-spinner');for(let n=1;n<=10;n++)cardElement(dial,'span',String(n),'life-number').style.setProperty('--angle',(n-1)*36+'deg');cardElement(dial,'i','','life-needle');cardElement(dial,'b','4');
     stops.forEach(([name],i)=>{const cell=cardElement(board,'div','','estate-space');cell.style.gridArea=(i<9?9-i:i<17?1:i<25?i-15:9)+' / '+(i<9?1:i<17?i-7:i<25?9:33-i);art(cell,i);cell.title=name;cardElement(cell,'small',String(i+1));if(i===2||i===11)token(cell,theme,i===2?0:2);});
   }
-  const currentTheme=registerBoardShop({mode:'life',title:'Life sets',themes,ownedKey:'lifeSets',selectedKey:'lifeTheme',cost:300,skin,token,preview});
+  const currentTheme=registerBoardShop({mode:'life',title:'Life sets',themes,ownedKey:'lifeSets',selectedKey:'lifeTheme',cost:300000,skin,token,preview});
   const compact=matchMedia('(max-height:600px), (max-width:650px) and (max-height:899px)');
   let expanded=false,roundId=null,inspected=null,lastSpin=-1;
   compact.addEventListener('change',()=>{

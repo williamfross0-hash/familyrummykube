@@ -34,6 +34,26 @@
       });
     } finally { db.close(); }
   }
+  function scaleCasino(source) {
+    return source.replace('const coinLimit', 'const chip = 1000; const coinLimit')
+      .replace('n >= 1 && n <= coinLimit', 'n >= chip && n % chip === 0 && n <= coinLimit')
+      .replaceAll('g.raiseSize = 1;', 'g.raiseSize = chip;')
+      .replace('g.price = 1;', 'g.price = chip;')
+      .replace(/casinoDebit\((c|cs\[sb\]|cs\[bb\]), 1\)/g, 'casinoDebit($1, chip)')
+      .replace("name + ' 1, ' + gameState.players[bb].name + ' 1'", "name + ' 1,000, ' + gameState.players[bb].name + ' 1,000'")
+      .replace("'Bring coins to table', 1", "'Bring coins to table', chip")
+      .replace("'Place bet', 1", "'Place bet', chip")
+      .replace('Math.min(30, p.tableBank ?? 500)', 'Math.min(30 * chip, Math.floor((p.tableBank ?? 500000) / chip) * chip)')
+      .replace('if (amount < 1)', 'if (amount < chip)')
+      .replace('Math.min(3, c.stack)', 'Math.min(3 * chip, c.stack)')
+      .replace('g.price <= 2', 'g.price <= 2 * chip')
+      .replace('Math.max(3, c.stack / 2)', 'Math.max(3 * chip, c.stack / 2)')
+      .replace('Choose a whole number between ', 'Choose a multiple of 1,000 between ')
+      .replace("input.step = '1';", 'input.step = String(chip);')
+      .replace('Math.max(1, Math.min(20, max))', 'Math.max(chip, Math.min(20 * chip, Math.floor(max / chip) * chip))')
+      .replace('Math.floor(size / winners.length) + (j < size % winners.length ? 1 : 0)',
+        'chip * (Math.floor(size / chip / winners.length) + (j < (size / chip) % winners.length ? 1 : 0))');
+  }
   async function legacyPack() {
     const response = await fetch('game-playerbacks.bundle.txt?v=1');
     if (!response.ok) throw Error('The game could not load. Please try again.');
@@ -105,8 +125,8 @@
           <h4>Play and talk together</h4>
           <p>Host an online room and share its invite link or room code. Chat with Everyone, one player, or a private group. Voice is shared with the online table. Use React for a quick cheer beside your seat.</p>
           <h4>Make the table yours</h4>
-          <p>Open a game’s sets tab in the shop and select Try on table to preview its board and pieces. Use Previous and Next to compare sets. Each optional set costs 300 coins and applies only to your view. Open the shop to try card backs, card faces, tile styles, and table themes. Galaxy is the free default back with 52 NASA images. Under Card backs, choose Galaxy’s Try on table and use the arrows to see each image, its mission, and its NASA source.</p>
-          <p>Use Design card back to pick your initials, colors, and one of 14 emblems. In Seat mascots, preview 10 troll dolls and 13 animals, and adopt a mascot for 200 Family Coins. Equip an owned mascot anytime, or choose Keep my mascot still. After a completed match with another connected player, Send a gift lets you buy them a shop item. Select Open gifts to see what arrived.</p>
+          <p>Open a game’s sets tab in the shop and select Try on table to preview its board and pieces. Use Previous and Next to compare sets. Each optional set costs 300,000 coins and applies only to your view. Open the shop to try card backs, card faces, tile styles, and table themes. Galaxy is the free default back with 52 NASA images. Under Card backs, choose Galaxy’s Try on table and use the arrows to see each image, its mission, and its NASA source.</p>
+          <p>Use Design card back to pick your initials, colors, and one of 14 emblems. In Seat mascots, preview 10 troll dolls and 13 animals, and adopt a mascot for 200,000 Family Coins. Equip an owned mascot anytime, or choose Keep my mascot still. After a completed match with another connected player, Send a gift lets you buy them a shop item. Select Open gifts to see what arrived.</p>
           <h4>Coins and awards</h4>
           <p>New profiles start with 500,000 coins. Claim 200,000 daily in Shop → Coins. Eligible non-casino completions earn 40,000. A standard win pays 190,000 total. The eleven themed board games pay 500,000 total. Every third straight completed win adds 300,000. Poker, Texas Hold’em, and Blackjack use coin wagers. Open Scrapbook to replay a medal you have earned.</p>
           <h4>Profiles and birthdays</h4>
@@ -129,9 +149,15 @@
       .replace('return `${cfg.name} (${deckSize})`;', 'return deckSize ? `${cfg.name} (${deckSize})` : cfg.name;')
       .replace('id="btn-toggle-chat" type="button"', 'id="btn-toggle-chat" type="button" aria-label="Open family chat" title="Open family chat"')
       .replace(/(id="btn-show-rules-game"[^>]*>)\s*❓\s*(<\/button>)/, '$1Help$2')
-      // Update issued coins in the shared game pack without changing points, wagers, prices or saved balances.
+      // Price the fully assembled legacy catalogs before shop rendering and gift snapshots.
+      .replace(/item\.cost\s*\+\s*' 🪙'/g, "item.cost.toLocaleString('en-US') + ' 🪙'")
+      .replace(/\b1 coin\b/g, '1,000 coins')
+      .replaceAll('half-coin winnings are kept', 'a 1,000-coin natural earns 1,500 coins in winnings')
+      .replaceAll('odd coins awarded', 'leftover 1,000-coin chips awarded')
+      .replace(/const coinLimit =[^]*?(?=function startFamilyHand\(\))/, scaleCasino)
+      // Rewards are scaled at issuance. Stored wallet balances and receipts keep their value.
       .replace('coins: 500,','coins: 500000,')
-      .replaceAll('p.tableBank ?? 500','p.tableBank ?? 500000')
+      .replaceAll('p.tableBank ?? 500)', 'p.tableBank ?? 500000)')
       .replaceAll('class="coin-balance-text">500<','class="coin-balance-text">500,000<')
       .replace('wallet.coins += 200;', 'wallet.coins += 200000;')
       .replaceAll('+200 ', '+200,000 ')
@@ -155,7 +181,7 @@
       .replace('const base=won?190:40;', "const base=won?(['monopoly','life','chutes','connectfour','reversi','chess','checkers','battleship','yahtzee','scrabble','candyland'].includes(gameState.mode)?500:190):40;")
       .replace('<title>Family Games — Multiplayer</title>', '<title>Family Games</title>')
       .replace('</body>',
-      '<script src="royal-decks.js?v=closed-beetles"></script><script src="horse-portraits.js?v=full-muzzles"></script><script src="bird-flight.js?v=steady-clear"></script><link rel="stylesheet" href="scripture-deck.css?v=light-only"><script src="scripture-deck.js?v=light-only"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><link rel="stylesheet" href="tile-styles.css?v=fit-all-tiles"><script src="table-themes.js?v=1"></script><script src="studio-collections.js?v=scenic-tiles"></script><script src="tile-styles.js?v=scenic-tiles"></script><script src="galaxy-photos.js?v=1"></script><script src="deck-collections.js?v=moving-scenes"></script><link rel="stylesheet" href="christmas-decks.css?v=still-hover"><script src="christmas-decks.js?v=1"></script><script src="holiday-decks.js?v=clear-backs"></script><link rel="stylesheet" href="journey-backs.css?v=portrait2"><script src="featured-decks.js?v=upright"></script><script src="player-backs.js?v=table-render1"></script><link rel="stylesheet" href="solitaire.css?v=club1"><link rel="stylesheet" href="play-design.css?v=club2"><script src="shop-preview.js?v=galaxy"></script><script src="turn-results.js?v=coin1000"></script><script src="solitaire.js?v=2"></script><script src="voice-controls.js?v=1"></script><link rel="stylesheet" href="table-games.css?v=seven-new"><script src="table-games.js?v=seven-new"></script><link rel="stylesheet" href="specialty-cards.css?v=seat-scale"><script src="specialty-cards.js?v=help-current"></script><link rel="stylesheet" href="number-games.css?v=seat-scale"><script src="number-games.js?v=help-current"></script><script src="victory-scenes.js?v=lantern-summit"></script><link rel="stylesheet" href="table-social.css?v=1"><script src="table-social.js?v=club1"></script><link rel="stylesheet" href="shop-studio.css?v=seat-clearance"><script src="shop-studio.js?v=club1"></script><script src="catalog-copy.js?v=help-current"></script><script src="private-chat.js?v=help-current"></script><link rel="stylesheet" href="birthday.css?v=welcome1"><script src="birthday.js?v=coin1000"></script><link rel="stylesheet" href="game-help.css?v=1"><link rel="stylesheet" href="monopoly.css?v=illustrated-spaces"><link rel="stylesheet" href="board-look.css?v=1"><script src="board-shop.js?v=native"></script><script src="monopoly.js?v=coin1000"></script><link rel="stylesheet" href="life.css?v=1"><script src="life.js?v=coin1000"></script><link rel="stylesheet" href="chutes.css?v=1"><script src="chutes.js?v=coin1000"></script><link rel="stylesheet" href="disc-games.css?v=3"><script src="disc-games.js?v=coin1000"></script><script src="chess-engine.js?v=1"></script><script src="strategy-games.js?v=club1"></script><link rel="stylesheet" href="yahtzee.css?v=club1"><script src="yahtzee.js?v=club1"></script><link rel="stylesheet" href="scrabble.css?v=1"><script src="scrabble.js?v=coin1000"></script><link rel="stylesheet" href="candyland.css?v=1"><script src="candyland.js?v=coin1000"></script><script src="game-help.js?v=coin1000"></script></body>');
+      '<script src="royal-decks.js?v=closed-beetles"></script><script src="horse-portraits.js?v=full-muzzles"></script><script src="bird-flight.js?v=steady-clear"></script><link rel="stylesheet" href="scripture-deck.css?v=light-only"><script src="scripture-deck.js?v=light-only"></script><script src="beau-hunter.js?v=collections1"></script><script src="goat-backs.js?v=1"></script><link rel="stylesheet" href="tile-styles.css?v=fit-all-tiles"><script src="table-themes.js?v=1"></script><script src="studio-collections.js?v=scenic-tiles"></script><script src="tile-styles.js?v=scenic-tiles"></script><script src="galaxy-photos.js?v=1"></script><script src="deck-collections.js?v=moving-scenes"></script><link rel="stylesheet" href="christmas-decks.css?v=still-hover"><script src="christmas-decks.js?v=1"></script><script src="holiday-decks.js?v=clear-backs"></script><link rel="stylesheet" href="journey-backs.css?v=portrait2"><script src="featured-decks.js?v=upright"></script><script>for (const item of new Set([...SHOP_THEMES,...SHOP_TILES,...SHOP_CARD_BACKS,...SHOP_CARD_FACES])) item.cost *= 1000;</script><script src="player-backs.js?v=table-render1"></script><link rel="stylesheet" href="solitaire.css?v=club1"><link rel="stylesheet" href="play-design.css?v=club2"><script src="shop-preview.js?v=galaxy"></script><script src="turn-results.js?v=coin1000"></script><script src="solitaire.js?v=2"></script><script src="voice-controls.js?v=1"></script><link rel="stylesheet" href="table-games.css?v=seven-new"><script src="table-games.js?v=seven-new"></script><link rel="stylesheet" href="specialty-cards.css?v=seat-scale"><script src="specialty-cards.js?v=help-current"></script><link rel="stylesheet" href="number-games.css?v=seat-scale"><script src="number-games.js?v=help-current"></script><script src="victory-scenes.js?v=lantern-summit"></script><link rel="stylesheet" href="table-social.css?v=1"><script src="table-social.js?v=club1"></script><link rel="stylesheet" href="shop-studio.css?v=seat-clearance"><script src="shop-studio.js?v=coin-prices"></script><script src="catalog-copy.js?v=help-current"></script><script src="private-chat.js?v=help-current"></script><link rel="stylesheet" href="birthday.css?v=welcome1"><script src="birthday.js?v=coin1000"></script><link rel="stylesheet" href="game-help.css?v=1"><link rel="stylesheet" href="monopoly.css?v=illustrated-spaces"><link rel="stylesheet" href="board-look.css?v=1"><script src="board-shop.js?v=coin-prices"></script><script src="monopoly.js?v=coin-prices"></script><link rel="stylesheet" href="life.css?v=1"><script src="life.js?v=coin-prices"></script><link rel="stylesheet" href="chutes.css?v=1"><script src="chutes.js?v=coin-prices"></script><link rel="stylesheet" href="disc-games.css?v=3"><script src="disc-games.js?v=coin-prices"></script><script src="chess-engine.js?v=1"></script><script src="strategy-games.js?v=coin-prices"></script><link rel="stylesheet" href="yahtzee.css?v=club1"><script src="yahtzee.js?v=coin-prices"></script><link rel="stylesheet" href="scrabble.css?v=1"><script src="scrabble.js?v=coin-prices"></script><link rel="stylesheet" href="candyland.css?v=1"><script src="candyland.js?v=coin-prices"></script><script src="game-help.js?v=coin-prices"></script></body>');
     await openFamilyProfile(gamePage, () => deviceKey(key), entry, showLoading);
   }
   form.onsubmit = async event => {

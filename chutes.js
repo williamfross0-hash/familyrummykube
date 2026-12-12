@@ -38,7 +38,7 @@
     ['Take a turn','Tap Spin. Move forward the number shown, from 1 to 6. Start on the bottom row and follow the square numbers. The direction changes at each row.'],
     ['Climb or slide','Land on the bottom of a ladder to go up. Land at the top of a chute to slide down. The arrow on the square shows where you will go. Passing over it does nothing. Players can share a square.'],
     ['Win','Reach square 100 first. You can climb the last ladder to win. If your spin would take you past 100, stay where you are until your next turn. A human winner earns 500,000 Family Coins before separate bonuses.'],
-    ['Pick a look','Open Shop → Chutes and Ladders sets. Your set changes the board, spinner, and all eight pieces on your screen. Each of the ten optional sets costs 300 Family Coins.']
+    ['Pick a look','Open Shop → Chutes and Ladders sets. Your set changes the board, spinner, and all eight pieces on your screen. Each of the ten optional sets costs 300,000 Family Coins.']
   ];
   registerTable('chutes',{name:'Chutes and Ladders',min:2,max:8,deck:0,description:'Spin, climb ladders, and slide down chutes in a race to 100.',help,
     start(g){
@@ -76,7 +76,7 @@
     const board=cardElement(stage,'div','','estate-board chutes-board');routes(board,null);
     for(let n=1;n<=100;n++){const {x,y}=coords(n),cell=cardElement(board,'div','','chutes-cell');cell.style.gridArea=(y+1)+' / '+(x+1);cardElement(cell,'small',String(n),'chutes-label');if(n===22||n===37)token(cell,theme,n===22?0:2);}
   }
-  const currentTheme=registerBoardShop({mode:'chutes',title:'Chutes and Ladders sets',themes,ownedKey:'chutesSets',selectedKey:'chutesTheme',cost:300,skin,token,preview});
+  const currentTheme=registerBoardShop({mode:'chutes',title:'Chutes and Ladders sets',themes,ownedKey:'chutesSets',selectedKey:'chutesTheme',cost:300000,skin,token,preview});
   function svg(parent,tag,attrs){
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
     Object.entries(attrs).forEach(([key,value])=>el.setAttribute(key,value));parent.append(el);return el;

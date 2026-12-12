@@ -1,6 +1,6 @@
 // All money on the property board is local to the match. Cosmetics use the viewer's profile.
 (() => {
-  const mode='monopoly', cost=300;
+  const mode='monopoly', cost=300000;
   const themes=[
     ['basic','Civic Exchange','#ecdfbd','#183e40'],
     ['metro','Manhattan Art Deco','#cfaa6f','#342c29'],

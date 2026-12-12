@@ -32,7 +32,7 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
       const [id,name]=theme,active=currentTheme()[0]===id,owned=id==='basic'||(wallet[ownedKey]||[]).includes(id);
       const row=cardElement(grid,'div','','board-offer');skin(row,theme);
       cardElement(row,'div','','estate-swatch');const info=cardElement(row,'div');cardElement(info,'strong',name);
-      cardElement(info,'small',active?'Equipped':owned?'Owned':cost+' coins');
+      cardElement(info,'small',active?'Equipped':owned?'Owned':cost.toLocaleString('en-US')+' coins');
       const actions=cardElement(row,'div','','shop-design-actions');
       const buy=cardElement(actions,'button',active?'Active ✓':owned?'Equip':'Unlock','castle-action');buy.disabled=active||(!owned&&wallet.coins<cost);
       buy.onclick=()=>{wallet=loadWallet();if(id!=='basic'&&!(wallet[ownedKey]||[]).includes(id)){

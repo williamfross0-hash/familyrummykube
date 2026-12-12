@@ -20,7 +20,7 @@
   }
   const patterns=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
   function die(el,value){const face=cardElement(el,'span','','y-die');for(const p of patterns[value]){const pip=cardElement(face,'i');pip.style.gridArea=(1+Math.floor(p/3))+' / '+(1+p%3);}return face;}
-  const current=registerBoardShop({mode:'yahtzee',title:'Yahtzee sets',themes,ownedKey:'yahtzeeSets',selectedKey:'yahtzeeTheme',cost:300,skin,preview(stage){
+  const current=registerBoardShop({mode:'yahtzee',title:'Yahtzee sets',themes,ownedKey:'yahtzeeSets',selectedKey:'yahtzeeTheme',cost:300000,skin,preview(stage){
     const layout=cardElement(stage,'div','','y-layout'),tray=cardElement(layout,'div','','y-tray'),rack=cardElement(tray,'div','','y-rack');[2,2,2,5,5].forEach(n=>die(rack,n));
     const sheet=cardElement(layout,'div','','y-paper'),table=cardElement(sheet,'table');cardElement(table,'caption','Scorecard');for(const [label,score] of [['Twos','6'],['Full house','25'],['Chance','16']]){const row=table.insertRow();cardElement(row,'th',label);row.insertCell().textContent=score;}
   },token:(el,t,i)=>{if(i<5)die(el,i+1);if(i===5)cardElement(el,'small','Scorecard','y-paper');}});
@@ -64,7 +64,7 @@
     ['Combinations','Three or four of a kind score the sum of all dice. Full house (three plus two) scores 25. Four consecutive values score 30 and five consecutive values score 40. Five alike score 50 in Yahtzee. Chance counts every die.'],
     ['Extra Yahtzees','If the Yahtzee box is filled, five alike uses the Joker rules. A prior 50 earns a 100-point bonus. A prior zero earns no bonus. Fill the matching upper box if open. Otherwise choose an open lower box, where full house and straights pay their fixed values. If all lower boxes are filled, choose an unused upper box.'],
     ['Finish','After everyone fills 13 boxes, the highest total wins. Equal high scores share the win. A human winner earns 500,000 Family Coins.'],
-    ['Choose a set','Open Shop → Yahtzee sets. Each 300-coin set changes your dice, tray and scorecard on your screen. On a phone with three or more players, use Compare with to see another player’s scores beside yours.']
+    ['Choose a set','Open Shop → Yahtzee sets. Each 300,000-coin set changes your dice, tray and scorecard on your screen. On a phone with three or more players, use Compare with to see another player’s scores beside yours.']
   ];
   registerTable('yahtzee',{name:'Yahtzee',description:'Roll five dice and fill a thirteen-box scorecard.',min:2,max:8,deck:0,help:guide,
     start(g){g.stock=[];gameState.players.forEach(p=>p.rack=[]);g.public={dice:Array(5).fill(0),held:Array(5).fill(false),rolls:0,sheets:gameState.players.map(()=>({boxes:Array(13).fill(null),bonus:0}))};gameState.turnIndex=0;g.phase='Roll or score';},

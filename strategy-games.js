@@ -80,9 +80,9 @@
       }
       if(sea)for(const [i,len,ship] of [[23,5,16],[51,4,17],[65,3,18],[82,3,19],[7,2,20]]){const hull=cardElement(board,'div','','fleet-hull');hull.style.gridArea=(1+Math.floor(i/10))+' / '+(1+i%10)+' / span 1 / span '+len;artwork(hull,ship);}
     }
-    const current=registerBoardShop({mode,title:name+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300,skin,token,preview});
+    const current=registerBoardShop({mode,title:name+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300000,skin,token,preview});
     let selected=-1,home=false,last='';
-    registerTable(mode,{name,min:2,max:2,deck:0,description:guide[0],help:[...guide.map((x,i)=>[['Start','Play','Finish'][i],x]),['Themes and coins','Shop has ten optional sets for 300 coins each. Your theme changes only your screen. A winner earns 500,000 coins.']],
+    registerTable(mode,{name,min:2,max:2,deck:0,description:guide[0],help:[...guide.map((x,i)=>[['Start','Play','Finish'][i],x]),['Themes and coins','Shop has ten optional sets for 300,000 coins each. Your theme changes only your screen. A winner earns 500,000 coins.']],
       start(g){g.stock=[];gameState.players.forEach(p=>p.rack=[]);gameState.turnIndex=0;g.phase=sea?'Fire':'Move';rules.start(g);},moves:(g,s,r,add)=>rules.moves(g,s,add),
       privateView:(g,s)=>sea?{fleet:g.fleets[s]}:{},
       render(root,me,v){const stamp=v.id+'/'+v.turn;if(stamp!==last){selected=-1;home=false;last=stamp;}

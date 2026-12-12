@@ -39,11 +39,11 @@
       const sample=drop?{23:1,29:1,30:2,31:2,35:2,36:1,37:2,38:1,39:1}:{19:1,26:2,27:1,28:1,35:2,36:2,44:1};
       for(let i=0;i<cols*rows;i++){const cell=cardElement(board,'div','','disc-cell');if(sample[i])token(cell,theme,sample[i]-1);}
     }
-    const current=registerBoardShop({mode,title:title+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300,skin,token,preview});
+    const current=registerBoardShop({mode,title:title+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300000,skin,token,preview});
     registerTable(mode,{
       name:title,min:2,max:2,deck:0,description:guide[0],help:[
         ['Your turn',guide[0]],['How to play',guide[1]],['Finish the game',guide[2]],
-        ['Choose a set','Open Shop and choose '+title+' sets. Ten optional sets cost 300 coins each. Your choice changes the board and both players’ discs on your screen. A win pays 500,000 Family Coins.']
+        ['Choose a set','Open Shop and choose '+title+' sets. Ten optional sets cost 300,000 coins each. Your choice changes the board and both players’ discs on your screen. A win pays 500,000 Family Coins.']
       ],
       start(g) {
         g.stock=[];gameState.players.forEach(p=>p.rack=[]);
