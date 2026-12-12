@@ -1,6 +1,6 @@
-# Version 4.2 Final
+# Version 4.3 Final
 
-GitHub Pages publishes Version 4.2 from main. The release branch is `version-4.2-final`. Version 4.0 is preserved on `version-4-final`. Future development belongs in `williamfross0-hash/familygamesadv`.
+GitHub Pages publishes Version 4.3 from main. The release branch is `version-4.3-final`. Version 4.2 is preserved on `version-4.2-final`. Version 4.0 is preserved on `version-4-final`. Future development belongs in `williamfross0-hash/familygamesadv`.
 
 Version 3 Final is preserved in `williamfross0-hash/familyrummykube` on `version-3-final`.
 

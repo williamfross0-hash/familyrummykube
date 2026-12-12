@@ -63,7 +63,9 @@
       battleship:['Training Fleet','Golden Armada','Riviera Patrol','Arctic Convoy','Copper Coast','Channel Squadron','Cobalt Flotilla','Coral Reef Fleet','Lantern Harbor','Painted Pacific','Blueprint Navy']
     };
     const themes=window.familyStrategySets.map(([id,a,b,frame,light,dark,mark],i)=>[id,titles[mode][i],light,dark,name+' board and matching pieces.',frame,mark]);
-    function skin(el,t){el.style.setProperty('--strategy-atlas','url("strategy-art/'+t[0]+'.webp")');el.style.setProperty('--estate-scene','url("'+(sea?'estate-art/'+(t[0]==='basic'?'civic':t[0]):mode==='checkers'?'chutes-art/'+t[0]+'-board':'life-art/'+t[0])+'.webp")');el.style.setProperty('--estate-light',t[2]);el.style.setProperty('--estate-dark',t[3]);el.style.setProperty('--disc-frame',t[5]);el.style.setProperty('--disc-mark',JSON.stringify(t[6]));}
+    function skin(el,t){
+      if (paintCartoonBoard(el,t[0])) return;
+      el.style.setProperty('--strategy-atlas','url("strategy-art/'+t[0]+'.webp")');el.style.setProperty('--estate-scene','url("'+(sea?'estate-art/'+(t[0]==='basic'?'civic':t[0]):mode==='checkers'?'chutes-art/'+t[0]+'-board':'life-art/'+t[0])+'.webp")');el.style.setProperty('--estate-light',t[2]);el.style.setProperty('--estate-dark',t[3]);el.style.setProperty('--disc-frame',t[5]);el.style.setProperty('--disc-mark',JSON.stringify(t[6]));}
     function artwork(el,index){
       const icon=cardElement(el,'span','','strategy-artwork');
       icon.style.backgroundPosition=(index%7*100/6)+'% '+(Math.floor(index/7)*50)+'%';
@@ -82,7 +84,7 @@
     }
     const current=registerBoardShop({mode,title:name+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300000,skin,token,preview});
     let selected=-1,home=false,last='';
-    registerTable(mode,{name,min:2,max:2,deck:0,description:guide[0],help:[...guide.map((x,i)=>[['Start','Play','Finish'][i],x]),['Themes and coins','Shop has ten optional sets for 300,000 coins each. Your theme changes only your screen. A winner earns 500,000 coins.']],
+    registerTable(mode,{name,min:2,max:2,deck:0,description:guide[0],help:[...guide.map((x,i)=>[['Start','Play','Finish'][i],x]),['Themes and coins','Shop has fifteen optional sets for 300,000 coins each. Your theme changes only your screen. A winner earns 500,000 coins.']],
       start(g){g.stock=[];gameState.players.forEach(p=>p.rack=[]);gameState.turnIndex=0;g.phase=sea?'Fire':'Move';rules.start(g);},moves:(g,s,r,add)=>rules.moves(g,s,add),
       privateView:(g,s)=>sea?{fleet:g.fleets[s]}:{},
       render(root,me,v){const stamp=v.id+'/'+v.turn;if(stamp!==last){selected=-1;home=false;last=stamp;}

@@ -1,5 +1,6 @@
 // All game-set sections use the same desktop tabs and phone picker as the original shop.
 function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,token,preview}){
+  for (const {id,name,light,dark} of cartoonCollections) themes.push([id,name,light,dark,name+' board and pieces.']);
   const currentTheme=()=>themes.find(t=>t[0]===wallet[selectedKey]&&(wallet[ownedKey]||[]).includes(t[0]))||themes[0];
   const key='sets-'+mode;
   const tabs=$('desktop-shop-tabs');

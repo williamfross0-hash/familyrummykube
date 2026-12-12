@@ -41,7 +41,9 @@
     if(at===finish){tableWin(g,s,'Reached Candy Castle');return;}
     g.note+=(at<from?'Moved back to ':'Landed on ')+at+'.';tableNext(s);
   }
-  function skin(el,t){el.style.setProperty('--candy-finish',themes.indexOf(t)*23+'deg');el.style.setProperty('--estate-scene','url("candy-art/'+t[0]+'.webp")');el.style.setProperty('--estate-dark',t[3]);el.style.setProperty('--estate-light',t[2]);}
+  function skin(el,t){
+    if (paintCartoonBoard(el,t[0])) return;
+    el.style.setProperty('--candy-finish',themes.indexOf(t)*23+'deg');el.style.setProperty('--estate-scene','url("candy-art/'+t[0]+'.webp")');el.style.setProperty('--estate-dark',t[3]);el.style.setProperty('--estate-light',t[2]);}
   function token(el,t,i){const b=cardElement(el,'span',String(i%4+1),'candy-pawn pawn-'+i%4);b.title=pawnNames[i%4];return b;}
   function face(el,card){const b=cardElement(el,'div','','candy-card');if(card===null){b.classList.add('candy-back');b.setAttribute('aria-label','Face-down candy card');return;}
     const icon=card>=12?places[card-12][2]:marks[card%6];b.style.setProperty('--card-ink',card>=12?'#694560':inks[card%6]);
@@ -68,7 +70,7 @@
     ['Draw a card','Tap Draw card. One symbol moves you to the next space of that color. Two symbols move you to the second matching space. A picture takes you straight to its named landmark, even if it is behind you.'],
     ['Shortcuts and licorice','Land on an arrow to jump to the number shown. Land on × and you must tap Miss turn on your next turn instead of drawing. Players may share a space.'],
     ['Win','The castle counts as every color. If your color card would take you to or beyond the end, you win. A human winner earns 500,000 Family Coins.'],
-    ['Your set','Open Shop → Candy Land sets. Try on table previews the board, cards and pawns. Each of the ten optional sets costs 300,000 coins and changes your view.']];
+    ['Your set','Open Shop → Candy Land sets. Try on table previews the board, cards and pawns. Each of the fifteen optional sets costs 300,000 coins and changes your view.']];
   registerTable('candyland',{name:'Candy Land',min:2,max:4,deck:0,description:'Follow color and picture cards through a miniature candy kingdom.',help,
     start(g){g.stock=deck();gameState.players.forEach(p=>p.rack=[]);g.public={positions:gameState.players.map(()=>0),pieces:gameState.players.map(()=>null),stuck:gameState.players.map(()=>false),card:null};g.phase='Choose a pawn';gameState.turnIndex=Math.max(0,gameState.players.findIndex(p=>p.isBot));},
     canAct:(g,s)=>s>=0&&(g.phase==='Choose a pawn'?g.public.pieces[s]===null:s===gameState.turnIndex),

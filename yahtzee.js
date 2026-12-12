@@ -15,6 +15,7 @@
     ['star','Celestial Navigator','#fff0bd','#273651','Gold dice, a star-chart tray and an astronomer’s log.','gold','celestial-chart']
   ];
   function skin(el,t){
+    if (paintCartoonBoard(el,t[0])) return;
     const material=t[6],scene=['delft','alpine','riviera','kyoto','painted'].includes(material)?'life-art/':'table-art/';
     for(const [key,value] of Object.entries({'--estate-light':t[2],'--estate-dark':t[3],'--estate-scene':'url("'+scene+material+'.webp")','--die-grain':'url("tile-art/'+t[5]+'.webp")','--pip':t[5]==='obsidian'?'#ffedc9':'#28221c'}))el.style.setProperty(key,value);
   }

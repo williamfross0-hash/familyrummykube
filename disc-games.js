@@ -22,6 +22,7 @@
       id, drop?a:b, light, dark, (drop?a:b)+' board and matching engraved discs.',frame,mark
     ]);
     function skin(el, [id,,light,dark,,frame,mark]) {
+      if (paintCartoonBoard(el,id)) return;
       const image = drop ? 'estate-art/'+(id==='basic'?'civic':id)+'.webp' : 'life-art/'+id+'.webp';
       el.style.setProperty('--estate-scene','url("'+image+'")');
       el.style.setProperty('--estate-light',light);
@@ -43,7 +44,7 @@
     registerTable(mode,{
       name:title,min:2,max:2,deck:0,description:guide[0],help:[
         ['Your turn',guide[0]],['How to play',guide[1]],['Finish the game',guide[2]],
-        ['Choose a set','Open Shop and choose '+title+' sets. Ten optional sets cost 300,000 coins each. Your choice changes the board and both players’ discs on your screen. A win pays 500,000 Family Coins.']
+        ['Choose a set','Open Shop and choose '+title+' sets. Fifteen optional sets cost 300,000 coins each. Your choice changes the board and both players’ discs on your screen. A win pays 500,000 Family Coins.']
       ],
       start(g) {
         g.stock=[];gameState.players.forEach(p=>p.rack=[]);

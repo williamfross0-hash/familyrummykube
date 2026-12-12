@@ -86,6 +86,7 @@
     ['havana','Havana Mosaic','#e3d9a7','#685642','Mosaic glass','life-art/havana']
   ];
   function skin(el,t){
+    if (paintCartoonBoard(el,t[0])) return;
     el.style.setProperty('--estate-scene','url("'+t[5]+'.webp")');
     el.style.setProperty('--estate-dark',t[3]);el.style.setProperty('--go-surface',t[2]);
   }
@@ -122,7 +123,7 @@
       ['Capture','Stones of one color touching up, down, left or right form a group. The empty points touching it are its liberties. Fill the last liberty to capture the entire opposing group. Diagonals do not connect.'],
       ['Legal plays','A move must leave your group with at least one liberty after captures. A stone placement cannot recreate any earlier board position. You may always pass.'],
       ['Finish','Play out disputed groups before passing. Two passes in a row end the game immediately. Each stone on the board and each empty point surrounded only by your color scores one. Shared empty space scores nothing. Captures add no separate points. White gets 6.5 extra points for moving second. Highest score wins.'],
-      ['Sets and coins','The winner earns 500,000 Family Coins before separate bonuses. In Shop → Go sets, preview ten optional sets at 300,000 coins each. Each set changes the board, bowls and both colors of stone on your own screen.']],
+      ['Sets and coins','The winner earns 500,000 Family Coins before separate bonuses. In Shop → Go sets, preview fifteen optional sets at 300,000 coins each. Each set changes the board, bowls and both colors of stone on your own screen.']],
     start(g){g.stock=[];gameState.players.forEach(p=>p.rack=[]);
       const cells=Array(count).fill(0);g.positions=[cells.join('')];g.public={cells,last:-1,moves:0,passes:0,taken:[0,0]};g.phase='Place or pass';gameState.turnIndex=0;},
     moves(g,s,r,add){

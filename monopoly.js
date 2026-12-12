@@ -197,6 +197,7 @@
     },render
   });
   function skin(el,theme){
+    if (paintCartoonBoard(el,theme[0])) return;
     const [id,,light,dark]=theme;
     el.dataset.estateTheme=id;
     el.style.setProperty('--estate-squares','url("estate-art/'+id+'-squares.webp")');
@@ -207,7 +208,7 @@
     const basic=theme[0]==='basic';
     const icon=cardElement(el,'span','','estate-token');
     icon.title=pieces[i];icon.setAttribute('aria-label',pieces[i]);
-    icon.style.backgroundImage='url("estate-art/'+(basic?'metro':theme[0])+'-pieces.webp")';
+    icon.style.backgroundImage=cartoonById.has(theme[0]) ? 'url("'+cartoonById.get(theme[0]).dir+'tokens.webp")' : 'url("estate-art/'+(basic?'metro':theme[0])+'-pieces.webp")';
     icon.style.backgroundPosition=(i*100/7)+'% center';
     if(basic)icon.classList.add('estate-pewter');
   }

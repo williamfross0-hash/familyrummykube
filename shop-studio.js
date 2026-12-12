@@ -14,15 +14,18 @@
     'troll-prism':'Prism the Roller Skater',
     'troll-cinder':'Cinder the Drummer'
   };
-  const mascotIds=[...Object.keys(dolls),...animals];
-  const knownPet=id=>Object.hasOwn(dolls,id)||animals.includes(id);
-  function mascotName(id){return dolls[id] || id[0].toUpperCase()+id.slice(1);}
+  const mascotIds=[...Object.keys(dolls),...animals,...cartoonById.keys()];
+  const knownPet=id=>Object.hasOwn(dolls,id)||animals.includes(id)||cartoonById.has(id);
+  function mascotName(id){return cartoonById.get(id)?.name || dolls[id] || id[0].toUpperCase()+id.slice(1);}
   function paintMascot(el,id){
     if(el.dataset.pet===id)return;
     el.dataset.pet=id;
     const image=document.createElement('img');
     image.alt='';
-    image.src=Object.hasOwn(dolls,id) ? 'mascot-art/'+id.slice(6)+'.webp' : 'mascot-art/animals/'+id+'.webp';
+    const cartoon=cartoonById.get(id);
+    if(cartoon) el.style.setProperty('--mascot-animation',cartoon.motion);
+    else el.style.removeProperty('--mascot-animation');
+    image.src=cartoon ? cartoon.dir+'face-1.webp' : Object.hasOwn(dolls,id) ? 'mascot-art/'+id.slice(6)+'.webp' : 'mascot-art/animals/'+id+'.webp';
     if(animals.includes(id)) el.style.setProperty('--animal-motion-image','url("mascot-art/motion/'+id+'.webp")');
     else el.style.removeProperty('--animal-motion-image');
     el.replaceChildren(image);
@@ -31,6 +34,7 @@
   const emblemNames={'♛':'Crown','★':'Star','✿':'Flower','♦':'Diamond',
     compass:'Compass rose',anchor:'Anchor',mountains:'Mountain peaks',music:'Music notes',
     rocket:'Rocket',paw:'Paw print',moon:'Crescent moon',bolt:'Lightning bolt',leaf:'Leaf',heart:'Heart'};
+  for(const {id,name} of cartoonCollections) emblemNames[id]=name;
   const originalEmblems={'♛':'crown','★':'star','✿':'flower','♦':'diamond'};
   function design(value={}) {
     const color=(v,fallback)=>/^#[a-f\d]{6}$/i.test(v)?v:fallback;
@@ -42,7 +46,8 @@
     const d=design(value);
     const emblem=originalEmblems[d.emblem] || d.emblem;
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 144"><defs><pattern id="p" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M9 0 18 9 9 18 0 9Z" fill="none" stroke="${d.accent}" opacity=".24"/></pattern></defs><rect width="100" height="144" fill="${d.base}"/><rect width="100" height="144" fill="url(#p)"/><g stroke="${d.accent}" fill="none"><rect x="4" y="4" width="92" height="136" rx="8"/><rect x="8" y="8" width="84" height="128" rx="6"/><path d="M50 28 86 72 50 116 14 72Z" fill="${d.base}"/></g><g fill="${d.accent}" text-anchor="middle" font-family="serif"><text x="50" y="87" font-size="22" font-weight="bold">${d.initials}</text></g></svg>`;
-    return 'url("emblem-art/'+emblem+'.webp"),url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+    const image=cartoonById.has(emblem)?cartoonById.get(emblem).dir+'emblem.webp':'emblem-art/'+emblem+'.webp';
+    return 'url("'+image+'"),url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   }
   const custom={id:backId,name:'Family Monogram',cost:300000,
     ownerArt:p=>art(p?.id===myPlayerId?wallet.monogram:p?.studio?.design),
@@ -156,6 +161,7 @@
     panel('Seat mascots');
     for(const id of mascotIds){
       if(id===mascotIds[0])dlg.append(node('h3','Troll dolls'));
+      if(id===cartoonCollections[0].id)dlg.append(node('h3','Cartoon characters'));
       if(id==='fox')dlg.append(node('h3','Animals'));
       const item=catalog.get('Mascot/'+id);
       const b=button(item.name+' · '+(wallet.mascot===id?'Equipped':owned(item)?'Equip':'Adopt for 200,000 coins'),()=>{

@@ -76,7 +76,7 @@
     ['Follow the road','Collect every payday you pass. Apply other events only when you land on them. Home, Wedding Day, and Family Plans always stop your spin. Choose an option to finish your turn. You can carry a negative balance.'],
     ['Retire','Buy a home for $50,000 and sell it for $75,000 at retirement. A wedding costs $10,000 and adds $15,000 at retirement. Welcoming a child costs $10,000 and adds $20,000 at retirement. Each is optional.'],
     ['Win','Retired players wait while everyone finishes. Highest final savings wins. Equal highest balances share the win. Winning pays 500,000 Family Coins before separate bonuses. Game money and Family Coins are separate.'],
-    ['Themes','Shop → Life sets offers ten optional sets at 300,000 Family Coins each. Your choice changes the board, spinner, milestone cards, and every vehicle on your screen.']
+    ['Themes','Shop → Life sets offers fifteen optional sets at 300,000 Family Coins each. Your choice changes the board, spinner, milestone cards, and every vehicle on your screen.']
   ];
   registerTable('life',{name:'Life',min:2,max:8,deck:0,description:'Choose a path, spin through life’s milestones, and retire with the most savings.',help:rules,
     start(g){
@@ -115,6 +115,7 @@
     },render
   });
   function skin(el,[id,,light,dark]){
+    if (paintCartoonBoard(el,id,'life')) return;
     el.dataset.lifeTheme=id;
     el.style.setProperty('--estate-light',light);el.style.setProperty('--estate-dark',dark);
     el.style.setProperty('--estate-scene','url("life-art/'+id+'-road.webp")');
