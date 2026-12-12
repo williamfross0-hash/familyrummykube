@@ -1,10 +1,15 @@
 // Use the local player's view for action hints and settlement details.
 function roundRewardText() {
   if (!lastRoundCoinsEarned) return '';
-  const parts = ['40 for completing the hand'];
-  if (lastRoundCoinsEarned - lastStreakBonus === 190) parts.push('150 for winning');
-  if (lastStreakBonus) parts.push(lastStreakBonus + ' for three consecutive wins');
-  return '+' + lastRoundCoinsEarned + ' Family Coins · ' + parts.join(' + ') + ' · Balance ' + wallet.coins;
+  const base = lastRoundCoinsEarned - lastStreakBonus;
+  const scale = base >= 40000 ? 1000 : 1;
+  const format = n => n.toLocaleString('en-US');
+  const parts = base === 500 * scale
+    ? [format(base) + ' for winning ' + GAME_MODES[gameState.mode].name]
+    : [format(40 * scale) + ' for completing the hand'];
+  if (base === 190 * scale) parts.push(format(150 * scale) + ' for winning');
+  if (lastStreakBonus) parts.push(format(lastStreakBonus) + ' for three consecutive wins');
+  return '+' + format(lastRoundCoinsEarned) + ' Family Coins · ' + parts.join(' + ') + ' · Balance ' + format(wallet.coins);
 }
 (() => {
   function instruction(me) {

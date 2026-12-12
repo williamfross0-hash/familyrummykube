@@ -20,3 +20,12 @@
 .sol-selected,.sol-card:focus-visible{outline:3px solid #ffce58;outline-offset:-3px}
 .sol-selected::before{background:#ffe7a5;border-radius:2px}
 @media(max-width:600px){.sol-actions button{padding:.4em .5em}.sol-status{font-size:.83rem}.sol-wrap header{font-size:.85rem}.sol-wrap details{font-size:.83rem}.sol-card.castle-card[data-rank]::before{left:.1rem;top:.1rem}.sol-card.castle-card[data-rank]::after{right:.1rem;bottom:.1rem}}
+
+@media (orientation:landscape) and (max-height:540px) {
+  #screen-solitaire {padding:.35rem}
+  .sol-wrap {max-width:min(100%,140dvh)}
+  .sol-wrap header {padding:.22rem .45rem}
+  .sol-wrap h1 {font-size:1.25rem}
+  .sol-wrap details,.sol-status {margin:.15rem 0}
+  .sol-lane {--step:clamp(10px,calc((100dvh - 33cqw - 168px)/var(--spread-units)),28px)}
+}

@@ -31,13 +31,16 @@
         item.bubble.remove();active.delete(id);continue;
       }
       const selector='[data-back-owner="'+CSS.escape(id)+'"]';
-      const seat=Array.from($('screen-game').querySelectorAll(selector)).find(el=>el.offsetWidth && el.offsetHeight);
-      const rect=(seat || react).getBoundingClientRect();
+      if(!item.seat?.isConnected || !item.seat.offsetWidth || !item.seat.offsetHeight){
+        item.seat=Array.from($('screen-game').querySelectorAll(selector)).find(el=>el.offsetWidth && el.offsetHeight);
+      }
+      const rect=(item.seat || react).getBoundingClientRect();
       const b=item.bubble;
       b.style.left=Math.max(4,Math.min(innerWidth-b.offsetWidth-4,rect.left+(rect.width-b.offsetWidth)/2))+'px';
       b.style.top=Math.max(4,Math.min(innerHeight-b.offsetHeight-4,rect.top-b.offsetHeight+3))+'px';
     }
-    if(active.size)animation=requestAnimationFrame(place);
+    // A speech bubble follows a seat for less than three seconds.
+    if(active.size)animation=setTimeout(place,80);
   }
   function showReaction(id,index){
     const p=gameState?.players.find(p=>p.id===id);
@@ -57,7 +60,7 @@
     for(const conn of Object.values(guestConns))if(conn?.open)sendPeerMessage(conn,{type:'seat_reaction',id,reaction:index});
   }
   const clearNetwork=cleanupNetworking;
-  cleanupNetworking=function(){last.clear();for(const item of active.values())item.bubble.remove();active.clear();return clearNetwork();};
+  cleanupNetworking=function(){clearTimeout(animation);animation=0;last.clear();for(const item of active.values())item.bubble.remove();active.clear();return clearNetwork();};
 
   function compatible(id,n){
     if(id==='solitaire')return false;

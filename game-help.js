@@ -1,6 +1,17 @@
 // These opening instructions follow the rules used at this table. The detailed
 // scoring rules and illustrated examples from each game remain available below.
 const familyTurnGuides = {
+  candyland:['Pick a candy pawn. Tap Draw card when your name is shown.','Move to the next matching color, or the second match for a double. Picture cards go straight to the named landmark.','Arrows give shortcuts. Sticky licorice costs one turn. Reach Candy Castle first to win.'],
+  scrabble:['Choose the first square and direction. Type the whole word, including letters already on the board.','Cover the center on the first move. After that, connect to existing tiles. Every word formed must be in the ENABLE word list.','Use premium squares to score more. You may pass or select rack tiles to exchange. Open Full rules for scoring and the endgame.'],
+  yahtzee:['Roll five dice. Tap the ones to keep, then roll the rest. You have up to three rolls.','Choose a score in an empty box. It stays there, even if it is zero.','Fill all thirteen boxes. Highest total wins. Open Full rules for bonuses and extra Yahtzees.'],
+  chess:['Select your piece and then its destination. White starts.','Keep your king safe. If you promote a pawn, choose the new piece.','Checkmate the other king to win. Open Full rules for special moves and draws.'],
+  checkers:['Select a marked piece and its diagonal destination.','Take a jump whenever possible. Continue a multiple jump with the same piece.','Reach the far edge to become a king. Leave your opponent without a legal move to win.'],
+  battleship:['Use Show my fleet to see your ships. Return to Target sea to shoot.','Tap an untried square. A cross marks a hit. A dot marks a miss.','Sink the five opposing ships before your own fleet is sunk.'],
+  connectfour:['Choose any column with room. Your disc drops to the bottom or lands on the disc beneath it.','Take turns. Connect four of your discs across, down, or diagonally.','A full board without four in a row is a draw.'],
+  reversi:['Tap a marked square to trap opposing discs between two of yours.','Trapped discs flip in every straight line you complete. If a player has no move, their turn passes.','When neither side can play, the player with more discs wins. Equal counts are a draw.'],
+  chutes:['Choose an available animal and wait for everyone to pick.','Tap Spin. Move forward 1–6 squares. Land on a ladder to climb or on a chute to slide down. Follow the arrow to your new square.','Reach 100 first to win 500,000 Family Coins. If your spin goes past 100, stay put. A ladder ending on 100 also wins.'],
+  life:['Claim a vehicle. Choose Work for a free start or College for a higher salary after paying tuition.','Spin and follow the road. Collect each payday you pass. Stop at Home, Wedding, and Family to choose what happens next.','Everyone plays until retirement. The highest final savings wins. The shop has ten optional Life sets. Everyone sees every vehicle in their own chosen style.'],
+  monopoly:['Pick an available piece. The first player to claim it keeps it for the match.','Roll two dice and move around the board. Buy a vacant deed or auction it. Collect rent, build on complete colors, and mortgage deeds when you need cash.','Win 500,000 Family Coins by staying solvent after everyone else goes bankrupt, or by having the highest net worth after 40 turns each. Shop → Monopoly sets changes the board, cards, dice and pieces on your own screen.'],
   bergen: ['Make the two ends of the domino chain show the same number.', 'Place a tile on a matching end. If neither end fits, draw until you can play or only two tiles remain. Then pass.', 'Matching ends earns points during play. With two players race to 15. With three or four race to 10.'],
   blackjack: ['Beat the dealer’s total without going over 21.', 'Bet at least one coin. Choose Hit for another card or Stand to keep your total. Aces count as 1 or 11. Jacks, queens and kings count as 10.', 'Over 21 loses immediately. Otherwise you win if the dealer goes over 21 or finishes below you.'],
   blockdominoes: ['Be the first to use all your dominoes.', 'Match the number on one half of your tile to an open end. If it fits both ends, choose one. If nothing fits, pass.', 'An empty rack ends the hand. If everyone passes, compare the dots left in each rack. Fewer is better.'],
@@ -123,5 +134,5 @@ window.addEventListener('DOMContentLoaded', () => {
       tabs.querySelector('[data-tab="'+mode()+'"]')?.click();
     });
   }
-  $('help-panel-about').querySelector('h3').textContent='About 50 Family Games 5-95';
+  $('help-panel-about').querySelector('h3').textContent='About Family Games';
 });

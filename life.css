@@ -1,0 +1,24 @@
+.life-board {grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr))}
+.life-center {grid-area:2/2/9/9;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;gap:.25rem}
+.life-center .estate-deed {align-self:center;margin:.15rem;line-height:1.2}
+.life-token {background-image:var(--estate-squares);background-size:800% 500%;background-repeat:no-repeat}
+.life-note {padding:.35rem .5rem;background:#173b34;color:#fff8e8;font-size:.9rem;line-height:1.25}
+.life-game .estate-ledger :is(th,td):nth-child(3) {width:26%}
+.life-game .estate-ledger th:nth-child(2) {width:32%}
+.life-spinner {position:relative;container-type:inline-size;width:clamp(4.2rem,29%,11rem);aspect-ratio:1;flex:none;border:4px double var(--estate-dark);border-radius:50%;
+ background:repeating-conic-gradient(from -18deg,var(--estate-light) 0deg 34deg,var(--estate-dark) 34deg 36deg);
+ color:var(--estate-dark);box-shadow:0 2px 8px #0006}
+.life-spinner b {position:absolute;inset:33%;border-radius:50%;display:grid;place-items:center;background:var(--estate-dark);color:white;font:bold 21cqw/1 Georgia,serif}
+.life-number {position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:1%;transform:rotate(var(--angle));font:bold 12cqw/1.1 Georgia,serif}
+.life-needle {position:absolute;bottom:50%;left:47%;width:6%;height:39%;transform-origin:50% 100%;clip-path:polygon(50% 0%,100% 100%,0 100%);background:#a22822}
+.life-center .estate-square-preview {grid-row:1 / span 3}
+@container (max-width:520px){
+ .life-center .estate-deed strong {font-size:.88rem}
+ .life-center .estate-deed small {font-size:.65rem}
+ .life-note {font-size:.74rem;padding:.18rem .3rem}
+}
+.life-spinner::before {content:"";position:absolute;inset:2%;border-radius:50%;background:var(--estate-scene) center/cover;opacity:.19;pointer-events:none}
+.life-game[data-life-theme="metro"] .life-spinner,
+.life-game[data-life-theme="delft"] .life-spinner {border-width:6px}
+.life-game[data-life-theme="havana"] .life-spinner {box-shadow:0 0 0 2px #aa722c,0 3px 9px #0008}
+.life-game[data-life-theme="chicago"] .life-spinner {background:repeating-conic-gradient(from -18deg,#163952 0deg 34deg,#93d5ec 34deg 36deg);color:#e1f6ff;border-color:#9ed9f0}

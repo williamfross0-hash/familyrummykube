@@ -1,0 +1,23 @@
+.chutes-board {position:relative;isolation:isolate;grid-template:repeat(10,minmax(0,1fr))/repeat(10,minmax(0,1fr));background:var(--estate-light) var(--estate-scene) center/cover;container-type:inline-size}
+.chutes-cell {position:relative;min-width:0;min-height:0;border:1px solid #fff8;background:transparent;text-align:left;color:#1b2926;padding:0}
+.chutes-cell:focus-visible {outline:3px solid #fff;outline-offset:-3px}
+.chutes-label {position:absolute;top:0;left:0;display:flex;align-items:center;gap:.18em;padding:0 .18em;background:#fff9eaf2;color:#1c2b26;border-radius:0 0 .2em 0;font:700 clamp(8px,1.52cqw,17px)/1.2 system-ui;z-index:2}
+.chutes-label b {font-size:.82em}.chutes-up {color:#07513e}.chutes-down {color:#933a24}
+.chutes-routes {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 1px #fff9)}
+.chutes-rail,.chutes-rung {stroke:#174f44;stroke-width:.53}.chutes-rung {stroke-width:.4}
+.chutes-slide {stroke:#923f35;stroke-width:1.55;fill:none}.chutes-stripe {stroke:#ffcd94;stroke-width:.52;fill:none}
+.chutes-token {background-image:var(--chutes-pawns);background-size:800% 100%;background-repeat:no-repeat}
+.chutes-markers {position:absolute;inset:28% 1% 0;display:flex;align-content:center;align-items:center;justify-content:center;flex-wrap:wrap;pointer-events:none}
+.chutes-markers .chutes-token {width:48%;height:48%;max-width:3.2cqw;max-height:3.2cqw;border-radius:22%;outline:1px solid #5a493a}
+.chutes-markers.crowded .chutes-token {width:24%;max-width:24%}
+.chutes-picker {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90%,32rem);z-index:4}
+.chutes-start {display:flex;align-items:center;flex-wrap:wrap;gap:.12rem}.chutes-start .chutes-token {height:1.25rem;width:1.15rem}
+.chutes-note {background:#153c32;color:#fff9ea;padding:.35rem .5rem;line-height:1.25}
+.chutes-spinner {width:clamp(2.8rem,8vmin,5rem);background:repeating-conic-gradient(from -30deg,var(--estate-light) 0deg 58deg,var(--estate-dark) 58deg 60deg)}
+.chutes-game .estate-ledger th:nth-child(2) {width:62%}
+@media(max-height:600px),(max-width:650px){.chutes-note {font-size:.76rem;padding:.18rem .3rem}}
+.chutes-routes .chutes-traveled {filter:drop-shadow(0 0 .7px white)}
+.chutes-traveled .chutes-rail,.chutes-traveled .chutes-rung {stroke:#003427}
+.chutes-traveled .chutes-slide {stroke:#872009}
+.chutes-board::before {content:"";position:absolute;inset:0;background:#fff4dc36;pointer-events:none}
+.chutes-label {font-size:clamp(9px,1.85cqw,19px);background:#fff9f1}
