@@ -1,6 +1,8 @@
-# Version 3 Final
+# Version 4 Final
 
-This repository publishes the final Version 3 release from the root of main. All further development belongs in `williamfross0-hash/familygamesadv`. The live Version 3 release is in `williamfross0-hash/familyrummykube` on `version-3-final`.
+GitHub Pages publishes Version 4 Final from the root of main. The release branch is `version-4-final`. Version 5 development belongs in `williamfross0-hash/familygamesadv`.
+
+Version 3 Final is preserved in `williamfross0-hash/familyrummykube` on `version-3-final`.
 
 Version 2 Final is preserved in `williamfross0-hash/familyrummykube` on `version-2-final` at commit `99a914dd9634b1ce32c49938b0288633a9caada2`.
 

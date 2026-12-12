@@ -1,0 +1,21 @@
+.go-board.estate-board {display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));padding:3%;border:4px ridge var(--estate-dark);border-radius:2%;background:linear-gradient(115deg,color-mix(in srgb,var(--go-surface) 94%,transparent),color-mix(in srgb,var(--go-surface) 84%,transparent)),var(--estate-scene) center/cover;box-shadow:inset 0 0 8px #53381f80}
+.go-board .go-point {position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;background:transparent;opacity:1}
+.go-point::before,.go-point::after {content:'';position:absolute;pointer-events:none;background:#493b2a}
+.go-point::before {height:1px;left:0;right:0;top:50%}
+.go-point::after {width:1px;top:0;bottom:0;left:50%}
+.go-point:nth-child(9n+1)::before {left:50%}.go-point:nth-child(9n)::before {right:50%}
+.go-point:nth-child(-n+9)::after {top:50%}.go-point:nth-last-child(-n+9)::after {bottom:50%}
+.go-board .go-star {background:radial-gradient(circle at center,#493b2a 0 5%,transparent 6%)}
+.go-stone {z-index:1;display:inline-grid;place-items:center;width:89%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 -2px 3px #0004,0 2px 3px #0007}
+.go-black {color:#fff;background:radial-gradient(ellipse at 34% 25%,#737773,#262b2a 45%,#111715 78%,var(--estate-dark))}
+.go-white {color:#423c30;background:radial-gradient(ellipse at 34% 25%,white,#f1eee6 45%,var(--go-surface) 95%)}
+.go-last .go-stone::after {content:'';width:24%;aspect-ratio:1;border:2px solid currentColor;border-radius:50%}
+.go-point:enabled:hover,.go-point:focus-visible {outline:2px solid var(--estate-dark);outline-offset:-2px}
+.disc-player .go-stone {width:1.6rem}
+.go-bowls {display:flex;justify-content:center;gap:.7rem;padding:.3rem}
+.go-bowl {box-sizing:border-box;display:inline-flex;position:relative;align-items:flex-start;justify-content:center;width:2rem;height:1.25rem;border-radius:46% 46% 42% 42% / 35% 35% 63% 63%;border:2px solid var(--estate-dark);background:linear-gradient(180deg,#291d18 8%,transparent 56%,#25191399),var(--estate-scene) center/cover;box-shadow:inset 0 -2px 3px #24180ca6,0 1px 2px #120f0bb3}
+.go-bowl .go-stone {width:39%;height:auto;flex:none;margin-inline:-3%;align-self:flex-start}
+.go-bowl .go-stone:nth-child(2) {align-self:center}
+.go-row,.go-column {position:absolute;color:#463927;font:650 clamp(8px,1.2vmin,13px)/1 system-ui;pointer-events:none}
+.go-row {left:-.75em;top:50%;transform:translateY(-50%)}
+.go-column {top:-.75em;left:50%;transform:translateX(-50%)}

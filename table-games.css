@@ -47,9 +47,30 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
 .extra-board.memory-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  max-width: 25rem;
+  width: min(100%, 62rem);
   margin-inline: auto;
 }
-.memory-grid .extra-cell { min-width: 0; text-align: center; }
-.memory-grid .extra-cell { height: clamp(2.6rem, 6vh, 4rem); font-size: .75rem; }
-.memory-grid img { display: block; height: 62%; max-width: 100%; object-fit: contain; margin: auto; }
+.memory-grid .extra-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .12rem;
+  min-width: 0;
+  height: clamp(3rem, 10dvh, 7rem);
+  padding: .15rem .2rem;
+  font-size: clamp(.8rem, 1.8vmin, 1.1rem);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.memory-grid img {
+  display: block;
+  min-height: 0;
+  max-width: 100%;
+  height: 64%;
+  object-fit: contain;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .extra-board.memory-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .memory-grid .extra-cell { height: clamp(2.6rem, 7dvh, 4.25rem); }
+}
