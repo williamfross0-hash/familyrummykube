@@ -327,7 +327,7 @@
         pet.style.left=home[0]+'%';pet.style.top=home[1]+'%';track.append(pet);
         if(!wallet.stillMascot && !matchMedia('(prefers-reduced-motion: reduce)').matches){
           const jumps=4+i,frames=[];
-          for(let n=0;n<=jumps*2;n++)frames.push({transform:'translateY('+(n%2?-(18+i*2):0)+'%)',offset:n/(jumps*2)});
+          for(let n=0;n<=jumps*2;n++)frames.push({transform:'translateY('+(n%2?-(36+i*4):0)+'%)',offset:n/(jumps*2)});
           pet.firstElementChild.animate(frames,{duration:3000,easing:'linear'});
           const start=[0,1,3,2][i],direction=i%2?-1:1;
           const route=[home,...Array.from({length:4},(_,n)=>corners[(start+direction*(n+1)+8)%4]),home];
