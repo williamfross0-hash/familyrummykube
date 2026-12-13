@@ -228,10 +228,7 @@
     const faces=t.dice.map(n=>cardElement(track,'span',String.fromCodePoint(0x267f+n),'estate-die'));
     track.setAttribute('aria-label','Rolled '+t.dice.join(' and '));
     if(lastRoll!==key&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-      const travel=track.animate([{left:'0%',transform:'translateX(0)'},{left:'100%',transform:'translateX(-100%)'}],{duration:950,easing:'ease-out'});
-      faces.forEach((face,i)=>face.animate([{transform:'rotate(-540deg)'},{transform:'rotate(0)'}],{duration:950+i*15,easing:'ease-out'}));
-      let count=0;const tick=setInterval(()=>{if(!track.isConnected||travel.playState==='finished'){clearInterval(tick);faces.forEach((f,i)=>f.textContent=String.fromCodePoint(0x267f+t.dice[i]));return;}
-        faces.forEach((f,i)=>f.textContent=String.fromCodePoint(0x2680+(count+i*3)%6));count++;},85);
+      FGDice.overlay(stage.parentElement,t.dice,[],'#b81930','#fffae9');
     }
     lastRoll=key;
   }

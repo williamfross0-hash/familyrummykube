@@ -1,6 +1,7 @@
 // These opening instructions follow the rules used at this table. The detailed
 // scoring rules and illustrated examples from each game remain available below.
 const familyTurnGuides = {
+  craps:['Bring Family Coins to the table or sit out. Pick a bet and confirm the amount in multiples of 1,000.','The shooter rolls for everyone. Pass wins on 7 or 11, loses on 2, 3 or 12 and otherwise sets a point.','Once a point is set, Pass needs it again before 7. Don’t Pass needs 7 first. Optional odds pay according to the point.'],
   go:['Black goes first. Tap an empty intersection to place a stone.','Surround a connected group on every open side to capture it. Keep at least one open side for your own group.','Play out any disputed stones. Pass when you are finished. Two straight passes score stones and surrounded empty points. White starts scoring with 6.5 extra points.'],
   candyland:['Pick a candy pawn. Tap Draw card when your name is shown.','Move to the next matching color, or the second match for a double. Picture cards go straight to the named landmark.','Arrows give shortcuts. Sticky licorice costs one turn. Reach Candy Castle first to win.'],
   scrabble:['Choose the first square and direction. Type the whole word, including letters already on the board.','Cover the center on the first move. After that, connect to existing tiles. Every word formed must be in the ENABLE word list.','Use premium squares to score more. You may pass or select rack tiles to exchange. Open Full rules for scoring and the endgame.'],

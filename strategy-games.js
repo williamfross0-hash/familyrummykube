@@ -64,21 +64,37 @@
     };
     const themes=window.familyStrategySets.map(([id,a,b,frame,light,dark,mark],i)=>[id,titles[mode][i],light,dark,name+' board and matching pieces.',frame,mark]);
     function skin(el,t){
+      if(sea)el.dataset.fleetStyle=t[0];
+      else el.dataset.court=t[0];
       if (paintCartoonBoard(el,t[0])) return;
       el.style.setProperty('--strategy-atlas','url("strategy-art/'+t[0]+'.webp")');el.style.setProperty('--estate-scene','url("'+(sea?'estate-art/'+(t[0]==='basic'?'civic':t[0]):mode==='checkers'?'chutes-art/'+t[0]+'-board':'life-art/'+t[0])+'.webp")');el.style.setProperty('--estate-light',t[2]);el.style.setProperty('--estate-dark',t[3]);el.style.setProperty('--disc-frame',t[5]);el.style.setProperty('--disc-mark',JSON.stringify(t[6]));}
     function artwork(el,index){
       const icon=cardElement(el,'span','','strategy-artwork');
       icon.style.backgroundPosition=(index%7*100/6)+'% '+(Math.floor(index/7)*50)+'%';
+      if(!sea){
+        const id=el.closest('[data-court]').dataset.court;
+        const col=index<12?index%6:6+index%2;
+        const dark=index<12?index>=6:index>=14;
+        icon.style.background='url("court-art/'+id+'.webp") '+(col*100/7)+'% '+(dark?100:0)+'% / 800% 200% no-repeat';
+        icon.style.filter='drop-shadow(0 0 1px '+(dark?'#fff9dd':'#241400')+') drop-shadow(0 2px 1px #130a0599)';
+        icon.style.animation='none';
+      }
+      if(sea && index>=16){
+        const id=el.closest('[data-fleet-style]')?.dataset.fleetStyle||'basic';
+        icon.style.background='url("fleet-art/'+id+'.webp") center '+((index-16)*25)+'% / 100% 500% no-repeat';
+        icon.style.filter='drop-shadow(0 2px 2px #0009)';
+        icon.style.animation='none';
+      }
       icon.setAttribute('aria-hidden','true');return icon;
     }
-    function token(el,t,i){artwork(el,sea?16+i%5:mode==='chess'?(i%6)+(i%2)*6:12+(i%4));}
+    function token(el,t,i){artwork(el,sea?16+i%5:mode==='chess'?5+(i%2)*6:12+2*(i%2));}
     function preview(stage){
       const board=cardElement(stage,'div','','estate-board disc-board strategy-board');board.style.setProperty('--cols',w);board.style.setProperty('--rows',w);
       const chessRow=[1,2,3,4,5,3,2,1];
       for(let i=0;i<w*w;i++){const x=i%w,y=Math.floor(i/w),cell=cardElement(board,'div','','disc-cell strategy-cell');cell.style.gridArea=(y+1)+' / '+(x+1);if((x+y)%2)cell.classList.add('shade');
         if(mode==='chess'&&(y<2||y>5))artwork(cell,(y<2?6:0)+(y===0||y===7?chessRow[x]:0));
-        if(mode==='checkers'&&(x+y)%2&&(y<3||y>4))artwork(cell,y<3?14:12);
-        if(sea&&[25,26,74].includes(i))cardElement(cell,'b',i===74?'·':'×','fleet-shot');
+        if(mode==='checkers'&&(x+y)%2&&(y<3||y>4))artwork(cell,(y<3?14:12)+(i===1||i===62?1:0));
+        if(sea&&[25,26,74].includes(i))cardElement(cell,'b',i===74?'·':'×',i===74?'fleet-shot':'fleet-shot hit');
       }
       if(sea)for(const [i,len,ship] of [[23,5,16],[51,4,17],[65,3,18],[82,3,19],[7,2,20]]){const hull=cardElement(board,'div','','fleet-hull');hull.style.gridArea=(1+Math.floor(i/10))+' / '+(1+i%10)+' / span 1 / span '+len;artwork(hull,ship);}
     }
@@ -109,7 +125,7 @@
           const pos=mode==='chess'?String.fromCharCode(97+at%8)+(8-(at>>3)):square(at,w);
           const value=sea?v.table.shots[home?1-seat:seat][at]:v.table.cells[at];
           const symbol=sea?(['','·','×'][value]||(home&&v.fleet[at]?'▰':'')):mode==='chess'?value:value?(Math.abs(value)===2?'♛':'●'):'';
-          if(sea&&value)cardElement(cell,'b',value===2?'×':'·','fleet-shot');
+          if(sea&&value)cardElement(cell,'b',value===2?'×':'·',value===2?'fleet-shot hit':'fleet-shot');
           if(!sea&&value){
             if(mode==='chess')artwork(cell,'♙♖♘♗♕♔♟♜♞♝♛♚'.indexOf(value));
             else artwork(cell,12+(value<0?2:0)+(Math.abs(value)===2?1:0));
@@ -132,4 +148,15 @@
         $('turn-status-text').textContent=gameState.players[gameState.turnIndex].name+' · '+v.phase;
       }});
   }
+})();
+(()=>{
+ const style=document.createElement('style');
+ style.textContent=`
+ [data-fleet-style][data-fleet-style] .strategy-board .strategy-cell{background:linear-gradient(140deg,#11627acd,#062538da);border:1px solid #a4e2f856}
+ [data-fleet-style] .strategy-board .strategy-cell.shade{background:linear-gradient(140deg,#155a71cc,#022b42e0)}
+ [data-fleet-style] .strategy-board button.strategy-cell:enabled:is(:hover,:focus-visible){background:#31839bcc;outline:2px solid #fff3c6;outline-offset:-2px}
+ [data-fleet-style] .fleet-hull .strategy-artwork{filter:drop-shadow(0 1px 1px #001) drop-shadow(0 0 1px #ffffffb0)!important}
+ [data-fleet-style] .fleet-shot{display:grid;place-items:center;min-width:1em;height:1em;color:white;box-shadow:0 0 0 1px white,0 2px 4px #001a}
+ [data-fleet-style] .fleet-shot.hit{background:#ba1724}
+ `;document.head.append(style);
 })();

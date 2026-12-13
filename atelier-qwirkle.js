@@ -68,8 +68,16 @@
         A.add(add,'Pass',()=>advance(g,s,false),0);
       }
     },
+    sample(){
+      const cells={};
+      for(let i=0;i<6;i++){cells[i+',2']=i;cells['2,'+i]=6*i+2;}
+      for(let i=0;i<4;i++)cells[(i+1)+',5']=31+i;
+      return {cells};
+    },
     board(stage,side,v,sites,pick){
       A.grid(stage,v.table.cells,sites,(b,i)=>{b.textContent=shapes[i%6];b.classList.add('at-gem');b.style.color=A.colors[i/6|0];b.title=label(i);b.setAttribute('aria-label',label(i));},pick);
+      if(!side)return;
       A.text(side,'Your rack · '+v.rack.map(label).join(' / '));A.text(side,v.table.left+' tiles in bag'+(v.table.need?' · Opening line requires '+v.table.need:''));
     }});
 })();
+

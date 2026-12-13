@@ -1,4 +1,4 @@
-# Version 5 Final
+# Version 5.1 Final
 
 ## Handoff and release workflow
 
@@ -6,7 +6,9 @@ Start all feature work, fixes, art, help updates, and verification in `williamfr
 
 When the user says **sync work**, bring the current production site in `williamfross0-hash/familyrummykube` up to date with the verified development site, including game scripts, art, rules and fixes. Preserve production release labeling and previous release branches. Update the appropriate release branch and production `main`, publish the production site, and verify the live release.
 
-Production 5.0 is published from `main` and recorded on `version-5-final`.
+Production 5.1 is published from `main` and recorded on `version-5.1-final`.
+
+Version 5.0 Final is preserved on `version-5-final`.
 
 Version 4.8 Final is preserved on `version-4.8-final`.
 
@@ -19,3 +21,4 @@ The compact startup pack and `game-playerbacks.bundle.txt` decode to the same HT
 ## Help documentation
 
 Every request to update Help or help docs includes the illustrated player guide. Update the saved Family-Games-Illustrated-Player-Guide.pdf and publish its current web copy at the repository root alongside the in-game rules, Features and Controls. Keep all pages, links, bookmarks, illustrations and instructions in sync. Refresh the PDF version query on both links in unlock.js and bump the loader query in index.html. Test the Help selector, preview, open and download links on the deployed site. Include the PDF when syncing to production and check release labels and site links for the destination.
+

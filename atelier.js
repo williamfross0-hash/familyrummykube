@@ -18,7 +18,7 @@ const atelier = (() => {
     const board=el(root,'div','','at-grid');board.style.setProperty('--cols',x1-x0+1);board.style.setProperty('--rows',y1-y0+1);
     const legal=new Set(positions);
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const k=key(x,y),b=el(board,'button','','at-cell');b.type='button';b.disabled=!legal.has(k)||isHostDisconnected;
+      const k=key(x,y),b=el(board,root.inert?'div':'button','','at-cell');b.type='button';b.disabled=!legal.has(k)||isHostDisconnected;
       b.setAttribute('aria-label',k);if(k in cells)paint(b,cells[k],k);else if(legal.has(k))b.textContent='·';
       if(!b.disabled)b.onclick=()=>pick(k);
     }
@@ -39,6 +39,7 @@ const atelier = (() => {
     const variants=['','Art Deco','Riviera','Alpine','Mesa','London','Delft','Havana','Kyoto','Watercolor','Blueprint'];
     const themes=window.familyStrategySets.map(([id,a,b,frame,light,dark],i)=>[id,i?variants[i]+' '+cfg.set:cfg.set,light,dark,cfg.name+' board and pieces.',frame]);
     function skin(node,t){
+      node.dataset.atSet=t[0];
       node.style.setProperty('--at-hero','url("atelier-art/'+mode+'.webp")');
       if(!paintCartoonBoard(node,t[0])){
         node.style.setProperty('--estate-scene',t[0]==='basic'?'var(--at-hero)':'url("estate-art/'+t[0]+'.webp")');
@@ -47,7 +48,12 @@ const atelier = (() => {
       node.style.setProperty('--at-edge',t[5]||t[3]);
     }
     const current=registerBoardShop({mode,title:cfg.name+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300000,skin,
-      preview(stage,t){const sample=el(stage,'div','','at-preview');el(sample,'span',t[1]);},token(){}});
+      preview(stage,t){
+        const sample=el(stage,'div','','at-stage at-preview at-'+mode);
+        sample.inert=true;
+        sample.setAttribute('aria-hidden','true');
+        cfg.board(sample,null,{table:cfg.sample()},[],()=>{},'');
+      },token(){}});
     let selection='',stamp='';
     registerTable(mode,{name:cfg.name,min:cfg.min,max:cfg.max,deck:0,description:cfg.help[0][1],help:[...cfg.help,['Table sets','Open Shop and choose '+cfg.name+' sets to preview and equip a finish for your board.']],
       start(g){g.stock=[];gameState.players.forEach(p=>p.rack=[]);gameState.turnIndex=0;g.score=fgZeros();cfg.start(g);},
@@ -84,3 +90,4 @@ const atelier = (() => {
   function cheer(g,seat){g.mascotMoments??=fgZeros();g.mascotMoments[seat]++;}
   return {cheer,el,text,dirs,key,point,neighbor,frontier,grid,mix,finish:format,add:addMove,register,colors:dirt};
 })();
+

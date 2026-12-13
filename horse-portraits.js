@@ -78,7 +78,7 @@
     const head = element('svg',{width:200,height:200,overflow:'hidden'});
     const portrait = quarter
       ? element('image',{href:photo.getAttribute('src'),width:200,height:200,
-          transform:pose === 1 ? 'translate(200 0) scale(-1 1)' : 'none'})
+          transform:pose === 1 ? 'translate(200 0) scale(-1 1)' : 'translate(0 0)'})
       : element('image',{href:'deck-art/horses/'+rank+'-looks.webp?v=clear',
           x:-800*pose,width:3400,height:200});
     head.append(portrait);

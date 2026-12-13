@@ -128,18 +128,18 @@
   }
   function preview(stage,theme){
     const board=cardElement(stage,'div','','estate-board life-board'),center=cardElement(board,'div','','estate-center life-center');
-    const dial=cardElement(center,'div','','life-spinner');for(let n=1;n<=10;n++)cardElement(dial,'span',String(n),'life-number').style.setProperty('--angle',(n-1)*36+'deg');cardElement(dial,'i','','life-needle');cardElement(dial,'b','4');
+    const dial=cardElement(center,'div','','life-spinner');FGSpinner.mount(dial,10,4,'preview',false);
     stops.forEach(([name],i)=>{const cell=cardElement(board,'div','','estate-space');cell.style.gridArea=(i<9?9-i:i<17?1:i<25?i-15:9)+' / '+(i<9?1:i<17?i-7:i<25?9:33-i);art(cell,i);cell.title=name;cardElement(cell,'small',String(i+1));if(i===2||i===11)token(cell,theme,i===2?0:2);});
   }
   const currentTheme=registerBoardShop({mode:'life',title:'Life sets',themes,ownedKey:'lifeSets',selectedKey:'lifeTheme',cost:300000,skin,token,preview});
   const compact=matchMedia('(max-height:600px), (max-width:650px) and (max-height:899px)');
-  let expanded=false,roundId=null,inspected=null,lastSpin=-1;
+  let expanded=false,roundId=null,inspected=null;
   compact.addEventListener('change',()=>{
     const stats=document.querySelector('.life-stats');if(stats)stats.open=!compact.matches||expanded;
   });
   function render(root,me,v){
     const t=v.table,theme=currentTheme(),mine=gameState.players.indexOf(me),picking=v.phase==='Choose a vehicle';
-    if(roundId!==v.id){roundId=v.id;inspected=null;expanded=false;lastSpin=-1;}
+    if(roundId!==v.id){roundId=v.id;inspected=null;expanded=false;}
     const send=choice=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice});
     const main=cardPanel(root,'Life · '+theme[1]);main.classList.add('estate-game','life-game');skin(main,theme);
     const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage');
@@ -193,15 +193,8 @@
       });
       cardElement(actions,'small',t.piece[mine]===null?'Tap an available vehicle.':'Your vehicle · '+vehicles[t.piece[mine]]);
     }else{
-      const dial=cardElement(center,'div','','life-spinner');dial.setAttribute('aria-label',t.spin?'Spin result '+t.spin:'Spinner');
-      for(let i=0;i<10;i++){
-        const n=cardElement(dial,'span',String(i+1),'life-number');n.style.setProperty('--angle',(i*36)+'deg');
-      }
-      const needle=cardElement(dial,'i','','life-needle');const angle=Math.max(0,t.spin-1)*36;needle.style.transform='rotate('+angle+'deg)';
-      if(t.serial&&lastSpin!==t.serial&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-        needle.animate([{transform:'rotate('+(angle-720)+'deg)'},{transform:'rotate('+angle+'deg)'}],{duration:750,easing:'ease-out'});
-      }
-      lastSpin=t.serial;cardElement(dial,'b',t.spin?String(t.spin):'•');
+      const dial=cardElement(center,'div','','life-spinner');
+      FGSpinner.mount(dial,10,t.spin,v.id+'/'+t.serial,!!t.serial);
       card=cardElement(center,'div','','estate-deed');inspect(inspected??t.pos[gameState.turnIndex]);
       for(const [i,move] of v.choices.entries()){
         const btn=cardElement(actions,'button',move.label,'castle-action');btn.disabled=isHostDisconnected;btn.onclick=()=>send(i);

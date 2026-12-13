@@ -117,7 +117,16 @@
       },feat.kind==='F'?(t.left<12?4:-2):feat.kind==='M'?5:2);});
       A.add(add,'Skip follower',()=>resolve(g,s),0);
     },
+    sample(){
+      const cells={};
+      const rows=[[4,4,1,0,1],[1,21,20,22,4],[4,0,4,0,1]];
+      const turns=[[1,3,0,0,0],[0,1,1,2,1],[3,2,2,2,0]];
+      rows.forEach((row,y)=>row.forEach((type,x)=>cells[A.key(x,y)]={type,rot:turns[y][x]}));
+      return {cells};
+    },
     board(stage,side,v,sites,pick,selection){const t=v.table;A.grid(stage,t.cells,sites,paint,pick);
+      if(!side)return;
       const sample=A.el(side,'div','','at-land-sample');paint(sample,{type:t.draw,rot:t.cells[t.last]?.rot||0,...(v.phase==='Place landscape tile'?{rot:(parseInt(selection.split(' ')[1])||0)/90}:{})});
       A.text(side,t.left+' tiles left · '+t.supply.join(' / ')+' followers available');}});
 })();
+

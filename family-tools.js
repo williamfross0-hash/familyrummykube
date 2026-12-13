@@ -17,7 +17,7 @@
   function fits(mode,n){
     return mode==='solitaire'?n===1:fitsMultiplayerTable(mode,n);
   }
-  const quick=new Set('blackjack battleship candyland chutes concentration connectfour crazyeights drawdominoes gofish golf knockoutwhist ninetynine oldmaid poker holdem slapjack thirtyone war'.split(' '));
+  const quick=new Set('craps blackjack battleship candyland chutes concentration connectfour crazyeights drawdominoes gofish golf knockoutwhist ninetynine oldmaid poker holdem slapjack thirtyone war'.split(' '));
   const long=new Set('bridge canasta chess cribbage life monopoly pinochle scrabble spades tournament'.split(' '));
   const simple=new Set('candyland chutes concentration connectfour crazyeights gofish golf oldmaid sevens slapjack war uno blockdominoes drawdominoes'.split(' '));
   const advanced=new Set('bridge canasta chess cribbage go holdem monopoly ohhell pinochle spades tournament'.split(' '));

@@ -138,6 +138,9 @@
       });
       if(!count||(!t.cardsLeft&&!t.market.length)){A.add(add,'Pass',()=>{if(++t.passes>=gameState.players.length)settle(g);else next(g,s);},-5);}
     },
+    sample(){
+      return {owner:edges.map((_,i)=>i%8===0?i%3:-1)};
+    },
     board(stage,side,v){
       const t=v.table,ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.classList.add('at-map');svg.setAttribute('viewBox','0 0 600 390');svg.setAttribute('role','img');svg.setAttribute('aria-label','North American railway route map');stage.append(svg);
       function mark(tag,attrs,txt){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(txt)e.textContent=txt;svg.append(e);return e;}
@@ -149,8 +152,10 @@
         const title=document.createElementNS(ns,'title');title.textContent=routeName(edges[i])+' · '+n+' · '+(c===8?'gray':colors[c]);line.append(title);
         mark('text',{x:(x1+x2)/2,y:(y1+y2)/2,'font-size':10,'text-anchor':'middle','font-weight':'bold',stroke:'#faeac9','stroke-width':2.5,'paint-order':'stroke'},String(n));});
       for(const [name,x,y] of cities){mark('circle',{cx:x*6,cy:y*3.7,r:4,fill:'#462617'});mark('text',{x:x*6,y:y*3.7+13,'text-anchor':'middle','font-size':11,fill:'#201a12',stroke:'#efdfb9','stroke-width':3,'paint-order':'stroke'},name);}
+      if(!side)return;
       A.text(side,'Trains remaining · '+t.trains.join(' / '));if(t.final!==null)A.text(side,'Final turns left · '+t.final);
       A.text(side,'Display · '+t.market.map(c=>colors[c]).join(', '));A.text(side,'Your hand · '+colors.map((c,i)=>[c,v.rack.filter(x=>x===i).length]).filter(p=>p[1]).map(p=>p.join(' ×')).join(', '));
       for(const i of v.tickets)A.text(side,'Ticket · '+ticketName(i));
     }});
 })();
+

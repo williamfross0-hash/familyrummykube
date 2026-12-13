@@ -59,12 +59,17 @@
       });
       if(t.guesses)A.add(add,'End guessing',()=>switchTeam(g),2);
     },
+    sample(){
+      const words='Crown Atlas Piano Lake Pearl Sun Bell Copper Rose Jet Pine Key Bridge Moon Star Bank Frost Horse Ring Cape Kite Palm Wave Torch Silk'.split(' ');
+      return {words,revealed:{2:1,5:0,9:2,16:1,23:0}};
+    },
     board(stage,side,v,sites,pick){
       const t=v.table;const board=A.el(stage,'div','','at-words');t.words.forEach((w,i)=>{
         const k=A.key(i%5,i/5|0),c=t.revealed[i]??v.intel?.[i];
-        const b=A.el(board,'button',w,'at-word');b.disabled=!sites.includes(k)||isHostDisconnected;b.onclick=()=>pick(k);
+        const b=A.el(board,stage.inert?'div':'button',w,'at-word');b.disabled=!sites.includes(k)||isHostDisconnected;b.onclick=()=>pick(k);
         if(c!=null){b.dataset.agent=c;A.el(b,'small',(t.revealed[i]===null?'Key · ':'')+['Red','Blue','Civilian','Assassin'][c]);}
       });
+      if(!side)return;
       A.text(side,'Agents left · Red '+t.remaining[0]+' / Blue '+t.remaining[1]);
       A.text(side,'Red spymaster · '+gameState.players[0].name+' / Blue spymaster · '+gameState.players[1].name);
       if(t.clue)A.text(side,'Clue · '+t.clue+' '+(t.number===10?'unlimited':t.number)+' · '+t.guesses+' guessed');
@@ -74,3 +79,4 @@
         A.el(form,'button','Submit clue','castle-action');form.onsubmit=e=>{e.preventDefault();sendAction({type:'atelierClue',round:v.id,turn:v.turn,word:input.value.trim(),count:Number(count.value)});};}
     }});
 })();
+

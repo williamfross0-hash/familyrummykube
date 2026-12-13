@@ -67,13 +67,14 @@
     ['Finish','After everyone fills 13 boxes, the highest total wins. Equal high scores share the win. A human winner earns 500,000 Family Coins.'],
     ['Choose a set','Open Shop → Yahtzee sets. Each 300,000-coin set changes your dice, tray and scorecard on your screen. On a phone with three or more players, use Compare with to see another player’s scores beside yours.']
   ];
+  let lastThrow='';
   registerTable('yahtzee',{name:'Yahtzee',description:'Roll five dice and fill a thirteen-box scorecard.',min:2,max:8,deck:0,help:guide,
     start(g){g.stock=[];gameState.players.forEach(p=>p.rack=[]);g.public={dice:Array(5).fill(0),held:Array(5).fill(false),rolls:0,sheets:gameState.players.map(()=>({boxes:Array(13).fill(null),bonus:0}))};gameState.turnIndex=0;g.phase='Roll or score';},
     moves(g,s,r,add){
       const t=g.public,sheet=t.sheets[s],options=t.rolls?offers(t.dice,sheet):[];
       const counts=Array(7).fill(0);t.dice.forEach(v=>counts[v]++);let best=6;for(let i=5;i>=1;i--)if(counts[i]>counts[best])best=i;
       if(t.rolls<3){
-        if(!t.held.every(Boolean))add(t.rolls?'Roll again':'Roll five dice',()=>{t.rolls++;t.dice=t.dice.map((v,i)=>t.held[i]?v:1+Math.floor(Math.random()*6));},35,null,'roll');
+        if(!t.held.every(Boolean))add(t.rolls?'Roll again':'Roll five dice',()=>{t.rolls++;t.throwId=(t.throwId||0)+1;t.dice=t.dice.map((v,i)=>t.held[i]?v:1+Math.floor(Math.random()*6));},35,null,'roll');
         if(t.rolls)t.dice.forEach((v,i)=>add((t.held[i]?'Release ':'Hold ')+(i+1),()=>{t.held[i]=!t.held[i];},(v===best)!==t.held[i]?45:-100,null,'die'+i));
       }
       for(const {points,i,bonus} of options)add(names[i]+' · '+points,()=>{
@@ -88,6 +89,11 @@
       function bind(b,key){b.disabled=!choices.has(key)||isHostDisconnected;b.onclick=()=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:choices.get(key)});}
       cardElement(left,'strong',gameState.players[turn].name+' · Roll '+t.rolls+' of 3','y-title');const rack=cardElement(left,'div','','y-rack');
       t.dice.forEach((v,i)=>{const b=cardElement(rack,'button','','y-cup');die(b,v);b.setAttribute('aria-label','Die '+(i+1)+': '+(v||'unrolled'));b.setAttribute('aria-pressed',String(t.held[i]));cardElement(b,'small',t.held[i]?'Held':'');bind(b,'die'+i);});
+      const throwKey=v.id+'/'+t.throwId;
+      if(t.rolls && throwKey!==lastThrow){
+        lastThrow=throwKey;
+        FGDice.overlay(left,t.dice,t.held,theme[2],theme[3]);
+      }
       const roll=cardElement(left,'button',t.rolls?'Roll again':'Roll five dice','castle-action');bind(roll,'roll');
       const table=cardElement(sheet,'table'),header=table.createTHead().insertRow();cardElement(header,'th','Scorecard');
       gameState.players.forEach((p,i)=>{const th=cardElement(header,'th',p.name);th.dataset.backOwner=p.id;if(i===turn)th.setAttribute('aria-current','true');});

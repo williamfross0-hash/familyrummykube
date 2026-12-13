@@ -46,13 +46,27 @@
       }});
       if(!any)A.add(add,'Retire this color',()=>{t.out[c]=true;advance(g);});
     },
+    sample(){
+      const cells={};
+      for(let c=0;c<4;c++){
+        const [cx,cy]=corners[c];
+        for(const [i,x,y] of [[16,0,0],[5,3,3],[6,5,5],[18,7,7]]){
+          for(const [a,b] of forms[i][0]){
+            const u=x+a,v=y+b;
+            cells[A.key(cx?19-u:u,cy?19-v:v)]=c;
+          }
+        }
+      }
+      return {cells};
+    },
     board(stage,side,v,sites,pick,selection){
       const t=v.table,c=t.color;const [name,num]=(selection||'').split(' · '),form=forms[names.indexOf(name)]?.[Number(num)-1];
       if(form){const sample=A.el(side,'div','','at-shape');sample.style.setProperty('--pigment',hues[c]);
         for(const [x,y] of form){const cell=A.el(sample,'i');cell.style.gridArea=(y+1)+' / '+(x+1);}}
-      A.text(side,['Blue','Yellow','Red','Green'][c]+' · '+t.left[c].length+' pieces left');
+      if(side)A.text(side,['Blue','Yellow','Red','Green'][c]+' · '+t.left[c].length+' pieces left');
       const grid=A.grid(stage,t.cells,sites,(b,i)=>{b.classList.add('at-acrylic');b.style.setProperty('--pigment',hues[i]);},pick,[0,0,19,19]);
       // A legal bounding-box origin may already hold a different piece.
       if(form)for(const b of grid.querySelectorAll('button:enabled')){const [x,y]=A.point(b.getAttribute('aria-label'));const highlight=on=>{for(const [a,d] of form)grid.children[(y+d)*20+x+a]?.classList.toggle('at-ghost',on);};b.onmouseenter=b.onfocus=()=>highlight(true);b.onmouseleave=b.onblur=()=>highlight(false);}
     }});
 })();
+
