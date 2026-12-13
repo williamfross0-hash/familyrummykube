@@ -16,6 +16,10 @@
   };
   const mascotIds=[...Object.keys(dolls),...animals,...cartoonById.keys()];
   const knownPet=id=>Object.hasOwn(dolls,id)||animals.includes(id)||cartoonById.has(id);
+  function seatPets(ids,legacy){
+    return [...new Set(Array.isArray(ids)?ids:[legacy])].filter(knownPet).slice(0,4);
+  }
+  const myPets=()=>seatPets(wallet.mascots,wallet.mascot);
   function mascotName(id){return cartoonById.get(id)?.name || dolls[id] || id[0].toUpperCase()+id.slice(1);}
   function paintMascot(el,id){
     if(el.dataset.pet===id)return;
@@ -64,11 +68,13 @@
   mascotIds.forEach(id=>catalogItem('Mascot',{id,name:mascotName(id),cost:200000},'ownedMascots'));
   function owned(item){return wallet[item.key]?.includes(item.id);}
   function myStudio(){
-    return {design:design(wallet.monogram),pet:knownPet(wallet.mascot)?wallet.mascot:'',still:!!wallet.stillMascot,
+    const pets=myPets();
+    return {design:design(wallet.monogram),pets,pet:pets[0]||'',still:!!wallet.stillMascot,
       owned:Array.from(catalog).filter(([,item])=>owned(item)).map(([key])=>key)};
   }
   function clean(s){
-    return {design:design(s?.design),pet:knownPet(s?.pet)?s.pet:'',still:!!s?.still,
+    const pets=seatPets(s?.pets,s?.pet);
+    return {design:design(s?.design),pets,pet:pets[0]||'',still:!!s?.still,
       owned:Array.from(new Set(Array.isArray(s?.owned)?s.owned.filter(k=>catalog.has(k)):[])).sort()};
   }
   function sync(){
@@ -159,23 +165,26 @@
   }
   function mascots(){
     panel('Seat mascots');
+    const pets=myPets();
+    dlg.append(node('p',pets.length+' of 4 equipped. Select an equipped mascot to remove it.'));
     for(const id of mascotIds){
       if(id===mascotIds[0])dlg.append(node('h3','Troll dolls'));
       if(id===cartoonCollections[0].id)dlg.append(node('h3','Cartoon characters'));
       if(id==='fox')dlg.append(node('h3','Animals'));
       const item=catalog.get('Mascot/'+id);
-      const b=button(item.name+' · '+(wallet.mascot===id?'Equipped':owned(item)?'Equip':'Adopt for 200,000 coins'),()=>{
+      const equipped=pets.includes(id);
+      const b=button(item.name+' · '+(equipped?'Unequip':owned(item)?'Equip':'Adopt for 200,000 coins'),()=>{
         if(!owned(item)){if(wallet.coins<item.cost)return showToast('You need 200,000 coins.','info');wallet.coins-=item.cost;(wallet.ownedMascots||=[]).push(id);}
-        wallet.mascot=id;save();sync();decorate();mascots();
+        wallet.mascots=equipped?pets.filter(pet=>pet!==id):[...pets,id];
+        wallet.mascot=wallet.mascots[0]||'';dismiss();save();sync();decorate();mascots();
       });
       const sample=node('span',null,'mascot-sample');
       paintMascot(sample,id);sample.setAttribute('aria-hidden','true');
-      b.prepend(sample);b.disabled=wallet.mascot===id;dlg.append(b);
+      b.prepend(sample);b.disabled=!equipped && pets.length===4;dlg.append(b);
     }
-    const still=field('Keep my mascot still',node('input'));still.type='checkbox';still.checked=!!wallet.stillMascot;
+    const still=field('Keep my mascots still',node('input'));still.type='checkbox';still.checked=!!wallet.stillMascot;
     dlg.classList.toggle('mascots-still',still.checked);
     still.onchange=()=>{dlg.classList.toggle('mascots-still',still.checked);wallet.stillMascot=still.checked;save();sync();decorate();};
-    if(wallet.mascot)dlg.append(button('Remove from seat',()=>{wallet.mascot='';save();sync();decorate();mascots();}));
   }
   function decorate(){
     if(!gameState)return;
@@ -192,14 +201,24 @@
       }
     }
     for(const [i,p] of gameState.players.entries()){
-      const s=p.id===myPlayerId?{pet:wallet.mascot,still:wallet.stillMascot}:p.studio;
+      const s=p.id===myPlayerId?{pets:myPets(),still:wallet.stillMascot}:p.studio;
+      const pets=seatPets(s?.pets,s?.pet);
       const containers=lobby?[$('lobby-players-list').children[i]]:seatsByOwner.get(String(p.id)) || [];
       for(const el of containers){
         if(!el)continue;
         let badge=el.querySelector(':scope > .studio-pet');
-        if(!s?.pet||!knownPet(s.pet)){badge?.remove();continue;}
+        if(!pets.length){badge?.remove();continue;}
         if(!badge){badge=node('span',null,'studio-pet');el.classList.add('studio-seat');el.append(badge);}
-        paintMascot(badge,s.pet);badge.title=p.name+' · '+mascotName(s.pet);
+        if(badge.dataset.team!==pets.join(' ')){
+          badge.dataset.team=pets.join(' ');
+          badge.dataset.count=pets.length;
+          badge.replaceChildren(...pets.map(id=>{
+            const portrait=node('span',null,'seat-portrait');
+            paintMascot(portrait,id);
+            return portrait;
+          }));
+          badge.title=p.name+' · '+pets.map(mascotName).join(', ');
+        }
         badge.dataset.motion=s.still?'still':gameState.status==='round_end'?'cheer':!lobby&&i===gameState.turnIndex?'active':'wait';
       }
     }
@@ -211,9 +230,10 @@
     'Stay curious!', 'Keep it up!', 'I’m on your team!', 'Go for it!',
     'I believe in you!', 'You’re doing great!', 'Hang in there!', 'Think big!'
   ];
-  let nextCheer, endCheer, previousCheer, popup;
+  let nextCheer, endCheer, lastSpeaker, popup;
+  let unusedCheers=[];
   function playing(){
-    if(!gameState || document.hidden || !knownPet(wallet.mascot))return false;
+    if(!gameState || document.hidden || !myPets().length)return false;
     if(gameState.mode==='solitaire')return $('screen-solitaire')?.hidden===false;
     return gameState.status==='playing' && !$('screen-game').classList.contains('hidden');
   }
@@ -250,19 +270,33 @@
     if(!playing())return;
     scheduleCheer();
     if(document.querySelector('dialog[open],.deal-flight'))return;
-    const choices=cheers.filter(line=>line!==previousCheer);
-    previousCheer=choices[Math.floor(Math.random()*choices.length)];
-    displayCheer(previousCheer);
+    if(popup)return;
+    const pets=myPets();
+    const id=pets[(pets.indexOf(lastSpeaker)+1)%pets.length];
+    if(!unusedCheers.length)unusedCheers=[...cheers];
+    const index=Math.floor(Math.random()*unusedCheers.length);
+    const [line]=unusedCheers.splice(index,1);
+    lastSpeaker=id;
+    displayCheers([{id,line}]);
   }
-  function displayCheer(line){
+  function reactTogether(lines){
+    const offset=Math.floor(Math.random()*lines.length);
+    displayCheers(myPets().map((id,i)=>({id,line:lines[(offset+i)%lines.length]})));
+  }
+  function displayCheers(replies){
     dismiss();
     popup=node('aside',null,'mascot-cheer');
+    popup.dataset.count=replies.length;
     popup.setAttribute('role','status');
     popup.dataset.still=String(!!wallet.stillMascot);
-    const pet=node('span',null,'cheer-pet');
-    paintMascot(pet,wallet.mascot);
-    pet.setAttribute('aria-hidden','true');
-    popup.append(node('span',line,'cheer-words'),pet);
+    for(const {id,line} of replies){
+      const reply=node('span',null,'mascot-reply');
+      const pet=node('span',null,'cheer-pet');
+      paintMascot(pet,id);
+      pet.firstElementChild.alt=mascotName(id);
+      reply.append(node('span',line,'cheer-words'),pet);
+      popup.append(reply);
+    }
     document.body.append(popup);
     positionCheer();
     endCheer=setTimeout(dismiss,7000);
@@ -326,7 +360,7 @@
     const g=gameState;
     const prior=previousPlay;
     previousPlay=null;
-    if(!g || document.hidden || !knownPet(wallet.mascot))return;
+    if(!g || document.hidden || !myPets().length)return;
     const me=g.players.find(p=>p.id===myPlayerId);
     if(!me)return;
     const count=me.rack?.length;
@@ -336,12 +370,14 @@
     }
     if(!prior || prior.code!==g.code || prior.round!==g.roundNumber || prior.mode!==g.mode)return;
     if(g.status==='round_end' && g.lastRoundSummary?.winnerId===myPlayerId && !casinoModes.has(g.mode)){
-      displayCheer(prior.tile && count===0?'Where’d they all go?':'You won that one!');
+      reactTogether(prior.tile && count===0
+        ? ['Where’d they all go?','Clean sweep!','Every tile down!','Empty rack!']
+        : ['You won that one!','Take a bow!','What a finish!','Bravo!']);
       popup.dataset.settlement='true';
     }else if(playing() && prior.count>1 && count===1 && g.mode==='uno'){
-      displayCheer('One card to go!');
+      reactTogether(['One card to go!','So close!','Make it count!','Down to one!']);
     }else if(playing() && prior.tile && count>0 && prior.count-count>=3){
-      displayCheer('Look at that rack shrink!');
+      reactTogether(['Look at that rack shrink!','Nice tile run!','Room to spare!','Big move!']);
     }
   }
   let lastRoom=null,completed=false;
