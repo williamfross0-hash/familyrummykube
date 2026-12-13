@@ -191,6 +191,37 @@
     link('btn-show-rules-home','Family Rivalries', showRecords);
     $('help-panel-howto').append(make('h4','Family Rivalries and Table Scrapbook'), make('p','The lobby shows your record when you meet an opponent again in the same game. Open Family Rivalries from Home for all records. Choose Save this moment on the results screen to add a caption and keep a postcard in your profile. Open Table Scrapbook from Home to see it again.'));
   }
+  function mascotReview() {
+    const pets=['fox','dragon','penguin','rabbit'];
+    const tools=make('section');
+    tools.className='mascot-review-tools';
+    const label=make('label','Equipped mascots ');
+    const select=make('select');label.append(select);
+    pets.forEach((_,i)=>select.add(new Option(String(i+1),String(i+1))));
+    select.value='4';
+    const note=make('span','Complete the red line to see your mascots celebrate.');
+    const prepare=()=>{
+      clearTimeout(botTimeout);
+      const s=gameState.players.findIndex(p=>p.id===myPlayerId);
+      const g=gameState.family;
+      gameState.turnIndex=s;g.public.need=0;g.public.pending=[];g.public.quiet=0;
+      g.public.cells={'0,0':0,'1,0':1,'2,0':2,'3,0':3,'4,0':4};
+      g.racks[s]=[5,35];g.phase='Build a line';g.note='';
+      wallet.mascots=pets.slice(0,Number(select.value));wallet.mascot=wallet.mascots[0];
+      renderCurrentScreen();
+    };
+    const replay=button('Complete a Qwirkle',()=>{
+      prepare();
+      const g=gameState.family,s=gameState.turnIndex;
+      const play=i=>sendAction({type:'familyMove',round:g.id,turn:g.turn,choice:i});
+      play(fgMoves(s).findIndex(m=>m.target==='5,0'&&m.label==='red burst'));
+      play(fgMoves(s).findIndex(m=>m.label.startsWith('Finish turn')));
+      clearTimeout(botTimeout);
+      note.textContent='Six red shapes scored a Qwirkle. Replay it or change the mascot count.';
+    });
+    select.onchange=prepare;
+    tools.append(label,replay,note);$('screen-game').querySelector('header').after(tools);prepare();
+  }
   window.addEventListener('DOMContentLoaded',()=>{
     installTableHistory();
     link('btn-claim-daily','Coin statement',statement);
@@ -202,7 +233,8 @@
       if(mode==='solitaire'){$('btn-play-solitaire').click();guide(mode);return;}
       startOfflineRoom();startNewRound();
       link('btn-show-rules-game','Practice guide',()=>guide(gameState.mode));
-      link('btn-show-rules-game','End practice',()=>{window.close();if(!window.closed)location.replace(location.pathname);});guide(mode);
+      link('btn-show-rules-game','End practice',()=>{window.close();if(!window.closed)location.replace(location.pathname);});
+      if(mode==='qwirkle'&&new URLSearchParams(location.search).get('mascotReview')==='1')mascotReview();else guide(mode);
     }
   });
 })();

@@ -193,7 +193,7 @@
     const lobby=gameState.status==='lobby';
     const seatsByOwner=new Map();
     if(!lobby){
-      const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat,.disc-player,.candy-seat,.word-side > [data-back-owner],.y-paper th[data-back-owner]';
+      const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat,.disc-player,.at-seats > [data-back-owner],.candy-seat,.word-side > [data-back-owner],.y-paper th[data-back-owner]';
       for(const marker of $('screen-game').querySelectorAll('[data-back-owner]')){
         const container=marker.closest(seatSelector);
         if(!container)continue;
