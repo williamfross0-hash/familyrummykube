@@ -283,9 +283,22 @@
     lastSpeaker=id;
     displayCheers([{id,line}]);
   }
-  function reactTogether(lines){
-    const offset=Math.floor(Math.random()*lines.length);
-    displayCheers(myPets().map((id,i)=>({id,line:lines[(offset+i)%lines.length]})),true);
+  function reactTogether(event){
+    const pets=myPets(),pool=eventLines[event];
+    const key='ftr_mascot_lines_v1/'+myPlayerId+'/'+event;
+    let history;
+    try{history=JSON.parse(storageGet(key));}catch{}
+    const valid=list=>Array.isArray(list)?[...new Set(list.filter(line=>pool.includes(line)))]:[];
+    let remaining=valid(history?.remaining);
+    const previous=valid(history?.previous),chosen=[];
+    for(const pet of pets){
+      if(!remaining.length)remaining=[...pool];
+      const choices=remaining.filter(line=>!previous.includes(line)&&!chosen.includes(line));
+      const line=choices[Math.floor(Math.random()*choices.length)];
+      remaining.splice(remaining.indexOf(line),1);chosen.push(line);
+    }
+    storageSet(key,JSON.stringify({remaining,previous:chosen}));
+    displayCheers(pets.map((id,i)=>({id,line:chosen[i]})),true);
   }
   function displayCheers(replies,event=false){
     dismiss();
@@ -381,10 +394,14 @@
   const toolbar=node('div',null,'studio-tools');toolbar.append(button('Design card back',studio),button('Seat mascots',mascots));$('shop-content').before(toolbar);
   const giftButton=button('Send a gift',gifts);$('round-end-scores').after(giftButton);
   const lobbyGift=button('Send a gift',gifts);$('btn-open-shop-lobby').after(lobbyGift);
-  const milestoneLines={
-    qwirkle:['All six!','That line is perfect!','A full set!','What a Qwirkle!'],
-    ticket:['We made it!','Right on track!','Ticket complete!','All aboard!'],
-    carcassonne:['Look at those walls!','A city worth cheering!','What a citadel!','Ten points or more!']
+  const eventLines={
+    win:["Take a bow!", "That round is yours!", "What a finish!", "Bravo!", "Cue the applause!", "Winner at this table!", "You pulled it off!", "A round to remember!", "That deserves a high five!", "The crowd goes wild!", "You earned that win!", "Put that one in the scrapbook!", "Victory dance time!", "You closed it out!", "Hats off to you!", "One for the win column!"],
+    emptyRack:["Where’d they all go?", "Every tile down!", "Empty rack!", "Clean sweep!", "Last tile home!", "Bare wood showing!", "You placed the lot!", "Nothing left to count!", "Rack cleared!", "All tucked into sets!", "Even the last one fit!", "That rack looks roomy!", "Down to zero!", "A home for every tile!", "No leftovers today!", "Tile tray for sale!"],
+    uno:["One card to go!", "Down to one!", "UNO time!", "Just a single card!", "Hold on to that last card!", "One more match!", "The last card awaits!", "Your hand looks tiny!", "I can count that hand!", "A hand of one!", "One card from home!", "Keep that last card handy!", "Next stop, empty hand!", "One little card left!", "I see a solo card!", "UNO on the horizon!"],
+    tiles:["Look at that rack shrink!", "What a tile play!", "Room to spare!", "Big move!", "You made some space!", "That’s a handful played!", "Tiles on parade!", "They fit together!", "Nice bit of arranging!", "Look at that spread!", "A lighter rack already!", "Those tiles belong together!", "Quite a few in one go!", "The table just grew!", "That freed up room!", "A tidy bit of tilework!"],
+    qwirkle:["All six!", "That line is perfect!", "A full set!", "What a Qwirkle!", "Six in a row!", "That’s a dozen points!", "No room for a seventh!", "Line complete!", "Six looks good on you!", "Count them: six!", "You found the missing tile!", "Bonus six!", "That’s a six-pack!", "What a lineup!", "Six tiles, one Qwirkle!", "That last tile did it!"],
+    ticket:["We made it!", "Right on track!", "Ticket complete!", "All aboard!", "Last stop on this ticket!", "Stamp that ticket!", "End to end!", "Destination reached!", "Sound the whistle!", "Those cities connect!", "Tickets, please!", "That trip is in the books!", "Rails all the way!", "The timetable checks out!", "Punch that ticket!", "Next ticket, conductor!"],
+    carcassonne:["Look at those walls!", "A city worth cheering!", "What a citadel!", "Ten points or more!", "Raise the town flag!", "The city is complete!", "Ring the town bells!", "Safe behind those walls!", "A feast in the great hall!", "Open the city gates!", "That skyline is yours!", "Those walls paid off!", "A toast to the builders!", "A mighty fine fortress!", "Hear the town crier!", "Time for a city festival!"]
   };
   let previousPlay;
   function observePlay(){
@@ -402,16 +419,14 @@
     }
     if(!prior || prior.code!==g.code || prior.round!==g.roundNumber || prior.mode!==g.mode)return;
     if(g.status==='round_end' && (g.lastRoundSummary?.winnerId===myPlayerId || g.lastRoundSummary?.scores?.some(row=>row.id===myPlayerId && row.isWinner && row.eligible!==false)) && !casinoModes.has(g.mode)){
-      reactTogether(prior.tile && count===0
-        ? ['Where’d they all go?','Clean sweep!','Every tile down!','Empty rack!']
-        : ['You won that one!','Take a bow!','What a finish!','Bravo!']);
+      reactTogether(prior.tile && count===0?'emptyRack':'win');
       popup.dataset.settlement='true';
-    }else if(milestoneLines[g.mode] && prior.deal===g.family?.id && moment>prior.moment && (playing()||g.status==='round_end')){
-      reactTogether(milestoneLines[g.mode]);if(g.status==='round_end')popup.dataset.settlement='true';
+    }else if(['qwirkle','ticket','carcassonne'].includes(g.mode) && prior.deal===g.family?.id && moment>prior.moment && (playing()||g.status==='round_end')){
+      reactTogether(g.mode);if(g.status==='round_end')popup.dataset.settlement='true';
     }else if(playing() && prior.count>1 && count===1 && g.mode==='uno'){
-      reactTogether(['One card to go!','So close!','Make it count!','Down to one!']);
+      reactTogether('uno');
     }else if(playing() && prior.tile && count>0 && prior.count-count>=3){
-      reactTogether(['Look at that rack shrink!','Nice tile run!','Room to spare!','Big move!']);
+      reactTogether('tiles');
     }
   }
   let lastRoom=null,completed=false;
