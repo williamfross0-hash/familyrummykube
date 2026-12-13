@@ -2,6 +2,12 @@
 #modal-rules .help-reader { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; font-size: 1rem; line-height: 1.55; }
 #modal-rules .phone-picker { display: flex; flex: none; align-items: center; gap: .6rem; padding: .5rem 1rem; }
 #modal-rules .phone-picker select { flex: 1; min-width: 0; }
+#modal-rules .phone-picker select,
+#modal-rules .phone-picker option {
+  color-scheme: light;
+  color: #17231d;
+  background-color: #fff;
+}
 #modal-rules .rules-tabs { display: none; }
 .help-reader ol { list-style: decimal; padding-inline-start: 1.6rem; }
 .help-reader li { margin: .6rem 0; padding-inline-start: .3rem; }
