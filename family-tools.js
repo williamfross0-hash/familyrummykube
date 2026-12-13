@@ -87,7 +87,112 @@
     const localOnly=()=>showToast('End practice to enter an online room.','info');
     hostOnlineRoom=joinOnlineRoom=localOnly;
   }
+  // Each signed-in player keeps the results they witnessed on their profile.
+  function installTableHistory() {
+    const profile = window.familyProfile;
+    if (!profile || window.practiceStore) return;
+    const key = 'tableHistoryV1';
+    const history = profile.read(key) || { records: [], receipts: [], postcards: [] };
+    const save = () => profile.write(key, structuredClone(history));
+    let lastResult = '';
+    const lobbyLine = make('p');
+    $('lobby-mode-select').parentElement.after(lobbyLine);
+
+    function rivalryText(row, name = row.name) {
+      return GAME_MODES[row.mode].name + ' vs ' + name + ' · ' + row.wins + (row.wins === 1 ? ' win, ' : ' wins, ') + row.losses + (row.losses === 1 ? ' loss' : ' losses');
+    }
+    const originalLobby = renderLobby;
+    renderLobby = function() {
+      originalLobby();
+      const lines = [];
+      for (const p of gameState.players) {
+        const row = history.records.find(r => r.id === p.id && r.mode === gameState.mode);
+        if (row) lines.push(rivalryText(row, p.name));
+      }
+      lobbyLine.textContent = lines.join('  •  ');
+      lobbyLine.hidden = !lines.length;
+    };
+    function recordResult(summary, receipt) {
+      if (!summary.winnerId || summary.casino || history.receipts.includes(receipt)) return;
+      const me = summary.scores.find(p => p.id === myPlayerId);
+      if (!me || me.eligible === false) return;
+      let changed = false;
+      for (const seat of gameState.players) {
+        if (seat.isBot || seat.id === me.id) continue;
+        const other = summary.scores.find(p => p.id === seat.id);
+        if (!other || other.eligible === false || !!other.isWinner === !!me.isWinner) continue;
+        let row = history.records.find(r => r.mode === gameState.mode && r.id === seat.id);
+        if (!row) {
+          row = {mode: gameState.mode, id: seat.id, wins: 0, losses: 0};
+          history.records.push(row);
+        }
+        row.name = seat.name;
+        row[me.isWinner ? 'wins' : 'losses']++;
+        changed = true;
+      }
+      if (changed) { history.receipts.push(receipt); save(); }
+    }
+    function showRecords() {
+      open('Family Rivalries');
+      modal.append(make('p','Your wins and losses against other players, by game. A result counts when one of you wins and the other loses.'));
+      for (const row of history.records) modal.append(make('p', rivalryText(row)));
+      if (!history.records.length) modal.append(make('p','Finish a game against another family member to start your record.'));
+    }
+    function postcard(card) {
+      const article = make('article');
+      article.style.cssText = 'margin:.7rem 0;padding:1rem;border:1px solid #bca46c;border-radius:.7rem;background:#fff8e6;color:#382d22;overflow-wrap:anywhere';
+      article.append(make('h3', card.game), make('time', new Date(card.date).toLocaleDateString()), make('p', card.title));
+      for (const line of card.lines) article.append(make('div', line));
+      for (const pet of card.pets) {
+        const img = make('img');
+        img.alt = pet.name; img.title = pet.name; img.src = pet.src;
+        img.style.cssText = 'display:inline-block;width:3rem;height:3rem;object-fit:contain';
+        article.append(img);
+      }
+      if (card.caption) article.append(make('p', card.caption));
+      return article;
+    }
+    function scrapbook() {
+      open('Table Scrapbook');
+      if (!history.postcards.length) modal.append(make('p','After a game, choose Save this moment on the results screen to make your first postcard.'));
+      for (const card of history.postcards) modal.append(postcard(card));
+    }
+    const resultButton = button('Save this moment', () => {});
+    resultButton.className = 'family-tool-link';
+    $('round-end-scores').after(resultButton);
+    const originalSummary = renderRoundSummary;
+    renderRoundSummary = function(summary) {
+      originalSummary(summary);
+      const deal = Object.entries(summary).find(([k]) => k.endsWith('Id') && k !== 'winnerId');
+      const receipt = JSON.stringify([gameState.code, gameState.mode, deal?.[1], summary.roundNumber]);
+      if (receipt !== lastResult) { recordResult(summary, receipt); lastResult = receipt; }
+      const saved = history.postcards.some(card => card.receipt === receipt);
+      resultButton.textContent = saved ? 'View saved moment' : 'Save this moment';
+      resultButton.onclick = () => {
+        if (history.postcards.some(card => card.receipt === receipt)) return scrapbook();
+        const ids = [...new Set([...(Array.isArray(wallet.mascots) ? wallet.mascots : []), wallet.mascot].filter(Boolean))];
+        const pets = ids.map(id => {
+          const cartoon = cartoonById.get(id);
+          return {name: cartoon?.name || id, src: cartoon ? cartoon.dir + 'face-1.webp' :
+            id.startsWith('troll-') ? 'mascot-art/' + id.slice(6) + '.webp' : 'mascot-art/animals/' + encodeURIComponent(id) + '.webp'};
+        });
+        const card = {receipt, date: Date.now(), game: GAME_MODES[gameState.mode].name, title: $('round-end-title').textContent,
+          lines: [$('round-end-subtitle').textContent, ...Array.from($('round-end-scores').children, el => el.innerText)].filter(Boolean), pets};
+        open('Save this moment');
+        const label = make('label', 'Caption (optional)'), input = make('input');
+        input.maxLength = 180; input.style.color = '#222'; label.append(input);
+        modal.append(postcard(card), label, button('Save postcard', () => {
+          card.caption = input.value.trim(); history.postcards.unshift(card); save();
+          resultButton.textContent = 'View saved moment'; scrapbook();
+        }));
+      };
+    };
+    link('btn-show-rules-home','Table Scrapbook', scrapbook);
+    link('btn-show-rules-home','Family Rivalries', showRecords);
+    $('help-panel-howto').append(make('h4','Family Rivalries and Table Scrapbook'), make('p','The lobby shows your record when you meet an opponent again in the same game. Open Family Rivalries from Home for all records. Choose Save this moment on the results screen to add a caption and keep a postcard in your profile. Open Table Scrapbook from Home to see it again.'));
+  }
   window.addEventListener('DOMContentLoaded',()=>{
+    installTableHistory();
     link('btn-claim-daily','Coin statement',statement);
     for(const where of ['home','lobby']){link('btn-show-rules-'+where,'Find a game',finder);link('btn-show-rules-'+where,'Show me how',()=>guide(inLobby()?gameState.mode:$('select-game-mode').value));}
     const panel=$('help-panel-howto');panel.append(make('h4','Practice, voting and coins'),make('p','Choose Show me how for a practice table. In the lobby, Find a game filters by seats, time and learning curve. Vote for a favorite, or change your vote before the host chooses. In Shop → Coins, Coin statement lists the last 150 transactions.'));

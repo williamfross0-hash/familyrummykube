@@ -285,20 +285,42 @@
   }
   function reactTogether(lines){
     const offset=Math.floor(Math.random()*lines.length);
-    displayCheers(myPets().map((id,i)=>({id,line:lines[(offset+i)%lines.length]})));
+    displayCheers(myPets().map((id,i)=>({id,line:lines[(offset+i)%lines.length]})),true);
   }
-  function displayCheers(replies){
+  function displayCheers(replies,event=false){
     dismiss();
     popup=node('aside',null,'mascot-cheer');
     popup.dataset.count=replies.length;
     popup.setAttribute('role','status');
     popup.dataset.still=String(!!wallet.stillMascot);
-    for(const {id,line} of replies){
+    let track;
+    if(event){
+      popup.classList.add('event-cheer');
+      const floor=node('div',null,'cheer-floor');
+      track=node('div',null,'cheer-track');floor.append(track);popup.append(floor);
+    }
+    for(const [i,{id,line}] of replies.entries()){
       const reply=node('span',null,'mascot-reply');
       const pet=node('span',null,'cheer-pet');
       paintMascot(pet,id);
       pet.firstElementChild.alt=mascotName(id);
-      reply.append(node('span',line,'cheer-words'),pet);
+      const words=node('span',line,'cheer-words');
+      reply.append(words);
+      if(track){
+        words.title=mascotName(id);words.setAttribute('aria-label',mascotName(id)+' says '+line);
+        const corners=[[0,0],[100,0],[100,100],[0,100]];
+        const home=replies.length===1?[50,50]:replies.length===2?[i*100,50]:
+          replies.length===3&&i===2?[50,100]:[[0,0],[100,0],[0,100],[100,100]][i];
+        pet.style.left=home[0]+'%';pet.style.top=home[1]+'%';track.append(pet);
+        if(!wallet.stillMascot && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+          const jumps=4+i,frames=[];
+          for(let n=0;n<=jumps*2;n++)frames.push({transform:'translateY('+(n%2?-(18+i*2):0)+'%)',offset:n/(jumps*2)});
+          pet.firstElementChild.animate(frames,{duration:3000,easing:'linear'});
+          const start=[0,1,3,2][i],direction=i%2?-1:1;
+          const route=[home,...Array.from({length:4},(_,n)=>corners[(start+direction*(n+1)+8)%4]),home];
+          pet.animate(route.map(([x,y])=>({left:x+'%',top:y+'%'})),{delay:3000,duration:3000,easing:'linear'});
+        }
+      }else reply.append(pet);
       popup.append(reply);
     }
     document.body.append(popup);
@@ -359,6 +381,11 @@
   const toolbar=node('div',null,'studio-tools');toolbar.append(button('Design card back',studio),button('Seat mascots',mascots));$('shop-content').before(toolbar);
   const giftButton=button('Send a gift',gifts);$('round-end-scores').after(giftButton);
   const lobbyGift=button('Send a gift',gifts);$('btn-open-shop-lobby').after(lobbyGift);
+  const milestoneLines={
+    qwirkle:['All six!','That line is perfect!','A full set!','What a Qwirkle!'],
+    ticket:['We made it!','Right on track!','Ticket complete!','All aboard!'],
+    carcassonne:['Look at those walls!','A city worth cheering!','What a citadel!','Ten points or more!']
+  };
   let previousPlay;
   function observePlay(){
     const g=gameState;
@@ -368,16 +395,19 @@
     const me=g.players.find(p=>p.id===myPlayerId);
     if(!me)return;
     const count=me.rack?.length;
+    const moment=(isHost?g.family?.mascotMoments?.[g.players.indexOf(me)]:g.family?.mascotMoment)||0;
     if(g.status==='playing'){
-      previousPlay={code:g.code,round:g.roundNumber,mode:g.mode,count,
+      previousPlay={moment,deal:g.family?.id,code:g.code,round:g.roundNumber,mode:g.mode,count,
         tile:$('screen-game').dataset.pieceType==='tile'};
     }
     if(!prior || prior.code!==g.code || prior.round!==g.roundNumber || prior.mode!==g.mode)return;
-    if(g.status==='round_end' && g.lastRoundSummary?.winnerId===myPlayerId && !casinoModes.has(g.mode)){
+    if(g.status==='round_end' && (g.lastRoundSummary?.winnerId===myPlayerId || g.lastRoundSummary?.scores?.some(row=>row.id===myPlayerId && row.isWinner && row.eligible!==false)) && !casinoModes.has(g.mode)){
       reactTogether(prior.tile && count===0
         ? ['Where’d they all go?','Clean sweep!','Every tile down!','Empty rack!']
         : ['You won that one!','Take a bow!','What a finish!','Bravo!']);
       popup.dataset.settlement='true';
+    }else if(milestoneLines[g.mode] && prior.deal===g.family?.id && moment>prior.moment && (playing()||g.status==='round_end')){
+      reactTogether(milestoneLines[g.mode]);if(g.status==='round_end')popup.dataset.settlement='true';
     }else if(playing() && prior.count>1 && count===1 && g.mode==='uno'){
       reactTogether(['One card to go!','So close!','Make it count!','Down to one!']);
     }else if(playing() && prior.tile && count>0 && prior.count-count>=3){

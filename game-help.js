@@ -120,7 +120,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const commonTopics = {
     howto: ['Tile basics', 'Start with 14 tiles. A group is three or four tiles with the same number, each a different color. A run is at least three numbers in order, all one color. For example, a blue 4, 5 and 6 make a run.'],
     modes: ['Choose a tile game', 'Start with Classic to learn groups and runs. Choose Twist for special jokers, Tournament Pro for a timed turn, or Mega Wrap to build runs that go from 13 back to 1. Choose each game in Rules topic for its opening score and examples.'],
-    controls: ['Playing together', 'To play online, host a room and share its invite link or room code. Join Voice to talk. For a written message, open Chat and check who will receive it before sending. Use React beside Chat for a quick table reaction. In Shop → Seat mascots, equip up to four companions. They take turns cheering you on and react together to special plays.']
+    controls: ['Playing together', 'To play online, host a room and share its invite link or room code. Join Voice to talk. For a written message, open Chat and check who will receive it before sending. Equip up to four companions in Shop → Seat mascots. They take turns offering encouragement and celebrate special plays together. Each jumps at a different rhythm for three seconds and runs around the grid for three seconds while the words stay still. Complete a six-tile Qwirkle, connect a private destination ticket, or score a completed Carcassonne city worth at least 10 points to see a celebration. The winning cheer takes priority. Choose Keep my mascots still for words only.']
   };
   for (const [id,[heading,copy]] of Object.entries(commonTopics)) {
     const intro=document.createElement('section');
@@ -135,5 +135,5 @@ window.addEventListener('DOMContentLoaded', () => {
       tabs.querySelector('[data-tab="'+mode()+'"]')?.click();
     });
   }
-  $('help-panel-about').querySelector('h3').textContent='About Family Games 4.7';
+  $('help-panel-about').querySelector('h3').textContent='About Family Games '+(window.familyGamesVersion||'');
 });

@@ -1,6 +1,12 @@
-# Version 4.5 Final
+# Version 4.8 Final
 
-GitHub Pages publishes Version 4.5 from main. The release branch is `version-4.5-final`. Version 4.3 is preserved on `version-4.3-final`. Version 4.2 is preserved on `version-4.2-final`. Version 4.0 is preserved on `version-4-final`. Future development belongs in `williamfross0-hash/familygamesadv`.
+## Handoff and release workflow
+
+Start all feature work, fixes, art, help updates, and verification in `williamfross0-hash/familygamesadv` on `main`. This is the Family Games development repository. Publish the development site at the end of the work and verify its GitHub Pages deployment.
+
+When the user says **sync work**, bring the current production site in `williamfross0-hash/familyrummykube` up to date with the verified development site, including game scripts, art, rules and fixes. Preserve production release labeling and previous release branches. Update the appropriate release branch and production `main`, publish the production site, and verify the live release.
+
+Production 4.8 is published from `main` and recorded on `version-4.8-final`.
 
 Version 3 Final is preserved in `williamfross0-hash/familyrummykube` on `version-3-final`.
 
