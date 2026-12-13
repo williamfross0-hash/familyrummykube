@@ -309,8 +309,8 @@
       if(track){
         words.title=mascotName(id);words.setAttribute('aria-label',mascotName(id)+' says '+line);
         const corners=[[0,0],[100,0],[100,100],[0,100]];
-        const home=replies.length===1?[50,50]:replies.length===2?[i*100,50]:
-          replies.length===3&&i===2?[50,100]:[[0,0],[100,0],[0,100],[100,100]][i];
+        const home=replies.length===1?[50,50]:replies.length===2?[[45,50],[55,50]][i]:
+          replies.length===3&&i===2?[50,72]:[[45,28],[55,28],[45,72],[55,72]][i];
         pet.style.left=home[0]+'%';pet.style.top=home[1]+'%';track.append(pet);
         if(!wallet.stillMascot && !matchMedia('(prefers-reduced-motion: reduce)').matches){
           const jumps=4+i,frames=[];
