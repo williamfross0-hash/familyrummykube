@@ -81,3 +81,32 @@
 @media (max-width: 600px) {
   #screen-game .studio-seat:has(> .studio-pet) { --seat-pet-size: 2.25rem; }
 }
+
+/* Local encouragement floats above free felt without changing the table layout. */
+.mascot-cheer {
+  position:fixed;z-index:110;pointer-events:none;user-select:none;
+  display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 20px);
+  filter:drop-shadow(0 7px 9px #001e1aa6);
+}
+.cheer-words {
+  position:relative;isolation:isolate;background:#fff9df;color:#103c31;
+  padding:.68em 1.05em;border:3px solid #f2be58;border-radius:1.25em;
+  font:800 clamp(18px,1.4vw,26px)/1.2 system-ui,sans-serif;
+  letter-spacing:-.025em;text-align:center;text-wrap:balance;
+}
+.cheer-words::after {
+  content:'';position:absolute;right:-12px;top:50%;width:20px;height:20px;
+  background:inherit;border:solid #f2be58;border-width:3px 3px 0 0;
+  transform:translateY(-50%) rotate(45deg);border-radius:0 4px 0 0;
+}
+.cheer-pet {width:clamp(84px,9vw,164px);aspect-ratio:1;flex:none;display:block}
+.cheer-pet img {display:block;width:100%;height:100%;object-fit:contain}
+@media(prefers-reduced-motion:no-preference){
+  .mascot-cheer[data-still=false] {animation:cheer-arrive .36s cubic-bezier(.2,.9,.32,1.28)}
+  .mascot-cheer[data-still=false] img {content:var(--animal-motion-image,normal)}
+}
+@keyframes cheer-arrive {from{opacity:0;transform:translateY(16px) scale(.85)}to{opacity:1;transform:none}}
+@media(max-width:600px),(max-height:500px){
+  .cheer-pet {width:68px}
+  .cheer-words {font-size:16px;padding:.55em .8em}
+}

@@ -678,7 +678,7 @@ function paintDomino(el, tile, player) {
   registerTable('ninetynine',{name:'Ninety-Nine',min:2,max:8,deck:52,
     rules:'Three lives each. Play one card and draw. An ace adds one, a four holds, a ten subtracts ten (floor zero), and a king sets 99. Other face cards add ten. If every play exceeds 99, lose a life and reset the total. Last player standing wins.',
     start(g){tableDeal(g,3);g.public.total=0;g.public.lives=players().map(()=>3);g.phase='Keep the total at or below 99';},
-    board:v=>[[null,'Total · '+v.table.total],...players().map((p,i)=>[null,p.name+' · '+v.table.lives[i]+' lives'])],
+    board:v=>[[null,'Total · '+v.table.total+(v.discard.length?' · '+fgName(v.discard[0]):'')],...players().map((p,i)=>[null,p.name+' · '+v.table.lives[i]+' lives'])],
     moves(g,s,r,add){const t=g.public;let legal=false;
       for(const c of r){const n=rank(c),total=n===13?99:n===10?Math.max(0,t.total-10):t.total+(n===4?0:Math.min(10,n));if(total>99)continue;
         legal=true;add(fgName(c)+' → '+total,()=>{fgRemove(r,[c]);g.discard.push(c);t.total=total;

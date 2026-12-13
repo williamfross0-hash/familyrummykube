@@ -204,6 +204,83 @@
       }
     }
   }
+  // Each device cheers for its own player. Table redraws never restart the clock.
+  const cheers=[
+    'You’ve got this!', 'Keep going!', 'Trust your gut!', 'Take your time.',
+    'I’m rooting for you!', 'One play at a time.', 'You can do it!',
+    'Stay curious!', 'Keep it up!', 'I’m on your team!', 'Go for it!',
+    'I believe in you!', 'You’re doing great!', 'Hang in there!', 'Think big!'
+  ];
+  let nextCheer, endCheer, previousCheer, popup;
+  function playing(){
+    if(!gameState || document.hidden || !knownPet(wallet.mascot))return false;
+    if(gameState.mode==='solitaire')return $('screen-solitaire')?.hidden===false;
+    return gameState.status==='playing' && !$('screen-game').classList.contains('hidden');
+  }
+  function dismiss(){
+    clearTimeout(endCheer);
+    popup?.remove();
+    popup=null;
+  }
+  function positionCheer(){
+    if(!popup)return;
+    const root=$(gameState.mode==='solitaire'?'screen-solitaire':'screen-game');
+    const obstacles=Array.from(root.querySelectorAll('button,input,.castle-card,.rummy-tile,.domino-piece,.uno-card,.skipbo-card,.word-tile,.num-card,.special-face,.counted-deck,.studio-pet,.estate-board,.sol-lane,h3,strong,#turn-status-text'))
+      .map(el=>el.getBoundingClientRect()).filter(r=>r.width && r.height);
+    const w=popup.offsetWidth,h=popup.offsetHeight;
+    const gap=innerWidth<600?10:32;
+    let best=Infinity;
+    for(const y of [.54,.42,.66,.3,.76,.2,.86,.12]){
+      for(const x of [innerWidth-w-gap,gap,(innerWidth-w)/2]){
+        const top=Math.max(4,Math.min(innerHeight-h-4,innerHeight*y-h/2));
+        const cost=obstacles.reduce((sum,r)=>sum+
+          Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*
+          Math.max(0,Math.min(top+h,r.bottom)-Math.max(top,r.top)),0);
+        if(cost<best){
+          popup.style.left=x+'px';
+          popup.style.top=top+'px';
+          best=cost;
+          if(!cost)return;
+        }
+      }
+    }
+  }
+  function showCheer(){
+    nextCheer=null;
+    if(!playing())return;
+    scheduleCheer();
+    if(document.querySelector('dialog[open],.deal-flight'))return;
+    const choices=cheers.filter(line=>line!==previousCheer);
+    previousCheer=choices[Math.floor(Math.random()*choices.length)];
+    popup=node('aside',null,'mascot-cheer');
+    popup.setAttribute('role','status');
+    popup.dataset.still=String(!!wallet.stillMascot);
+    const pet=node('span',null,'cheer-pet');
+    paintMascot(pet,wallet.mascot);
+    pet.setAttribute('aria-hidden','true');
+    popup.append(node('span',previousCheer,'cheer-words'),pet);
+    document.body.append(popup);
+    positionCheer();
+    endCheer=setTimeout(dismiss,7000);
+  }
+  function scheduleCheer(){
+    if(!playing()){
+      clearTimeout(nextCheer);
+      nextCheer=null;
+      dismiss();
+    }else if(!nextCheer){
+      nextCheer=setTimeout(showCheer,90000+Math.floor(Math.random()*60001));
+    }
+  }
+  document.addEventListener('visibilitychange',scheduleCheer);
+  window.addEventListener('resize',positionCheer);
+  window.addEventListener('DOMContentLoaded',()=>{
+    const screens=new MutationObserver(scheduleCheer);
+    for(const id of ['screen-game','screen-solitaire']){
+      if($(id))screens.observe($(id),{attributes:true,attributeFilter:['class','hidden']});
+    }
+    scheduleCheer();
+  });
   function gifts(){
     panel('Send a gift');
     if(pending().length)dlg.append(node('p','Pending gifts are delivered when you and the recipient are at the same table again.'));
@@ -243,7 +320,7 @@
   let lastRoom=null,completed=false;
   const previousLobby=renderLobby, previousTable=renderGameTable;
   renderLobby=function(){previousLobby();decorate();};
-  renderGameTable=function(){previousTable();decorate();};
+  renderGameTable=function(){previousTable();decorate();scheduleCheer();if(popup)positionCheer();};
   const render=renderCurrentScreen;
   renderCurrentScreen=function(){
     render();if(!gameState)return;
