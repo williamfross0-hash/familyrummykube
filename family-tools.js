@@ -207,7 +207,7 @@
       gameState.turnIndex=s;g.public.need=0;g.public.pending=[];g.public.quiet=0;
       g.public.cells={'0,0':0,'1,0':1,'2,0':2,'3,0':3,'4,0':4};
       g.racks[s]=[5,35];g.phase='Build a line';g.note='';
-      wallet.mascots=pets.slice(0,Number(select.value));wallet.mascot=wallet.mascots[0];
+      wallet.mascots=pets.slice(0,Number(select.value));wallet.mascot=wallet.mascots[0];saveWallet();
       renderCurrentScreen();
     };
     const replay=button('Complete a Qwirkle',()=>{
