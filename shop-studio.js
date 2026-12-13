@@ -647,5 +647,12 @@
     lobbyGift.hidden=!completed||!available;giftButton.hidden=!available;
     queueMicrotask(sync);
   };
+  window.addEventListener('family-collection-reset', () => {
+    activePoke?.stop();
+    dismiss();
+    updateInbox();
+    sync();
+    decorate();
+  });
   updateInbox();lobbyGift.hidden=true;giftButton.hidden=true;
 })();

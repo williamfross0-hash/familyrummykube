@@ -88,12 +88,65 @@
     hostOnlineRoom=joinOnlineRoom=localOnly;
   }
   // Each signed-in player keeps the results they witnessed on their profile.
+  if (window.familyProfile?.resetCollection && !window.practiceStore) {
+    const features = document.querySelector('[data-tab="howto"]');
+    const tab = features.cloneNode(false);
+    tab.dataset.tab = 'backup';
+    tab.textContent = 'Backup';
+    features.after(tab);
+    const panel = $('help-panel-howto').cloneNode(false);
+    panel.id = 'help-panel-backup';
+    panel.classList.add('hidden');
+    panel.append(make('h3','Backup'),make('p','Family Games saves your profile automatically. Use the same profile address on your other devices. You can also reset purchases and scrapbooks from Shop → Backup.'));
+    $('help-panel-howto').after(panel);
+  }
+  function installReset(profile, history) {
+    const description = 'Reset your balance to 700,000 Family Coins and restore the default table, tiles, cards and game boards immediately. This permanently removes shop purchases, gifted items, mascots, custom designs, winner medals and saved postcards across your devices.';
+    const warning = 'Your name, sign-in, birthday and rivalry records are kept. This cannot be undone.';
+    let resetting = false;
+    async function requestReset() {
+      if (resetting) return;
+      if (!window.confirm(description + '\n\n' + warning + '\n\nReset this profile now?')) return;
+      resetting = true;
+      try {
+        const previous = loadWallet();
+        // Keep transaction IDs so a repeated award, gift or table settlement cannot pay twice.
+        const fresh = {coins:700000};
+        for (const [field, value] of Object.entries(previous)) {
+          if (field.endsWith('Receipts') || ['scaledAwardFrom','tableHolds','giftOutbox','lastDailyClaim'].includes(field))
+            fresh[field] = value;
+        }
+        fresh.giftReceipts = (previous.giftReceipts || []).map(({id,from,key,accepted}) =>
+          ({id,from,key,accepted,opened:true}));
+        history.postcards = [];
+        profile.resetCollection(JSON.stringify(fresh), structuredClone(history));
+        wallet = loadWallet();
+        applyCosmetics();
+        renderShopModal();
+        window.dispatchEvent(new Event('family-collection-reset'));
+        if (gameState && gameState.mode !== 'solitaire') renderCurrentScreen();
+        await profile.flush();
+        showToast('Reset saved. Your new balance is 700,000 Family Coins.', 'info');
+      } catch (error) {
+        showToast('Could not confirm the reset. Reopen the game to check your saved profile.', 'error');
+      } finally {
+        resetting = false;
+      }
+    }
+    for (const panel of [$('help-panel-backup'), document.querySelector('[data-shop-section="profile"]')]) {
+      const reset = button('Reset purchases and scrapbooks', requestReset);
+      reset.className = 'family-tool-link';
+      reset.style.cssText = 'background:#7f1d1d;color:#fff;border:1px solid #fca5a5;padding:.6rem .9rem;border-radius:.55rem';
+      panel.append(make('h4','Reset purchases and scrapbooks'), make('p',description), make('p',warning), reset);
+    }
+  }
   function installTableHistory() {
     const profile = window.familyProfile;
     if (!profile || window.practiceStore) return;
     const key = 'tableHistoryV1';
     const history = profile.read(key) || { records: [], receipts: [], postcards: [] };
     const save = () => profile.write(key, structuredClone(history));
+    if (profile.resetCollection) installReset(profile, history);
     let lastResult = '';
     const lobbyLine = make('p');
     $('lobby-mode-select').parentElement.after(lobbyLine);

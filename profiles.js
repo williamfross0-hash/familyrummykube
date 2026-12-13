@@ -181,6 +181,13 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
       read(k){return data[k]??null;},
       write(k,v){writeFields({[k]:v});},
       writeFields,
+      resetCollection(walletJSON, history) {
+        const changes = { ftr_wallet_v1: walletJSON, tableHistoryV1: history, 'victory-scene-next': null };
+        for (const field of Object.keys(data)) {
+          if (field.startsWith('victory-medal-')) changes[field] = null;
+        }
+        writeFields(changes);
+      },
       async flush(){await chain;if(failed)throw Error('Profile save interrupted');},
       async signOut(){await chain;const {error}=await client.auth.signOut({scope:'local'});if(!error)location.reload();}
     };
