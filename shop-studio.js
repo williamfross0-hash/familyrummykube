@@ -173,14 +173,16 @@
       if(id==='fox')dlg.append(node('h3','Animals'));
       const item=catalog.get('Mascot/'+id);
       const equipped=pets.includes(id);
+      const full=pets.length===4;
       const b=button(item.name+' · '+(equipped?'Unequip':owned(item)?'Equip':'Adopt for 200,000 coins'),()=>{
         if(!owned(item)){if(wallet.coins<item.cost)return showToast('You need 200,000 coins.','info');wallet.coins-=item.cost;(wallet.ownedMascots||=[]).push(id);}
+        if(!equipped && full){save();sync();mascots();return;}
         wallet.mascots=equipped?pets.filter(pet=>pet!==id):[...pets,id];
         wallet.mascot=wallet.mascots[0]||'';dismiss();save();sync();decorate();mascots();
       });
       const sample=node('span',null,'mascot-sample');
       paintMascot(sample,id);sample.setAttribute('aria-hidden','true');
-      b.prepend(sample);b.disabled=!equipped && pets.length===4;dlg.append(b);
+      b.prepend(sample);b.disabled=!equipped && full && owned(item);dlg.append(b);
     }
     const still=field('Keep my mascots still',node('input'));still.type='checkbox';still.checked=!!wallet.stillMascot;
     dlg.classList.toggle('mascots-still',still.checked);
@@ -231,7 +233,7 @@
     'I believe in you!', 'You’re doing great!', 'Hang in there!', 'Think big!'
   ];
   let nextCheer, endCheer, lastSpeaker, popup;
-  let unusedCheers=[];
+  let unusedCheers=[],lastTimedLine;
   function playing(){
     if(!gameState || document.hidden || !myPets().length)return false;
     if(gameState.mode==='solitaire')return $('screen-solitaire')?.hidden===false;
@@ -274,8 +276,10 @@
     const pets=myPets();
     const id=pets[(pets.indexOf(lastSpeaker)+1)%pets.length];
     if(!unusedCheers.length)unusedCheers=[...cheers];
-    const index=Math.floor(Math.random()*unusedCheers.length);
-    const [line]=unusedCheers.splice(index,1);
+    const choices=unusedCheers.filter(line=>line!==lastTimedLine);
+    const line=choices[Math.floor(Math.random()*choices.length)];
+    unusedCheers.splice(unusedCheers.indexOf(line),1);
+    lastTimedLine=line;
     lastSpeaker=id;
     displayCheers([{id,line}]);
   }
