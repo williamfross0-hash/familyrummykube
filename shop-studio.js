@@ -252,13 +252,17 @@
     if(document.querySelector('dialog[open],.deal-flight'))return;
     const choices=cheers.filter(line=>line!==previousCheer);
     previousCheer=choices[Math.floor(Math.random()*choices.length)];
+    displayCheer(previousCheer);
+  }
+  function displayCheer(line){
+    dismiss();
     popup=node('aside',null,'mascot-cheer');
     popup.setAttribute('role','status');
     popup.dataset.still=String(!!wallet.stillMascot);
     const pet=node('span',null,'cheer-pet');
     paintMascot(pet,wallet.mascot);
     pet.setAttribute('aria-hidden','true');
-    popup.append(node('span',previousCheer,'cheer-words'),pet);
+    popup.append(node('span',line,'cheer-words'),pet);
     document.body.append(popup);
     positionCheer();
     endCheer=setTimeout(dismiss,7000);
@@ -267,7 +271,7 @@
     if(!playing()){
       clearTimeout(nextCheer);
       nextCheer=null;
-      dismiss();
+      if(document.hidden || !popup?.dataset.settlement || gameState?.status!=='round_end')dismiss();
     }else if(!nextCheer){
       nextCheer=setTimeout(showCheer,90000+Math.floor(Math.random()*60001));
     }
@@ -317,13 +321,36 @@
   const toolbar=node('div',null,'studio-tools');toolbar.append(button('Design card back',studio),button('Seat mascots',mascots));$('shop-content').before(toolbar);
   const giftButton=button('Send a gift',gifts);$('round-end-scores').after(giftButton);
   const lobbyGift=button('Send a gift',gifts);$('btn-open-shop-lobby').after(lobbyGift);
+  let previousPlay;
+  function observePlay(){
+    const g=gameState;
+    const prior=previousPlay;
+    previousPlay=null;
+    if(!g || document.hidden || !knownPet(wallet.mascot))return;
+    const me=g.players.find(p=>p.id===myPlayerId);
+    if(!me)return;
+    const count=me.rack?.length;
+    if(g.status==='playing'){
+      previousPlay={code:g.code,round:g.roundNumber,mode:g.mode,count,
+        tile:$('screen-game').dataset.pieceType==='tile'};
+    }
+    if(!prior || prior.code!==g.code || prior.round!==g.roundNumber || prior.mode!==g.mode)return;
+    if(g.status==='round_end' && g.lastRoundSummary?.winnerId===myPlayerId && !casinoModes.has(g.mode)){
+      displayCheer(prior.tile && count===0?'Where’d they all go?':'You won that one!');
+      popup.dataset.settlement='true';
+    }else if(playing() && prior.count>1 && count===1 && g.mode==='uno'){
+      displayCheer('One card to go!');
+    }else if(playing() && prior.tile && count>0 && prior.count-count>=3){
+      displayCheer('Look at that rack shrink!');
+    }
+  }
   let lastRoom=null,completed=false;
   const previousLobby=renderLobby, previousTable=renderGameTable;
   renderLobby=function(){previousLobby();decorate();};
   renderGameTable=function(){previousTable();decorate();scheduleCheer();if(popup)positionCheer();};
   const render=renderCurrentScreen;
   renderCurrentScreen=function(){
-    render();if(!gameState)return;
+    render();observePlay();if(!gameState)return;
     if(gameState.code!==lastRoom){lastRoom=gameState.code;completed=false;}
     if(gameState.status==='round_end')completed=true;
     const available=!isOfflineMode&&gameState.players.some(p=>p.id!==myPlayerId&&seat(p.id));
