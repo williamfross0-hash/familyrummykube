@@ -300,6 +300,55 @@
     storageSet(key,JSON.stringify({remaining,previous:chosen}));
     displayCheers(pets.map((id,i)=>({id,line:chosen[i]})),true);
   }
+  function celebrateMotion(pet,home){
+    const range=(a,b)=>a+Math.random()*(b-a);
+    const rest='translate(0%,0%) rotate(0deg) scale(1,1)';
+    const hops=[{offset:0,transform:rest}];
+    let time=range(15,240);
+    while(time<2730){
+      const span=Math.min(range(320,650),3000-time);
+      const height=range(42,118),drift=range(-28,28),tilt=range(-15,15);
+      const frame=(phase,transform,easing)=>hops.push({offset:(time+phase*span)/3000,transform,easing});
+      frame(0,rest,'ease-in');
+      frame(.12,'translateY(3%) scale(1.06,.93)','ease-out');
+      frame(.52,'translate('+drift+'%,-'+height+'%) rotate('+tilt+'deg)','ease-in');
+      frame(.88,'translateY(2%) scale(1.07,.92)','ease-out');
+      frame(1,rest,'linear');
+      time+=span+range(15,160);
+    }
+    hops.push({offset:1,transform:rest});
+    pet.firstElementChild.animate(hops,{duration:3000});
+
+    // Each dash bends toward a new target. Short pauses and changes of
+    // stride give the turns different rhythms without moving the captions.
+    const stops=[home];
+    const count=Math.floor(range(3,7));
+    for(let n=0;n<count;n++)stops.push([range(3,97),range(0,100)]);
+    stops.push(home);
+    const path=[],stride=[];
+    time=0;
+    for(let n=1;n<stops.length;n++){
+      const [x,y]=stops[n-1],[u,v]=stops[n];
+      const bendX=range(0,100),bendY=range(0,100);
+      const span=range(.7,1.3)*(30+Math.hypot(u-x,v-y));
+      const steps=12;
+      for(let j=n===1?0:1;j<=steps;j++){
+        const f=j/steps,k=1-f,at=time+f*span;
+        path.push({offset:at,left:(k*k*x+2*k*f*bendX+f*f*u)+'%',top:(k*k*y+2*k*f*bendY+f*f*v)+'%'});
+        const lift=Math.abs(Math.sin(f*Math.PI*3));
+        stride.push({offset:at,transform:'translateY(-'+(lift*11)+'%) rotate('+(lift*Math.sign(u-x)*8)+'deg)'});
+      }
+      time+=span;
+      if(n<stops.length-1){
+        time+=range(0,15);
+        path.push({...path.at(-1),offset:time});
+        stride.push({offset:time,transform:rest});
+      }
+    }
+    for(const frames of [path,stride])for(const frame of frames)frame.offset/=time;
+    pet.animate(path,{delay:3000,duration:3000});
+    pet.firstElementChild.animate(stride,{delay:3000,duration:3000});
+  }
   function displayCheers(replies,event=false){
     dismiss();
     popup=node('aside',null,'mascot-cheer');
@@ -321,17 +370,11 @@
       reply.append(words);
       if(track){
         words.title=mascotName(id);words.setAttribute('aria-label',mascotName(id)+' says '+line);
-        const corners=[[0,0],[100,0],[100,100],[0,100]];
         const home=replies.length===1?[50,50]:replies.length===2?[[45,50],[55,50]][i]:
           replies.length===3&&i===2?[50,72]:[[45,28],[55,28],[45,72],[55,72]][i];
         pet.style.left=home[0]+'%';pet.style.top=home[1]+'%';track.append(pet);
         if(!wallet.stillMascot && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-          const jumps=4+i,frames=[];
-          for(let n=0;n<=jumps*2;n++)frames.push({transform:'translateY('+(n%2?-(36+i*4):0)+'%)',offset:n/(jumps*2)});
-          pet.firstElementChild.animate(frames,{duration:3000,easing:'linear'});
-          const start=[0,1,3,2][i],direction=i%2?-1:1;
-          const route=[home,...Array.from({length:4},(_,n)=>corners[(start+direction*(n+1)+8)%4]),home];
-          pet.animate(route.map(([x,y])=>({left:x+'%',top:y+'%'})),{delay:3000,duration:3000,easing:'linear'});
+          celebrateMotion(pet,home);
         }
       }else reply.append(pet);
       popup.append(reply);

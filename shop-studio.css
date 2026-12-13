@@ -133,8 +133,8 @@
 .event-cheer .cheer-words::after{display:none}
 .event-cheer[data-count="1"]{width:min(13rem,calc(100vw - 24px));grid-template-columns:1fr}
 .event-cheer[data-count="3"]>.mascot-reply:last-child{grid-column:span 2!important;justify-self:center!important}
-.cheer-floor{order:1;grid-column:1/-1;height:calc(var(--runner)*2.5 + 12px);position:relative}
-.cheer-track{position:absolute;inset:calc(var(--runner) + 5px) calc(var(--runner)/2) calc(var(--runner)/2 + 5px)}
+.cheer-floor{order:1;z-index:1;grid-column:1/-1;height:calc(var(--runner)*2 + 12px);position:relative}
+.cheer-track{position:absolute;inset:calc(var(--runner)/2 + 5px) calc(var(--runner)/2)}
 .event-cheer .cheer-track>.cheer-pet{position:absolute;width:var(--runner);transform:translate(-50%,-50%)}
 
 .at-seats > .studio-seat{min-width:4.8rem;position:relative}
