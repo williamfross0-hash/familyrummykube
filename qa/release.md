@@ -1,5 +1,7 @@
 # Family Games 5.8 release checklist
 
+[Production 5.8 verification results](production-5.8.md)
+
 Copy the game's row for each release. Enter the commit, tester, date, device, and evidence link in the release record. An empty box is pending. Record the reason when a check does not apply.
 
 Before implementation, record the named published edition and its rule reference, or choose Family edition and list house rules in the picker, lobby and Help. Compare setup, legal moves, ties, victory and scoring. Verify bots finish and players can use the controls at minimum and maximum seats. On a phone check the board, actions and scroll bounds. Check preview, ownership after reload, equip, a single charge, and readable piece art. Open Help and both guide links.
