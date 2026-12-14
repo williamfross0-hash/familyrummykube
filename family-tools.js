@@ -1,6 +1,17 @@
 (() => {
   const make=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e;};
   function button(text,click){const b=make('button',text);b.type='button';b.onclick=click;return b;}
+  // Keep the existing shop action and live wallet indicators.
+  const shop=$('btn-open-shop-home');
+  const balance=shop.querySelector('.coin-balance-text').parentElement;
+  const bonus=shop.querySelector('.daily-bonus-dot');
+  const sign=make('strong');
+  sign.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h16l1 13H3Z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Shop';
+  const details=make('span');
+  details.append(make('span','Themes, decks & game pieces'),balance,make('span','Daily bonus'),bonus);
+  shop.replaceChildren(sign,details);
+  shop.parentElement.classList.add('home-shop-actions');
+  shop.setAttribute('aria-haspopup','dialog');
   const modal=make('dialog');modal.className='family-tool-dialog';document.body.append(modal);
   let refreshFinder=null;
   modal.addEventListener('close',()=>{refreshFinder=null;});
