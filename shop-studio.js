@@ -309,13 +309,22 @@
       return r.width && r.height && r.bottom>0 && r.right>0 && r.left<innerWidth && r.top<innerHeight;
     });
   }
-  function createVisit(name,id,caption){
+  function createVisit(name,id,caption,seated=false,still=false){
     const layer=node('div',null,'poke-layer');
     const visitor=node('span',null,'poke-visitor');
     const balloon=node('div',caption,'poke-balloon');
     balloon.setAttribute('role','status');
     balloon.append(node('strong',name));
-    if(id){paintMascot(visitor,id);layer.append(visitor);}
+    if(id){
+      if(seated){
+        visitor.classList.add('studio-pet');
+        visitor.dataset.motion=still || wallet.stillMascot ? 'still' : 'wait';
+        const portrait=node('span',null,'seat-portrait');
+        paintMascot(portrait,id);
+        visitor.append(portrait);
+      }else paintMascot(visitor,id);
+      layer.append(visitor);
+    }
     layer.append(balloon);document.body.append(layer);
     return {layer,visitor,balloon};
   }
@@ -334,7 +343,7 @@
   function nextReaction(){
     const item=reactions.shift();
     if(!item)return;
-    const {layer}=createVisit(item.name,item.pet,item.phrase);
+    const {layer}=createVisit(item.name,item.pet,item.phrase,true,item.still);
     layer.classList.add('mascot-reaction');layer.dataset.sender=item.sender;
     if(!item.pet)layer.classList.add('words-only');
     reactionLayer=layer;
@@ -347,12 +356,12 @@
     pick(player){return onePet(equippedPets(player));},
     react(player,phrase,selected){
       if(document.hidden || gameState?.status!=='playing')return;
-      if(player.id!==myPlayerId && wallet.receiveReactions===false)return;
+      if(player.id===myPlayerId || wallet.receiveReactions===false)return;
       if(reactionRoom!==gameState.code)clearReactions();
       reactionRoom=gameState.code;
       // Older hosts omit the selection. Their first equipped portrait is stable across seats.
       const pet=selected===undefined?equippedPets(player)[0]:knownPet(selected)?selected:null;
-      reactions.push({sender:player.id,name:player.name,pet,phrase});
+      reactions.push({sender:player.id,name:player.name,pet,phrase,still:!!player.studio?.still});
       if(!reactionLayer)nextReaction();
     }
   };
@@ -381,7 +390,10 @@
     activePoke={stop};
     window.addEventListener('resize',stop);
     if(wallet.stillMascot||matchMedia('(prefers-reduced-motion: reduce)').matches){
-      if(effect.captionDuration){
+      if(effect.flightMs){
+        visitor.hidden=balloon.hidden=true;
+        after(effect.flightMs,()=>{visitor.hidden=balloon.hidden=false;document.body.classList.add('poke-rolling');});
+      }else if(effect.captionDuration){
         document.body.classList.add('poke-rolling');
         after(effect.captionDuration,()=>balloon.remove());
       }

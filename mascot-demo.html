@@ -1,0 +1,225 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Mascot demo</title><link rel="stylesheet" href="shop-studio.css?v=instant56"><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#205747,#0b2521);color:#fff7df;font:16px system-ui;min-height:100svh}header{background:#132822;padding:16px clamp(14px,5vw,70px);position:relative;z-index:1000000}h1{font:600 24px Georgia;margin:0 0 10px}label,button,select{font:inherit}select,button{padding:8px;border-radius:5px;margin:3px}button{cursor:pointer}.demo-seat{position:fixed;top:65%;left:50%;transform:translate(-50%,-50%);text-align:center}.demo-seat .studio-pet{position:static;width:80px;height:80px;margin:0 auto 6px}.demo-seat img{width:80px;height:80px;object-fit:contain}.poke-rolling .demo-seat img{visibility:hidden}#now{margin:6px 0 0;font-size:14px}
+.poke-layer{z-index:1000001}</style><header><h1>Family Games mascot demo</h1><label>Visit <select id="choice"></select></label><button id="play">Play</button><button id="all">Play all 21</button><button id="pokes">Play all 10 Pokes</button><button id="four">Play four Pokes</button><button id="stop">Stop</button><p id="now" role="status">Choose a visit to preview.</p></header><main id="screen-game"><div class="demo-seat"><div class="studio-pet" data-local-pet><img id="resident" data-pet="rabbit" src="mascot-art/animals/rabbit.webp" alt="Rabbit mascot"></div>Your seat</div></main><script src="mascot-pokes.js?v=instant56"></script><script>
+const $=id=>document.getElementById(id);
+const gameState={status:'playing',code:'demo'},wallet={},myPlayerId='host';
+const myPets=()=>[$('resident').dataset.pet],knownPet=id=>['fox','rabbit'].includes(id);
+let activePoke=null;
+function paintMascot(el,id){el.dataset.pet=id;el.style.setProperty("--animal-motion-image","url(mascot-art/motion/"+id+".webp)");const img=new Image();img.src='mascot-art/animals/'+id+'.webp';img.alt=id;el.replaceChildren(img);}
+  function node(tag,text,cls){
+    const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;
+  }
+  function localBadge(){
+    return Array.from($('screen-game').querySelectorAll('.studio-pet[data-local-pet]')).find(el=>{
+      const r=el.getBoundingClientRect();
+      return r.width && r.height && r.bottom>0 && r.right>0 && r.left<innerWidth && r.top<innerHeight;
+    });
+  }
+  function createVisit(name,id,caption,seated=false,still=false){
+    const layer=node('div',null,'poke-layer');
+    const visitor=node('span',null,'poke-visitor');
+    const balloon=node('div',caption,'poke-balloon');
+    balloon.setAttribute('role','status');
+    balloon.append(node('strong',name));
+    if(id){
+      if(seated){
+        visitor.classList.add('studio-pet');
+        visitor.dataset.motion=still || wallet.stillMascot ? 'still' : 'wait';
+        const portrait=node('span',null,'seat-portrait');
+        paintMascot(portrait,id);
+        visitor.append(portrait);
+      }else paintMascot(visitor,id);
+      layer.append(visitor);
+    }
+    layer.append(balloon);document.body.append(layer);
+    return {layer,visitor,balloon};
+  }
+  let reactions=[];
+  let reactionLayer=null,reactionTimer=null,reactionRoom=null;
+  function clearReactions(){
+    clearTimeout(reactionTimer);
+    reactions.length=0;reactionLayer?.remove();reactionLayer=null;reactionRoom=null;
+  }
+  function discardIncomingReactions(){
+    reactions=reactions.filter(item=>item.sender===myPlayerId);
+    if(reactionLayer && reactionLayer.dataset.sender!==myPlayerId){
+      clearTimeout(reactionTimer);reactionLayer.remove();reactionLayer=null;nextReaction();
+    }
+  }
+  function nextReaction(){
+    const item=reactions.shift();
+    if(!item)return;
+    const {layer}=createVisit(item.name,item.pet,item.phrase,true,item.still);
+    layer.classList.add('mascot-reaction');layer.dataset.sender=item.sender;
+    if(!item.pet)layer.classList.add('words-only');
+    reactionLayer=layer;
+    reactionTimer=setTimeout(()=>{
+      layer.remove();reactionLayer=null;nextReaction();
+    },3000);
+  }
+  function showPoke(name,id,effectId){
+    if(wallet.receivePokes===false||document.hidden||!knownPet(id)||gameState?.status!=='playing')return;
+    activePoke?.stop();
+    const effect=mascotPokes.get(effectId);
+    const {layer,visitor,balloon}=createVisit(name,id,effect.caption);
+    const width=innerWidth,height=innerHeight,badge=localBadge(),anchor=badge?.getBoundingClientRect();
+    const x=anchor?anchor.left+anchor.width/2:width/2,y=anchor?anchor.top+anchor.height/2:height*.48;
+    const visitorsize=visitor.offsetWidth;
+    const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
+    const pose=(cx,cy,degrees=0)=>'translate('+cx+'px,'+cy+'px) translate(-50%,-50%) rotate('+degrees+'deg)';
+    const move=(el,cx,cy)=>{el.style.transform=pose(cx,cy)};
+    move(visitor,x,y);
+    balloon.style.left=bound(x-balloon.offsetWidth/2,4,width-balloon.offsetWidth-4)+'px';
+    balloon.style.top=bound(y>balloon.offsetHeight+visitorsize?y-visitorsize-balloon.offsetHeight:y+visitorsize*.64,4,height-balloon.offsetHeight-4)+'px';
+    const timers=[];
+    const after=(ms,fn)=>timers.push(setTimeout(fn,ms));
+    function stop(){
+      timers.forEach(clearTimeout);
+      window.removeEventListener('resize',stop);
+      document.body.classList.remove('poke-rolling');
+      layer.remove();activePoke=null;
+    }
+    activePoke={stop};
+    window.addEventListener('resize',stop);
+    if(wallet.stillMascot||matchMedia('(prefers-reduced-motion: reduce)').matches){
+      if(effect.flightMs){
+        visitor.hidden=balloon.hidden=true;
+        after(effect.flightMs,()=>{visitor.hidden=balloon.hidden=false;document.body.classList.add('poke-rolling');});
+      }else if(effect.captionDuration){
+        document.body.classList.add('poke-rolling');
+        after(effect.captionDuration,()=>balloon.remove());
+      }
+      after(effect.stillDuration||5000,stop);return;
+    }
+    balloon.hidden=true;
+    const pets=myPets();
+    const targets=pets.map((pet,i)=>{
+      const rect=badge?.children[i]?.getBoundingClientRect();
+      const size=rect?.width||30;
+      const cx=rect?rect.left+rect.width/2:x+(pets.length<2?0:(i%2-.5)*size);
+      const cy=rect?rect.top+rect.height/2:y+(pets.length<3?0:(Math.floor(i/2)-.5)*size);
+      const sprite=node('span',null,'poke-roller');paintMascot(sprite,pet);
+      sprite.style.width=size+'px';move(sprite,cx,cy);sprite.hidden=true;
+      layer.prepend(sprite);return {sprite,cx,cy,size};
+    });
+    function impact(){
+      balloon.hidden=false;
+      document.body.classList.add('poke-rolling');
+      for(const {sprite} of targets)sprite.hidden=false;
+    }
+    function holdAndRecover({squished=false}={}){
+      after(5000,()=>{visitor.remove();balloon.remove();});
+      after(7000,()=>{
+        const live=localBadge();
+        const w=Math.min(240,width*.7),h=Math.min(110,height*.22);
+        const left=bound(x-w/2,3,width-w-3),top=bound(y-h/2,5,height-h-5);
+        const track=node('div',null,'poke-recovery');
+        Object.assign(track.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px'});
+        layer.append(track);
+        for(const [i,{sprite,cx,cy}] of targets.entries()){
+          const r=live?.children[i]?.getBoundingClientRect();
+          const home=[100*((r?r.left+r.width/2:cx)-left)/w,100*((r?r.top+r.height/2:cy)-top)/h];
+          sprite.getAnimations().forEach(a=>a.cancel());
+          track.append(sprite);
+          Object.assign(sprite.style,{transform:'translate(-50%,-50%)',left:home[0]+'%',top:home[1]+'%'});
+          if(squished){
+            sprite.style.transformOrigin='center bottom';
+            sprite.animate([{scale:'1.25 .34'},{offset:.72,scale:'.95 1.12'},{scale:'1 1'}],{duration:230});
+          }
+          celebrateMotion(sprite,home);
+        }
+        after(6000,stop);
+      });
+    }
+    effect.play({layer,visitor,balloon,stop,visitorsize,targets,x,y,width,height,move,pose,after,impact,holdAndRecover});
+  }
+  function celebrateMotion(pet,home){
+    const range=(a,b)=>a+Math.random()*(b-a);
+    const rest='translate(0%,0%) rotate(0deg) scale(1,1)';
+    const hops=[{offset:0,transform:rest}];
+    let time=range(15,240);
+    while(time<2730){
+      const span=Math.min(range(320,650),3000-time);
+      const height=range(42,118),drift=range(-28,28),tilt=range(-15,15);
+      const frame=(phase,transform,easing)=>hops.push({offset:(time+phase*span)/3000,transform,easing});
+      frame(0,rest,'ease-in');
+      frame(.12,'translateY(3%) scale(1.06,.93)','ease-out');
+      frame(.52,'translate('+drift+'%,-'+height+'%) rotate('+tilt+'deg)','ease-in');
+      frame(.88,'translateY(2%) scale(1.07,.92)','ease-out');
+      frame(1,rest,'linear');
+      time+=span+range(15,160);
+    }
+    hops.push({offset:1,transform:rest});
+    pet.firstElementChild.animate(hops,{duration:3000});
+
+    // Each dash bends toward a new target. Short pauses and changes of
+    // stride give the turns different rhythms without moving the captions.
+    const stops=[home];
+    const count=Math.floor(range(3,7));
+    for(let n=0;n<count;n++)stops.push([range(3,97),range(0,100)]);
+    stops.push(home);
+    const path=[],stride=[];
+    time=0;
+    for(let n=1;n<stops.length;n++){
+      const [x,y]=stops[n-1],[u,v]=stops[n];
+      const bendX=range(0,100),bendY=range(0,100);
+      const span=range(.7,1.3)*(30+Math.hypot(u-x,v-y));
+      const steps=12;
+      for(let j=n===1?0:1;j<=steps;j++){
+        const f=j/steps,k=1-f,at=time+f*span;
+        path.push({offset:at,left:(k*k*x+2*k*f*bendX+f*f*u)+'%',top:(k*k*y+2*k*f*bendY+f*f*v)+'%'});
+        const lift=Math.abs(Math.sin(f*Math.PI*3));
+        stride.push({offset:at,transform:'translateY(-'+(lift*11)+'%) rotate('+(lift*Math.sign(u-x)*8)+'deg)'});
+      }
+      time+=span;
+      if(n<stops.length-1){
+        time+=range(0,15);
+        path.push({...path.at(-1),offset:time});
+        stride.push({offset:time,transform:rest});
+      }
+    }
+    for(const frames of [path,stride])for(const frame of frames)frame.offset/=time;
+    pet.animate(path,{delay:3000,duration:3000});
+    pet.firstElementChild.animate(stride,{delay:3000,duration:3000});
+  }
+  const phrases=['Nice play!','So close!','👏 Applause','Good game!','I’m thrilled!','What a relief!','Oh no!','Plot twist!','I’m on the edge of my seat!','You got me laughing!','That made my day!'];
+const choice=$('choice'), visits=[];
+function group(label,items){const group=document.createElement('optgroup');group.label=label;
+ for(const item of items){group.append(new Option(item.label,visits.length));visits.push(item);}choice.append(group);}
+group('React',phrases.map(label=>({label,type:'React'})));
+group('Poke',mascotPokes.ids().map(id=>({id,label:mascotPokes.get(id).label,type:'Poke'})));
+let watch;
+function stop(){watch?.disconnect();activePoke?.stop();clearReactions();}
+function play(sequence=false, playlist=null){
+ stop();const index=Number(choice.value),item=visits[index];
+ $('now').textContent=item.type+' · '+item.label+' ('+(index+1)+' of '+visits.length+')';
+ const resident=item.id==='bubble'?'fox':'rabbit';
+ const badge=$('resident');badge.dataset.pet=resident;badge.src='mascot-art/animals/'+resident+'.webp';badge.alt=resident+' mascot';
+ if(item.type==='React'){reactions.push({sender:'fox',name:'Fox',pet:'fox',phrase:item.label});nextReaction();}
+ else if(item.id==='bubble')showPoke('Rabbit','rabbit',item.id);
+ else showPoke('Fox','fox',item.id);
+ const layer=document.querySelector('.poke-layer');
+ watch=new MutationObserver(()=>{if(layer.isConnected)return;watch.disconnect();
+ const next=playlist ? playlist[playlist.indexOf(index)+1] : index+1;
+ if(sequence && next!==undefined && next<visits.length){choice.value=next;play(true,playlist);}
+ else $('now').textContent=sequence?(playlist?'All '+playlist.length+' Pokes finished.':'All 21 visits finished.'):item.label+' finished.';});
+ watch.observe(document.body,{childList:true});
+}
+$('play').onclick=()=>play();choice.onchange=()=>play();
+$('all').onclick=()=>{choice.value=0;play(true);};
+$('stop').onclick=()=>{stop();$('now').textContent='Stopped.';};
+const landingPlaylist=['bump','cannon','drop','tada'].map(id=>visits.findIndex(item=>item.id===id));
+function playFour(){choice.value=landingPlaylist[0];play(true,landingPlaylist);}
+$('four').onclick=playFour;
+function playPokes(){
+ const pokes=visits.map((item,index)=>item.id?index:-1).filter(index=>index>=0);
+ choice.value=pokes[0];play(true,pokes);
+}
+$('pokes').onclick=playPokes;
+const requested=new URLSearchParams(location.search).get('poke');
+const preview=visits.findIndex(item=>item.id && item.id===requested);
+if(new URLSearchParams(location.search).get('react')==='nice-play')window.addEventListener('load',()=>{choice.value=0;play();},{once:true});
+else if(requested==='all')window.addEventListener('load',playPokes,{once:true});
+else if(requested==='landing-four')window.addEventListener('load',playFour,{once:true});
+else if(preview>=0){choice.value=preview;window.addEventListener('load',()=>play(),{once:true});}
+</script></html>

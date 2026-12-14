@@ -10,12 +10,15 @@ assert.deepEqual(Array.from(ids.slice(0,3),id=>effects.get(id).label),['Boop','B
 assert.equal(effects.get('cannon').caption,'Beeped by');
 assert.strictEqual(effects.get('unrecognized'),effects.get('bump'));
 for(const id of ['bubble','twirl','tada','ufo','photo','popcorn','yoyo']){
-  const effect=effects.get(id);
-  const timers=[];
-  const scene={layer:{classList:{add(){}}},targets:[],visitor:{animate(){}},pose(){return '';},
-    impact(){},after(ms){timers.push(ms);},stop(){}};
-  effect.play(scene);
-  assert.deepEqual(timers,[3000,5000]);
+  const timers=[],classList={add(){}};
+  const scene={width:900,height:600,x:125,y:350,visitorsize:60,layer:{classList},targets:[],
+    move(){},pose(x,y){return 'translate('+x+'px,'+y+'px)'},visitor:{classList,animate(frames,options){
+      assert.equal(options.duration,3000);
+      assert.match(frames[0].transform,/^translate\(900px,/);
+      if(id==='twirl')assert.match(frames.at(-1).transform,/rotate\(720deg\)$/);
+      assert.equal(frames.at(-1).offset,1);
+    }},after(ms){timers.push(ms)},stop(){}};
+  effects.get(id).play(scene);assert.deepEqual(timers,[3000,5000]);
 }
 const extra={label:'Visit',caption:'Visited by',play(){}};
 effects.register('visit',extra);

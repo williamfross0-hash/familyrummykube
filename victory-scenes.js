@@ -15,6 +15,38 @@
     {title:'Summit at First Light',sky:['#29375f','#efa995','#fff1bd'],ink:'#283653',accent:'#efb67a',icon:'summit'},
     {title:'Firefly Lantern',sky:['#061c20','#184445','#31564a'],ink:'#123b36',accent:'#c4ee82',icon:'lantern'}
   ];
+  const riseSeconds = 0.65;
+  const effectEnd = 6.45;
+  const art = new Image();
+  art.src = 'award-art.webp';
+  function sprite(c, tile, x, y, size) {
+    if (!art.complete || !art.naturalWidth) return;
+    c.drawImage(art, tile % 2 * 384, Math.floor(tile / 2) * 384, 384, 384,
+      x - size / 2, y - size / 2, size, size);
+  }
+  function procession(c, w, h, t, tile, count) {
+    if (t < riseSeconds || t >= effectEnd) return;
+    const balloon = tile === 1;
+    for (let i = 0; i < count; i++) {
+      const start = riseSeconds + 1.8 * i / (count - 1);
+      const end = effectEnd - 1.4 * (1 - i / (count - 1)) * noise(i + 13);
+      const progress = (t - start) / (end - start);
+      if (progress < 0 || progress >= 1) continue;
+      const size = balloon ? Math.min(w,h) * (0.09 + 0.1 * noise(i + 4))
+                           : (tile === 2 ? 18 : 14) * (0.65 + noise(i + 8));
+      const turn = (t - start) * (balloon ? 0.9 : 2.8) + i;
+      const x = w * ((i * 0.618034 + 0.22) % 1) + Math.sin(turn) * size * 0.35;
+      const margin = size * 0.75;
+      const distance = (h + margin) * progress;
+      const y = balloon ? h - distance : distance;
+      c.save();
+      c.translate(x, y);
+      c.rotate(balloon ? 0.045 * Math.sin(turn) : turn);
+      if (!balloon) c.scale(0.25 + 0.75 * Math.abs(Math.cos(turn)), 1);
+      sprite(c, tile, 0, 0, size);
+      c.restore();
+    }
+  }
   const colors=['#ffcf50','#ff688d','#5affdb','#7aaeff','#cf86ff','#fff3c6'];
   const noise=i=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n);};
   const wrap=(n,d)=>(n%d+d)%d;
@@ -101,11 +133,7 @@
       stroke(c,[[x-w/11,y-4],[x,y]],'#f9d690',2);
       polygon(c,[[x,y],[x+w*.035,y+4],[x+w*.015,y+h*.07]],colors[i%5]);
     }
-    for(let i=0;i<58;i++){
-      const y=wrap(noise(i+9)*h+t*(27+noise(i)*48),h+30)-15;
-      c.save();c.translate(noise(i+71)*w+9*Math.sin(t+i),y);c.rotate(i+t*1.8);
-      c.fillStyle=colors[i%6];c.fillRect(-2,-4,3+Math.abs(Math.sin(t+i))*4,8);c.restore();
-    }
+    procession(c,w,h,t,3,58);
   }
   function blossom(c,w,h,t){
     circle(c,w*.8,h*.23,h*.105,'#ffe8ba');
@@ -122,12 +150,7 @@
       stroke(c,[[x,0],[x,y]],'#664052',1);
       c.save();c.translate(x,y+8);c.scale(.85,1);circle(c,0,0,10,'#f06b76');c.fillStyle='#ffdc90';c.fillRect(-5,-9,10,2);c.fillRect(-4,9,8,2);c.restore();
     }
-    for(let i=0;i<64;i++){
-      const y=wrap(noise(i+65)*h+t*(18+25*noise(i)),h+20)-10;
-      const x=wrap(noise(i+19)*w+t*13+17*Math.sin(t+i),w);
-      c.save();c.translate(x,y);c.rotate(t+i);c.scale(.55+Math.abs(Math.cos(i+t))*.4,1);
-      c.beginPath();c.ellipse(0,0,3,6,0,0,tau);c.fillStyle=i%3?'#ffcad9':'#ffeaea';c.fill();c.restore();
-    }
+    procession(c,w,h,t,2,64);
   }
   function regatta(c,w,h,t){
     const sunX=w*.76,sunY=h*.57;
@@ -151,20 +174,7 @@
         circle(c,x,h*(.97-band*.08),h*(.10+.05*noise(i+band*50)),band?'#ffd6b4':'#e8a5ae');
       }
     }
-    for(let i=0;i<12;i++){
-      const size=Math.min(w,h)*(.025+.05*noise(i+12));
-      const x=w*((i+.5)/12)+size*.24*Math.sin(t*.35+i);
-      const y=wrap(noise(i+74)*h-t*(4+size*.14),h+size*4)-size*2;
-      c.save();c.translate(x,y);c.scale(size,size);
-      c.beginPath();c.moveTo(0,-1.15);c.bezierCurveTo(1.3,-1.15,1.13,.08,.25,.86);
-      c.lineTo(-.25,.86);c.bezierCurveTo(-1.13,.08,-1.3,-1.15,0,-1.15);c.closePath();
-      c.fillStyle=colors[i%5];c.fill();
-      c.save();c.clip();c.beginPath();c.moveTo(-.04,-1.15);c.bezierCurveTo(-.69,-.74,-.54,.32,-.11,.89);
-      c.lineTo(.11,.89);c.bezierCurveTo(.56,.32,.61,-.74,.04,-1.15);c.fillStyle='#fff3c2';c.fill();
-      c.fillStyle='#ffffff66';c.fillRect(-1,.14,2,.1);c.restore();
-      stroke(c,[[-.24,.87],[-.15,1.18],[.15,1.18],[.24,.87]],'#70475b',.035);
-      c.fillStyle='#86513f';c.fillRect(-.17,1.13,.34,.23);c.restore();
-    }
+    procession(c,w,h,t,1,12);
   }
   function reef(c,w,h,t){
     for(let i=0;i<7;i++){
@@ -301,23 +311,13 @@
     sail:'M-1 -21 V12 H-19 Z M3 -15 L18 11 H3 Z M-22 15 H22 L14 22 H-13 Z'
   };
   function award(c,w,h,t,s){
-    const unit=Math.min(w/530,h/470,1.7),rise=Math.max(0,1-t/.65);
+    const unit=Math.min(w/530,h/470,1.7),rise=Math.max(0,1-t/riseSeconds);
     c.save();c.translate(w/2,h*.49+rise*rise*30);c.scale(unit,unit);
     const halo=c.createRadialGradient(0,0,10,0,0,166);
     halo.addColorStop(0,s.accent+'99');halo.addColorStop(1,s.accent+'00');c.fillStyle=halo;c.fillRect(-170,-170,340,340);
     const gold=gradient(c,-80,-80,65,85,['#fff3a6','#e5a93d','#fff0ac','#ad6829','#ffe395']);
-    // Engraved scalloped edge, inner rings and dotted beading.
-    polygon(c,Array.from({length:144},(_,i)=>{const a=i*tau/144,r=87+2.7*Math.cos(a*36);return [Math.cos(a)*r,Math.sin(a)*r];}),gold);
-    circle(c,0,0,81,s.ink);circle(c,0,0,77,gold);circle(c,0,0,74,s.ink);
-    for(let i=0;i<72;i++)circle(c,70*Math.cos(i*tau/72),70*Math.sin(i*tau/72),.95,'#ffe7ac');
-    for(const side of [-1,1]){
-      c.save();c.scale(side,1);
-      c.strokeStyle='#f7d987';c.lineWidth=1.7;c.beginPath();c.moveTo(20,69);c.quadraticCurveTo(106,51,102,-32);c.stroke();
-      for(let i=0;i<9;i++){
-        const a=.24+i*.159,x=23+82*Math.sin(a),y=68-102*(1-Math.cos(a));
-        c.save();c.translate(x,y);c.rotate(-a*.94);c.fillStyle=gold;c.beginPath();c.ellipse(0,-5,3,10,-.4,0,tau);c.fill();c.beginPath();c.ellipse(5,1,9,3,-.45,0,tau);c.fill();c.restore();
-      }c.restore();
-    }
+    if (art.complete && art.naturalWidth) sprite(c, 0, 0, 0, 183);
+    else circle(c,0,0,87,gold);
     c.save();c.translate(0,-23);c.scale(1.25,1.25);c.fillStyle=gold;c.strokeStyle='#fff0bb';c.lineWidth=1.4;
     if(s.icon==='flower'){for(let i=0;i<8;i++){c.rotate(tau/8);c.beginPath();c.ellipse(0,-12,5.7,10,0,0,tau);c.fill();}circle(c,0,0,5,'#ffb474');}
     else {const path=new Path2D(icons[s.icon]);c.fill(path);c.stroke(path);}c.restore();
@@ -367,7 +367,7 @@
     let raf=0;
     function draw(now){
       const t=(now-start)/1000;
-      frame(canvas,index,reduced.matches?2.25:t);
+      frame(canvas,index,reduced.matches?effectEnd:t);
       if(!reduced.matches){
         layer.style.opacity=String(Math.min(1,Math.max(0,(7-t)/.55)));
         raf=requestAnimationFrame(draw);
