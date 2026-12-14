@@ -9,8 +9,8 @@ For multiplayer, check seat-private views, duplicate delivery, rejoining during 
 ### Mascot visits and reactions
 
 - Send React and Poke from a guest with one, then four equipped mascots to two other human seats. Check the same visitor ID on both screens and compare each with its single-mascot dimensions. React must also work without an equipped mascot.
-- Exercise the 11 reaction choices and 10 Poke choices. Check the sender name, three-second centered reaction, selected recipients, interruptions, phone layout and reduced motion. Verify the individual timings documented in the player guide.
-- For each recipient, disable each incoming preference separately, then both. Confirm an active incoming visit ends, queued incoming reactions are discarded, the other type still works, and sending and self-reactions remain available. Reload, rejoin, and re-enable the preferences.
+- Exercise the 11 reaction choices and 10 Poke choices. Check the sender name, three-second centered reaction, selected recipients, interruptions, phone layout and reduced motion. Verify the individual timings documented in the player guide. Test all 21 demos from a paused start, Stop, replay and seat restoration.
+- In Block incoming Pokes / Reacts, block each type separately, then both. Confirm an active incoming visit ends, queued incoming reactions are discarded, the other type still works, and sending remains available and React appears only on the receiving seats. Reload, rejoin, and re-enable the preferences.
 - Run `node qa/pokes.cjs` when modifying the effect registry. Verify Controls, Features, PDF links and the Qwirkle practice link against the deployed ADV build.
 
 | Game | Rules / edition | Solo bots | Min seats | Max seats | Phone | Shop | Help | WAN | Final scoring |

@@ -250,19 +250,19 @@
   incoming.id='incoming-mascot-visits';
   incoming.setAttribute('popover','auto');
   incoming.setAttribute('role','group');
-  incoming.setAttribute('aria-label','Incoming mascot visits');
-  incoming.append(node('strong','Incoming mascot visits'));
-  const preferences=node('button','Incoming visits','social-button');
+  incoming.setAttribute('aria-label','Block incoming Pokes / Reacts');
+  incoming.append(node('strong','Block incoming Pokes / Reacts'));
+  const preferences=node('button','Block incoming Pokes / Reacts','social-button');
   preferences.type='button';
   preferences.setAttribute('popovertarget',incoming.id);
   pokeTools.after(preferences);document.body.append(incoming);
-  for(const [key,title] of [['receivePokes','Receive Pokes'],['receiveReactions','Receive reactions']]){
+  for(const [key,title] of [['receivePokes','Block incoming Pokes'],['receiveReactions','Block incoming Reacts']]){
     const label=node('label'),box=node('input');box.type='checkbox';
     label.append(box,document.createTextNode(title));incoming.append(label);
-    incoming.addEventListener('beforetoggle',e=>{if(e.newState==='open')box.checked=wallet[key]!==false;});
+    incoming.addEventListener('beforetoggle',e=>{if(e.newState==='open')box.checked=wallet[key]===false;});
     box.onchange=()=>{
-      wallet=loadWallet();wallet[key]=box.checked;saveWallet();
-      if(box.checked)return;
+      wallet=loadWallet();wallet[key]=!box.checked;saveWallet();
+      if(!box.checked)return;
       if(key==='receivePokes')activePoke?.stop();
       else discardIncomingReactions();
     };
