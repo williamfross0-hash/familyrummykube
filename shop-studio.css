@@ -236,18 +236,20 @@
 @keyframes poke-kernels{0%{translate:0 12px;opacity:0}22%{opacity:1}72%{translate:3px -22px}100%{translate:6px -12px;opacity:0}}
 .poke-trick-popcorn .poke-prop img{animation:poke-pop .88s .48s ease-in-out infinite}
 @keyframes poke-pop{45%{transform:translateY(-12%) rotate(5deg)}}
+.burst-water{position:absolute;aspect-ratio:.73;border-radius:65% 35% 58% 42%;pointer-events:none;
+ background:radial-gradient(circle at 30% 24%,#fff 0 8%,transparent 18%),
+   radial-gradient(ellipse at 39% 36%,#d9fcffe6,#58c9f8ab 50%,#127ab2da 78%,#bdf7ffec);
+ box-shadow:inset -1px -1px 2px #ecffff99,0 1px 2px #07587166}
 .poke-trick-yoyo .poke-prop::before{
- content:'';position:absolute;width:3px;height:54%;bottom:66%;left:49%;transform-origin:top center;
- background:linear-gradient(90deg,#774d37,#ffedc2,#d6a46b);animation:poke-string 1.1s .6s ease-in-out infinite alternate
+ content:'';position:absolute;left:calc(50% - 1px);bottom:70%;width:2px;height:110vh;
+ background:repeating-linear-gradient(30deg,#e9d1aa 0 2px,#916b45 2px 4px)
 }
 .poke-trick-yoyo .poke-prop::after{
  content:'';position:absolute;inset:6% 1%;z-index:-1;border-radius:50%;border:3px solid #da775c;
  background:repeating-radial-gradient(circle,#873233 0 9%,#f2a253 10% 14%,#aa373c 15% 22%);box-shadow:3px 1px #632830;
- animation:poke-yoyo 1.1s .6s ease-in-out infinite alternate
+ animation:yo-yo-unwind .7s linear infinite
 }
-.poke-trick-yoyo .poke-prop img{animation:poke-yoyo 1.1s .6s ease-in-out infinite alternate}
-@keyframes poke-yoyo{from{transform:translateY(-10%) rotate(-17deg)}to{transform:translateY(23%) rotate(18deg)}}
-@keyframes poke-string{from{transform:scaleY(.8)}to{transform:scaleY(1.5)}}
+@keyframes yo-yo-unwind{to{transform:rotate(360deg)}}
 
 .visit-preferences{position:fixed;inset:0;margin:auto;width:max-content;max-width:calc(100vw - 24px);height:fit-content;padding:1rem;color:#fff8df;background:#123c30;border:1px solid #98b49b;border-radius:.8rem;box-shadow:0 6px 26px #0008}
 .visit-preferences:popover-open{display:grid;gap:.5rem}

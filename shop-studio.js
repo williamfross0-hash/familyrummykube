@@ -372,6 +372,8 @@
     const {layer,visitor,balloon}=createVisit(name,id,effect.caption);
     const width=innerWidth,height=innerHeight,badge=localBadge(),anchor=badge?.getBoundingClientRect();
     const x=anchor?anchor.left+anchor.width/2:width/2,y=anchor?anchor.top+anchor.height/2:height*.48;
+    // The entire badge is the footprint of one full-size seated mascot.
+    if(anchor)visitor.style.width=anchor.width+'px';
     const visitorsize=visitor.offsetWidth;
     const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
     const pose=(cx,cy,degrees=0)=>'translate('+cx+'px,'+cy+'px) translate(-50%,-50%) rotate('+degrees+'deg)';

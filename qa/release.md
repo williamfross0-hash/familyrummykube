@@ -1,4 +1,4 @@
-# Family Games 5.6 release checklist
+# Family Games 5.8 release checklist
 
 Copy the game's row for each release. Enter the commit, tester, date, device, and evidence link in the release record. An empty box is pending. Record the reason when a check does not apply.
 

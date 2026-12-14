@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Mascot demo</title><link rel="stylesheet" href="shop-studio.css?v=instant56"><style>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Mascot demo</title><link rel="stylesheet" href="shop-studio.css?v=yoyo-splash"><style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#205747,#0b2521);color:#fff7df;font:16px system-ui;min-height:100svh}header{background:#132822;padding:16px clamp(14px,5vw,70px);position:relative;z-index:1000000}h1{font:600 24px Georgia;margin:0 0 10px}label,button,select{font:inherit}select,button{padding:8px;border-radius:5px;margin:3px}button{cursor:pointer}.demo-seat{position:fixed;top:65%;left:50%;transform:translate(-50%,-50%);text-align:center}.demo-seat .studio-pet{position:static;width:80px;height:80px;margin:0 auto 6px}.demo-seat img{width:80px;height:80px;object-fit:contain}.poke-rolling .demo-seat img{visibility:hidden}#now{margin:6px 0 0;font-size:14px}
-.poke-layer{z-index:1000001}</style><header><h1>Family Games mascot demo</h1><label>Visit <select id="choice"></select></label><button id="play">Play</button><button id="all">Play all 21</button><button id="pokes">Play all 10 Pokes</button><button id="four">Play four Pokes</button><button id="stop">Stop</button><p id="now" role="status">Choose a visit to preview.</p></header><main id="screen-game"><div class="demo-seat"><div class="studio-pet" data-local-pet><img id="resident" data-pet="rabbit" src="mascot-art/animals/rabbit.webp" alt="Rabbit mascot"></div>Your seat</div></main><script src="mascot-pokes.js?v=instant56"></script><script>
+.poke-layer{z-index:1000001}</style><header><h1>Family Games mascot demo</h1><label>Visit <select id="choice"></select></label><button id="play">Play</button><button id="stop">Stop</button><p id="now" role="status">Choose a visit to preview.</p></header><main id="screen-game"><div class="demo-seat"><div class="studio-pet" data-local-pet><img id="resident" data-pet="rabbit" src="mascot-art/animals/rabbit.webp" alt="Rabbit mascot"></div>Your seat</div></main><script src="mascot-pokes.js?v=yoyo-splash"></script><script>
 const $=id=>document.getElementById(id);
 const gameState={status:'playing',code:'demo'},wallet={},myPlayerId='host';
 const myPets=()=>[$('resident').dataset.pet],knownPet=id=>['fox','rabbit'].includes(id);
@@ -64,6 +64,8 @@ function paintMascot(el,id){el.dataset.pet=id;el.style.setProperty("--animal-mot
     const {layer,visitor,balloon}=createVisit(name,id,effect.caption);
     const width=innerWidth,height=innerHeight,badge=localBadge(),anchor=badge?.getBoundingClientRect();
     const x=anchor?anchor.left+anchor.width/2:width/2,y=anchor?anchor.top+anchor.height/2:height*.48;
+    // The entire badge is the footprint of one full-size seated mascot.
+    if(anchor)visitor.style.width=anchor.width+'px';
     const visitorsize=visitor.offsetWidth;
     const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
     const pose=(cx,cy,degrees=0)=>'translate('+cx+'px,'+cy+'px) translate(-50%,-50%) rotate('+degrees+'deg)';
@@ -188,11 +190,21 @@ function group(label,items){const group=document.createElement('optgroup');group
  for(const item of items){group.append(new Option(item.label,visits.length));visits.push(item);}choice.append(group);}
 group('React',phrases.map(label=>({label,type:'React'})));
 group('Poke',mascotPokes.ids().map(id=>({id,label:mascotPokes.get(id).label,type:'Poke'})));
+const all=visits.map((_,i)=>i);
+const playlists={
+  all,
+  pokes:all.filter(i=>visits[i].type==='Poke'),
+  four:['bump','cannon','drop','tada'].map(id=>visits.findIndex(item=>item.id===id))
+};
+const sets=document.createElement('optgroup');sets.label='Playlists';
+for(const [key,label] of [['all','All 21 Pokes and Reacts'],['pokes','All 10 Pokes'],['four','Boop, Beep, Squish and Ta-da']])
+  sets.append(new Option(label,key));
+choice.prepend(sets);
 let watch;
 function stop(){watch?.disconnect();activePoke?.stop();clearReactions();}
-function play(sequence=false, playlist=null){
- stop();const index=Number(choice.value),item=visits[index];
- $('now').textContent=item.type+' · '+item.label+' ('+(index+1)+' of '+visits.length+')';
+function play(list,position=0){
+ stop();const item=visits[list[position]];
+ $('now').textContent=item.type+' · '+item.label+(list.length>1?' ('+(position+1)+' of '+list.length+')':'');
  const resident=item.id==='bubble'?'fox':'rabbit';
  const badge=$('resident');badge.dataset.pet=resident;badge.src='mascot-art/animals/'+resident+'.webp';badge.alt=resident+' mascot';
  if(item.type==='React'){reactions.push({sender:'fox',name:'Fox',pet:'fox',phrase:item.label});nextReaction();}
@@ -200,26 +212,21 @@ function play(sequence=false, playlist=null){
  else showPoke('Fox','fox',item.id);
  const layer=document.querySelector('.poke-layer');
  watch=new MutationObserver(()=>{if(layer.isConnected)return;watch.disconnect();
- const next=playlist ? playlist[playlist.indexOf(index)+1] : index+1;
- if(sequence && next!==undefined && next<visits.length){choice.value=next;play(true,playlist);}
- else $('now').textContent=sequence?(playlist?'All '+playlist.length+' Pokes finished.':'All 21 visits finished.'):item.label+' finished.';});
+ if(position+1<list.length)play(list,position+1);
+ else $('now').textContent=choice.selectedOptions[0].text+' finished.';});
  watch.observe(document.body,{childList:true});
 }
-$('play').onclick=()=>play();choice.onchange=()=>play();
-$('all').onclick=()=>{choice.value=0;play(true);};
-$('stop').onclick=()=>{stop();$('now').textContent='Stopped.';};
-const landingPlaylist=['bump','cannon','drop','tada'].map(id=>visits.findIndex(item=>item.id===id));
-function playFour(){choice.value=landingPlaylist[0];play(true,landingPlaylist);}
-$('four').onclick=playFour;
-function playPokes(){
- const pokes=visits.map((item,index)=>item.id?index:-1).filter(index=>index>=0);
- choice.value=pokes[0];play(true,pokes);
+function ready(){
+ stop();
+ $('now').textContent='Ready. Press Play to start.';
 }
-$('pokes').onclick=playPokes;
-const requested=new URLSearchParams(location.search).get('poke');
+$('play').onclick=()=>play(playlists[choice.value]??[Number(choice.value)]);
+choice.onchange=ready;
+$('stop').onclick=()=>{stop();$('now').textContent='Stopped. Press Play to restart.';};
+const params=new URLSearchParams(location.search);
+const requested=params.get('poke');
 const preview=visits.findIndex(item=>item.id && item.id===requested);
-if(new URLSearchParams(location.search).get('react')==='nice-play')window.addEventListener('load',()=>{choice.value=0;play();},{once:true});
-else if(requested==='all')window.addEventListener('load',playPokes,{once:true});
-else if(requested==='landing-four')window.addEventListener('load',playFour,{once:true});
-else if(preview>=0){choice.value=preview;window.addEventListener('load',()=>play(),{once:true});}
+choice.value=requested==='all'?'pokes':requested==='landing-four'?'four':
+  preview>=0?String(preview):params.get('react')==='nice-play'?'0':'all';
+ready();
 </script></html>
