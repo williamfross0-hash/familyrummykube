@@ -80,6 +80,7 @@ window.roomRecovery=(()=>{
   }
   function bind(conn){
     if(window.acceptPrivateChat(conn))return;
+    if(window.roomTransport)conn=window.roomTransport(conn,true);
     conn.on('data',createChunkAssembler(msg=>{
       if(!candidate){if(isHost)handleGuestMessage(conn,msg);return;}
       if(msg.type!=='join')return;

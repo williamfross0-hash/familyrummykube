@@ -133,18 +133,22 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   function mascotHelp(parent) {
     for(const [heading,copy] of [
-  [
-    "Send a Poke",
-    "Equip at least one mascot in Shop → Seat mascots. During online play, look beside React. Leave All players selected for every connected human opponent, or choose one name. Press Poke once. The game picks one of your equipped mascots at random for that visit."
-  ],
-  [
-    "When you get booped",
-    "The “Booped by” balloon shows the sender’s name for four seconds. The visitor charges from the short side. One mascot rolls toward the farthest edge first. With two to four, each flies off a different random edge. They reappear opposite their exits and roll home in 1.8 seconds from impact."
-  ],
-  [
-    "If nothing moves",
-    "The sender sees a confirmation. The visit plays on the recipients’ screens. You can receive a visit without a mascot, but only equipped mascots roll. Poke needs a connected opponent during play. Keep my mascots still or your device’s reduced motion setting leaves the visitor and balloon visible without the charge or roll."
-  ],
+  ["React at the table", "During play, choose React and a phrase. Players receiving reactions see your phrase above your name and your mascot at the center of their screen for three seconds. You see your own reaction too. Without an equipped mascot, the balloon appears on its own."],
+  ["Reaction choices", "Nice play! · So close! · 👏 Applause · Good game! · I’m thrilled! · What a relief! · Oh no! · Plot twist! · I’m on the edge of my seat! · You got me laughing! · That made my day!"],
+  ["Which mascot visits?", "For either action, the game picks one of your equipped mascots at random per press. All recipients see the same visitor at its usual single-mascot size, even when you have four equipped. Your seat still shows your group."],
+  ["Send a Poke", "Equip a mascot in Shop → Seat mascots. During online play, select an animation beside Poke, select All players or one opponent, then press Poke. Only the chosen opponents who have incoming Pokes enabled see the visit."],
+  ["Boop · Booped by", "Bump the mascots and send them rolling home."],
+  ["Beep · Beeped by", "Launch from a cannon and knock the mascots offscreen."],
+  ["Squish · Squished by", "Drop straight down and flatten the mascots."],
+  ["Bubble · Bubbled away by", "Float the mascots away in bubbles."],
+  ["Twirl · Spun silly by", "Spin the mascots away and dance on a record."],
+  ["Ta-da · Upstaged by", "Pull off a top-hat trick and take a bow."],
+  ["UFO · Beamed up by", "Beam the mascots up and hover in a saucer."],
+  ["Photo Bomb · Photobombed by", "Steal the picture and pose in an instant-photo frame."],
+  ["Popcorn · Outpopped by", "Pop the mascots into a striped popcorn tub."],
+  ["Yo-yo · Taken for a spin by", "Reel the mascots in and bounce on a yo-yo string."],
+  ["How long visits last", "Boop shows its balloon for four seconds. After Beep or Squish lands and settles, the visitor stays five seconds, disappears, then the other mascots recover two seconds later and jump and run home. Bubble through Yo-yo each last five seconds, with the balloon visible for the first three. Keep my mascots still and your device’s reduced-motion setting use a still visit."],
+  ["Incoming visits", "During play, open Incoming visits beside the recipient selector. Uncheck Receive Pokes, Receive reactions, or both. Switching one off ends that incoming display immediately. You can still send both and see your own React balloon. Choose Done to close. Your profile remembers each setting after a reload or reconnect. Recheck a box to receive future visits."],
   [
     "Seat mascots",
     "Adopt a mascot for 200,000 Family Coins. Choose Equip or Unequip to group up to four in the space of one. Everyone sees the group. Only you see its encouragement. About every 90–150 seconds, one mascot speaks for seven seconds."
@@ -166,7 +170,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const commonTopics = {
     howto: ['Tile basics', 'Start with 14 tiles. A group is three or four tiles with the same number, each a different color. A run is at least three numbers in order, all one color. For example, a blue 4, 5 and 6 make a run.'],
     modes: ['Choose a tile game', 'Start with Classic to learn groups and runs. Choose Twist for special jokers, Tournament Pro for a timed turn, or Mega Wrap to build runs that go from 13 back to 1. Choose each game in Rules topic for its opening score and examples.'],
-    controls: ['Playing together', 'To play online, host a room and share its invite link or room code. Join Voice to talk. For a written message, open Chat and check who will receive it before sending. Use React for a quick cheer beside your seat.']
+    controls: ['Playing together', 'To play online, host a room and share its invite link or room code. Join Voice to talk. For a written message, open Chat and check who will receive it before sending.']
   };
   for (const [id,[heading,copy]] of Object.entries(commonTopics)) {
     const intro=document.createElement('section');

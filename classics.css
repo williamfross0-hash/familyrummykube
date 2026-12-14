@@ -1,0 +1,197 @@
+.classic-panel {
+  --cream: #fff1d4;
+  background:
+    linear-gradient(90deg, #211910ce, #21191099),
+    var(--estate-scene) center/cover !important;
+  color: var(--cream);
+  padding: 0.65rem !important;
+  max-width: 100%;
+  border: 2px solid #a38552;
+  border-radius: 12px;
+}
+.classic-panel small {
+  margin-left: 0.6em;
+}
+.classic-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--classic-cols), minmax(0, 1fr));
+  gap: 3px;
+  margin: 0.35rem 0;
+}
+.classic-grid span {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border: 1px solid #caae7466;
+  background: #1b211bd4;
+  border-radius: 5px;
+  color: #fff4dc;
+  text-align: center;
+  font:
+    600 clamp(0.61rem, 1.25vw, 0.88rem) / 1.15 Georgia,
+    serif;
+  min-height: 1.8rem;
+  padding: 3px;
+}
+.classic-grid img {
+  width: clamp(18px, 3.2vh, 35px);
+  height: clamp(18px, 3.2vh, 35px);
+  object-fit: contain;
+}
+.classic-panel p {
+  font-size: 0.8rem;
+}
+.classic-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+.classic-actions select {
+  min-width: 0;
+  max-width: 85%;
+  color: #231e16;
+  background: #fff3d6;
+  border-radius: 5px;
+  padding: 0.3rem;
+}
+.classic-display {
+  width: 100%;
+  aspect-ratio: 1.25;
+  background: var(--estate-scene) center/cover;
+  border: 5px ridge #b69662;
+  border-radius: 9px;
+}
+#screen-game:has(.classic-panel) #tabletop-area {
+  display: none;
+}
+#screen-game:has(.classic-panel) #card-hand-dock {
+  display: block;
+  overflow: auto;
+  max-height: none;
+  height: auto;
+  flex: 1;
+  min-height: 0;
+}
+@media (max-width: 540px) {
+  .classic-grid {
+    gap: 2px;
+  }
+  .classic-grid span {
+    padding: 2px;
+  }
+  .classic-panel {
+    padding: 0.35rem !important;
+  }
+}
+.classic-map {
+  display: grid;
+  margin: 0.4rem auto;
+  max-width: 100%;
+  line-height: 1.1;
+}
+.map-sorry {
+  grid-template: repeat(16, 1fr) / repeat(16, 1fr);
+  width: min(100%, 40vh);
+  aspect-ratio: 1;
+  background: var(--estate-scene) center/cover;
+  border: 3px ridge #ad935f;
+}
+.classic-space {
+  position: relative;
+  text-align: center;
+  color: #1b211b;
+  border: 1px solid #10241e80;
+  font-weight: bold;
+  font-size: clamp(7px, 1.3vh, 13px);
+  display: grid;
+  align-items: center;
+}
+.classic-map i {
+  width: 1.15rem;
+  height: 1.15rem;
+  position: absolute;
+  right: -0.15rem;
+  bottom: 0;
+  border-radius: 50%;
+  background-size: contain;
+  background-repeat: no-repeat;
+  box-shadow: 0 1px 3px #000;
+  color: #fff;
+  text-shadow: 0 1px 2px black;
+  font: 700 9px sans-serif;
+  text-align: left;
+  display: grid;
+  align-items: end;
+}
+.map-azul {
+  grid-template: repeat(5, 1fr) / repeat(5, 1fr);
+  width: min(100%, 17vh);
+  aspect-ratio: 1;
+}
+.map-azul .laid {
+  background-size: contain;
+  color: transparent;
+}
+.island {
+  position: relative;
+  display: block;
+  width: min(100%, 47vh);
+  aspect-ratio: 1;
+}
+.island > span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.island-hex {
+  width: 17.5%;
+  height: 20%;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  display: grid;
+  align-content: center;
+  font: 700 clamp(8px, 1.4vh, 14px) Georgia;
+}
+.island-site {
+  border-radius: 50%;
+  background: #f6ecd8;
+  color: #282421;
+  padding: 2px;
+  font-size: clamp(7px, 1.1vh, 11px);
+}
+.island-road {
+  width: 10%;
+  height: 4px;
+}
+.classic-display {
+  position: relative;
+}
+.classic-display img {
+  position: absolute;
+  bottom: 4%;
+  right: 3%;
+  width: 21%;
+  filter: drop-shadow(1px 4px 5px #160d08);
+}
+.classic-grid[data-mode="labyrinth"] {
+  width: min(100%, 54vh);
+  margin: auto;
+}
+.classic-grid .maze-tile {
+  aspect-ratio: 1;
+  position: relative;
+  background:
+    linear-gradient(var(--maze-n), var(--maze-n)) center top/20% 52%,
+    linear-gradient(var(--maze-e), var(--maze-e)) right center/52% 20%,
+    linear-gradient(var(--maze-s), var(--maze-s)) center bottom/20% 52%,
+    linear-gradient(var(--maze-w), var(--maze-w)) left center/52% 20%,
+    #574431;
+  background-repeat: no-repeat;
+  text-shadow: 0 1px 2px black;
+  line-height: 1.1;
+}
+.classic-grid .maze-tile img {
+  max-height: 50%;
+  position: absolute;
+  top: 1px;
+  right: 0;
+}

@@ -1,6 +1,6 @@
 // All game-set sections use the same desktop tabs and phone picker as the original shop.
 function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,token,preview}){
-  if(mode!=='craps')for (const {id,name,light,dark} of cartoonCollections) themes.push([id,name,light,dark,name+' board and pieces.']);
+  if(!['craps','clue','catan','sorry','azul','labyrinth'].includes(mode))for (const {id,name,light,dark} of cartoonCollections) themes.push([id,name,light,dark,name+' board and pieces.']);
   const currentTheme=()=>themes.find(t=>t[0]===wallet[selectedKey]&&(wallet[ownedKey]||[]).includes(t[0]))||themes[0];
   const key='sets-'+mode;
   const tabs=$('desktop-shop-tabs');
@@ -77,3 +77,36 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
   const render=renderShopModal;renderShopModal=function(){render();if($('modal-shop').dataset.section===key)paint();};
   return currentTheme;
 }
+
+// Set purchases are keyed by stable IDs. Filters only change row visibility.
+(()=>{
+ const shop=$('modal-shop'),content=$('shop-content');
+ const guide=$('help-panel-howto');
+ if(guide){const p=document.createElement('p');p.textContent='Family editions list their rule changes in the lobby. Choose Sets for this game to visit its shop section. Use Owned for all your sets or Equipped for the set currently in use. Select Try on table to see full-size artwork.';guide.append(p);}
+ const picker=document.createElement('select');picker.setAttribute('aria-label','Filter shop items');
+ for(const [value,label] of [['all','All items'],['owned','Owned'],['equipped','Equipped']])picker.add(new Option(label,value));
+ const label=document.createElement('label');label.className='family-tool-link';label.append('Show ',picker);content.before(label);
+ const empty=document.createElement('p');empty.textContent='No matching items in this section.';content.after(empty);empty.hidden=true;
+ function filter(){
+  const section=shop.dataset.section,area=content.querySelector('[data-shop-section="'+CSS.escape(section||'')+'"]');
+  const rows=area?[...area.querySelectorAll('.grid > div')]:[];
+  label.hidden=!rows.length;let visible=0;
+  for(const row of rows){
+   const action=row.querySelector('.shop-design-actions button,button');const text=action?.textContent.trim()||'';
+   const equipped=/^(active|equipped)/i.test(text)||Array.from(row.querySelectorAll('small,.text-xs,.text-\\[11px\\]')).some(el=>el.textContent.trim()==='Equipped');
+   const owned=equipped||/^equip$/i.test(text)||Array.from(row.querySelectorAll('small')).some(el=>el.textContent.trim()==='Owned');
+   const show=picker.value==='all'||(picker.value==='owned'?owned:equipped);
+   row.style.display=show?'':'none';if(show)visible++;
+  }
+  empty.hidden=!rows.length||visible>0;
+ }
+ picker.onchange=filter;new MutationObserver(filter).observe(content,{childList:true,subtree:true});
+ new MutationObserver(filter).observe(shop,{attributes:true,attributeFilter:['data-section','class']});
+ const shortcut=document.createElement('button');shortcut.type='button';shortcut.textContent='Sets for this game';shortcut.className='castle-action';$('btn-open-shop-lobby').after(shortcut);
+ const note=document.createElement('p');note.className='text-sm text-amber-100';$('lobby-mode-badge').parentElement.after(note);
+ window.updateEditionLobby=mode=>{
+  const tab=document.querySelector('[data-shop-tab="sets-'+CSS.escape(mode)+'"]');shortcut.hidden=!tab;
+  note.textContent=window.familyEditionNote?.(mode)||'';note.hidden=!note.textContent;
+  shortcut.onclick=()=>{openShopModal();tab?.click();const phone=$('phone-shop-section');if(phone)phone.value='sets-'+mode;filter()};
+ };
+})();

@@ -1,4 +1,4 @@
-# Version 5.1 Final
+# Version 5.5 Final
 
 ## Handoff and release workflow
 
@@ -6,7 +6,9 @@ Start all feature work, fixes, art, help updates, and verification in `williamfr
 
 When the user says **sync work**, bring the current production site in `williamfross0-hash/familyrummykube` up to date with the verified development site, including game scripts, art, rules and fixes. Preserve production release labeling and previous release branches. Update the appropriate release branch and production `main`, publish the production site, and verify the live release.
 
-Production 5.1 is published from `main` and recorded on `version-5.1-final`.
+Production 5.5 is published from `main` and recorded on `version-5.5-final`.
+
+Version 5.1 Final is preserved on `version-5.1-final`.
 
 Version 5.0 Final is preserved on `version-5-final`.
 
