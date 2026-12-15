@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Mascot demo</title><link rel="stylesheet" href="shop-studio.css?v=yoyo-splash"><style>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Mascot demo</title><link rel="stylesheet" href="shop-studio.css?v=realistic-visits"><style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#205747,#0b2521);color:#fff7df;font:16px system-ui;min-height:100svh}header{background:#132822;padding:16px clamp(14px,5vw,70px);position:relative;z-index:1000000}h1{font:600 24px Georgia;margin:0 0 10px}label,button,select{font:inherit}select,button{padding:8px;border-radius:5px;margin:3px}button{cursor:pointer}.demo-seat{position:fixed;top:65%;left:50%;transform:translate(-50%,-50%);text-align:center}.demo-seat .studio-pet{position:static;width:80px;height:80px;margin:0 auto 6px}.demo-seat img{width:80px;height:80px;object-fit:contain}.poke-rolling .demo-seat img{visibility:hidden}#now{margin:6px 0 0;font-size:14px}
-.poke-layer{z-index:1000001}</style><header><h1>Family Games mascot demo</h1><label>Visit <select id="choice"></select></label><button id="play">Play</button><button id="stop">Stop</button><p id="now" role="status">Choose a visit to preview.</p></header><main id="screen-game"><div class="demo-seat"><div class="studio-pet" data-local-pet><img id="resident" data-pet="rabbit" src="mascot-art/animals/rabbit.webp" alt="Rabbit mascot"></div>Your seat</div></main><script src="mascot-pokes.js?v=yoyo-splash"></script><script>
+.poke-layer{z-index:1000001}</style><header><h1>Family Games mascot demo</h1><label>Visit <select id="choice"></select></label><button id="play">Play</button><button id="stop">Stop</button><p id="now" role="status">Choose a visit to preview.</p></header><main id="screen-game"><div class="demo-seat"><div class="studio-pet" data-local-pet><img id="resident" data-pet="rabbit" src="mascot-art/animals/rabbit.webp" alt="Rabbit mascot"></div>Your seat</div></main><script src="mascot-gifts.js?v=realistic-visits"></script><script src="mascot-pokes.js?v=realistic-visits"></script><script>
 const $=id=>document.getElementById(id);
 const gameState={status:'playing',code:'demo'},wallet={},myPlayerId='host';
 const myPets=()=>[$('resident').dataset.pet],knownPet=id=>['fox','rabbit'].includes(id);
@@ -49,13 +49,17 @@ function paintMascot(el,id){el.dataset.pet=id;el.style.setProperty("--animal-mot
   function nextReaction(){
     const item=reactions.shift();
     if(!item)return;
-    const {layer}=createVisit(item.name,item.pet,item.phrase,true,item.still);
-    layer.classList.add('mascot-reaction');layer.dataset.sender=item.sender;
+    const gift=item.phrase==='For You!!!'||item.phrase==='HUG';
+    const visit=createVisit(item.name,item.pet,item.phrase,!gift,item.still);
+    const {layer}=visit;
+    if(gift)handGiftVisit(visit,localBadge(),item.still||wallet.stillMascot,item.phrase);
+    else layer.classList.add('mascot-reaction');
+    layer.dataset.sender=item.sender;
     if(!item.pet)layer.classList.add('words-only');
     reactionLayer=layer;
     reactionTimer=setTimeout(()=>{
       layer.remove();reactionLayer=null;nextReaction();
-    },3000);
+    },gift?pokeEndMs:3000);
   }
   function showPoke(name,id,effectId){
     if(wallet.receivePokes===false||document.hidden||!knownPet(id)||gameState?.status!=='playing')return;
@@ -184,7 +188,7 @@ function paintMascot(el,id){el.dataset.pet=id;el.style.setProperty("--animal-mot
     pet.animate(path,{delay:3000,duration:3000});
     pet.firstElementChild.animate(stride,{delay:3000,duration:3000});
   }
-  const phrases=['Nice play!','So close!','👏 Applause','Good game!','I’m thrilled!','What a relief!','Oh no!','Plot twist!','I’m on the edge of my seat!','You got me laughing!','That made my day!'];
+  const phrases=['Nice play!','So close!','👏 Applause','Good game!','I’m thrilled!','What a relief!','Oh no!','Plot twist!','I’m on the edge of my seat!','You got me laughing!','That made my day!','For You!!!','HUG'];
 const choice=$('choice'), visits=[];
 function group(label,items){const group=document.createElement('optgroup');group.label=label;
  for(const item of items){group.append(new Option(item.label,visits.length));visits.push(item);}choice.append(group);}
@@ -193,11 +197,12 @@ group('Poke',mascotPokes.ids().map(id=>({id,label:mascotPokes.get(id).label,type
 const all=visits.map((_,i)=>i);
 const playlists={
   all,
+  review:[...["For You!!!","HUG","Lightning Bolt","Gem Grenade"].map(label=>visits.findIndex(v=>v.label===label)), ...all.filter(i=>!["For You!!!","HUG","Lightning Bolt","Gem Grenade"].includes(visits[i].label))],
   pokes:all.filter(i=>visits[i].type==='Poke'),
   four:['bump','cannon','drop','tada'].map(id=>visits.findIndex(item=>item.id===id))
 };
 const sets=document.createElement('optgroup');sets.label='Playlists';
-for(const [key,label] of [['all','All 21 Pokes and Reacts'],['pokes','All 10 Pokes'],['four','Boop, Beep, Squish and Ta-da']])
+for(const [key,label] of [['review','Review all · gifts and lightning first'],['all','All '+all.length+' Pokes and Reacts'],['pokes','All '+playlists.pokes.length+' Pokes'],['four','Boop, Beep, Squish and Ta-da']])
   sets.append(new Option(label,key));
 choice.prepend(sets);
 let watch;
@@ -226,7 +231,8 @@ $('stop').onclick=()=>{stop();$('now').textContent='Stopped. Press Play to resta
 const params=new URLSearchParams(location.search);
 const requested=params.get('poke');
 const preview=visits.findIndex(item=>item.id && item.id===requested);
-choice.value=requested==='all'?'pokes':requested==='landing-four'?'four':
-  preview>=0?String(preview):params.get('react')==='nice-play'?'0':'all';
+choice.value=params.has('review')?'review':params.get('react')==='hug'?String(visits.findIndex(v=>v.label==='HUG')):requested==='all'?'pokes':requested==='landing-four'?'four':
+  preview>=0?String(preview):params.get('react')==='for-you'?String(visits.findIndex(v=>v.label==='For You!!!')):params.get('react')==='nice-play'?'0':'all';
 ready();
+if(params.has('review'))$('play').click();
 </script></html>

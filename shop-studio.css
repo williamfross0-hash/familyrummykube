@@ -255,3 +255,54 @@
 .visit-preferences:popover-open{display:grid;gap:.5rem}
 .visit-preferences label{display:flex;align-items:center;gap:.6rem;min-height:40px;cursor:pointer}
 .visit-preferences input{width:1.15rem;height:1.15rem;accent-color:#ffd170}
+
+/* Transparent prop atlas, ordered left to right in four rows. */
+.gift-cocktail,
+.gift-roses,
+.poke-cannon,
+.poke-grenade,
+.burst-petal,
+.burst-confetti,
+.burst-ball,
+.burst-kernel,
+.burst-water,
+.poke-trick-yoyo .poke-prop::after,
+.poke-trick-twirl .poke-prop::before,
+.poke-trick-tada .poke-prop::before,
+.poke-trick-photo .poke-prop::before,
+.poke-trick-ufo .poke-prop::after,
+.poke-trick-popcorn .poke-prop::after,
+.poke-trick-bubble .poke-roller.trapped::after,
+.poke-trick-popcorn .poke-prop::before{background:transparent url("mascot-art/social-props.webp") no-repeat;background-size:400% 400%;border:0;border-radius:0;box-shadow:none;clip-path:none}
+.gift-cocktail{background-position:0.0% 0.0%}
+.gift-roses{background-position:33.33333% 0.0%}
+.poke-cannon{background-position:66.66667% 0.0%}
+.poke-grenade{background-position:100.0% 0.0%}
+.burst-petal{background-position:0.0% 33.33333%}
+.burst-confetti{background-position:33.33333% 33.33333%}
+.burst-ball{background-position:66.66667% 33.33333%}
+.burst-kernel{background-position:100.0% 33.33333%}
+.burst-water{background-position:0.0% 66.66667%}
+.poke-trick-yoyo .poke-prop::after{background-position:33.33333% 66.66667%}
+.poke-trick-twirl .poke-prop::before{background-position:66.66667% 66.66667%}
+.poke-trick-tada .poke-prop::before{background-position:100.0% 66.66667%}
+.poke-trick-photo .poke-prop::before{background-position:0.0% 100.0%}
+.poke-trick-ufo .poke-prop::after{background-position:33.33333% 100.0%}
+.poke-trick-popcorn .poke-prop::after{background-position:66.66667% 100.0%}
+.poke-trick-bubble .poke-roller.trapped::after{background-position:100.0% 100.0%}
+
+.poke-trick-tada .poke-prop::after,.poke-cannon :is(.poke-wheel,.poke-barrel,.poke-carriage){display:none}
+.poke-cannon{width:76px;height:76px}
+.poke-flash,.poke-fire{background:transparent url("mascot-art/poke-fire.webp") 0 0 / 800% 100% no-repeat}
+.poke-cannon.fired .poke-flash{animation:fire-frames .19s steps(7,end),poke-flash .19s ease-out}
+.poke-fire{position:absolute;pointer-events:none;z-index:2;animation:fire-frames .52s steps(7,end) both}
+@keyframes fire-frames{to{background-position:100% 0}}
+.poke-trick-bubble .poke-roller.trapped::after{opacity:.55}
+.poke-trick-twirl .poke-prop::before{inset:48% 12% -23%}
+.poke-trick-tada .poke-prop::before{left:14%;right:14%;height:72%;bottom:-30%}
+.poke-trick-ufo .poke-prop::after{height:85%;bottom:-25%}
+.poke-trick-photo .poke-prop::before{z-index:1;inset:45% -8% -15% 28%}
+.poke-trick-popcorn .poke-prop::after{height:65%;bottom:-28%}
+.poke-trick-popcorn .poke-prop::before{background-position:100% 33.33333%}
+.burst-water{aspect-ratio:1}
+.burst-ball{filter:hue-rotate(calc(var(--hue) * 1deg))}

@@ -134,7 +134,9 @@ window.addEventListener('DOMContentLoaded', () => {
   function mascotHelp(parent) {
     for(const [heading,copy] of [
   ["React at the table", "Choose React and a phrase during play. Opponents who receive Reacts see your words and name for three seconds. One of your equipped mascots appears at its seated idle animation. If you have none equipped, they see the words alone."],
-  ["Reaction choices", "Nice play! · So close! · 👏 Applause · Good game! · I’m thrilled! · What a relief! · Oh no! · Plot twist! · I’m on the edge of my seat! · You got me laughing! · That made my day!"],
+  ["For You!!!", "Your mascot brings the recipient a tropical drink with a paper umbrella. The handoff takes three seconds, then the balloon and drink stay for two seconds."],
+  ["HUG", "Your mascot hands the recipient a bouquet of red roses. The HUG balloon and roses stay for two seconds after the handoff."],
+  ["Reaction choices", "Nice play! · So close! · 👏 Applause · Good game! · I’m thrilled! · What a relief! · Oh no! · Plot twist! · I’m on the edge of my seat! · You got me laughing! · That made my day! · For You!!! · HUG"],
   ["Which mascot visits?", "For either action, the game picks one of your equipped mascots at random per press. All recipients see the same visitor at its usual single-mascot size, even when you have four equipped. Your seat still shows your group."],
   ["Send a Poke", "Equip a mascot in Shop → Seat mascots. During online play, select an animation beside Poke, select All players or one opponent, then press Poke. Only the chosen opponents who have incoming Pokes enabled see the visit."],
   ["Boop · Booped by", "Enter from the nearer side, bump the opponent off the far edge, then fade as it rolls home."],
@@ -146,6 +148,8 @@ window.addEventListener('DOMContentLoaded', () => {
   ["UFO · Flattened by", "Land on the opponent and flatten it before it flies away on the saucer."],
   ["Photo Bomb · Photobombed by", "Land on the opponent and send it offscreen in the photo frame."],
   ["Popcorn · Outpopped by", "Squash the opponent and burst it into popcorn across the screen."],
+  ["Gem Grenade · Bedazzled by", "Your mascot tosses a grenade. The opponent bursts into assorted gemstones, and your mascot takes its place until the seat resets."],
+  ["Lightning Bolt · Zapped by", "Your mascot throws a bolt. The opponent disappears in flames, and your mascot takes its place until the seat resets."],
   ["Yo-yo · Taken for a spin by", "Drop on a lengthening string. The opponent disappears in a splash of water."],
   ["How long visits last", "Boop and Beep land after 2 seconds. Yo-yo lands after 2.5 seconds. The other Pokes land after 3 seconds. Each caption stays for 2 seconds, then the seat returns to normal."],
   ["Block incoming Pokes / Reacts", "Open Block incoming Pokes / Reacts. Check Block incoming Pokes or Block incoming Reacts to stop that type immediately. Clear a box to receive it again. You can still send both. Your profile remembers the settings."],

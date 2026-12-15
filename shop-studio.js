@@ -343,13 +343,17 @@
   function nextReaction(){
     const item=reactions.shift();
     if(!item)return;
-    const {layer}=createVisit(item.name,item.pet,item.phrase,true,item.still);
-    layer.classList.add('mascot-reaction');layer.dataset.sender=item.sender;
+    const gift=item.phrase==='For You!!!'||item.phrase==='HUG';
+    const visit=createVisit(item.name,item.pet,item.phrase,!gift,item.still);
+    const {layer}=visit;
+    if(gift)handGiftVisit(visit,localBadge(),item.still||wallet.stillMascot,item.phrase);
+    else layer.classList.add('mascot-reaction');
+    layer.dataset.sender=item.sender;
     if(!item.pet)layer.classList.add('words-only');
     reactionLayer=layer;
     reactionTimer=setTimeout(()=>{
       layer.remove();reactionLayer=null;nextReaction();
-    },3000);
+    },gift?pokeEndMs:3000);
   }
   window.mascotVisits={
     clearReactions,

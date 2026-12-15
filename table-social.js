@@ -7,7 +7,7 @@ function fitsMultiplayerTable(id,n){
 }
 // Host-owned ballots use room snapshots. Reactions are transient room messages.
 (() => {
-  const phrases=['Nice play!','So close!','👏 Applause','Good game!','I’m thrilled!','What a relief!','Oh no!','Plot twist!','I’m on the edge of my seat!','You got me laughing!','That made my day!'];
+  const phrases=['Nice play!','So close!','👏 Applause','Good game!','I’m thrilled!','What a relief!','Oh no!','Plot twist!','I’m on the edge of my seat!','You got me laughing!','That made my day!','For You!!!','HUG'];
   const choices={rematch:'Rematch',pick:'Pick another game',surprise:'Surprise me'};
   function button(parent,label,fn){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.className='social-button';
