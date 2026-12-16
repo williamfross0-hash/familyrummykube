@@ -159,15 +159,15 @@ window.addEventListener('DOMContentLoaded', () => {
   ["Winner medals", "Open Scrapbook to replay an earned medal. In the seven-second winner scene the medal rises first. Confetti, petals or balloons in their themed scenes start at 0.65 seconds and clear before the scene closes."],
   [
     "Seat mascots",
-    "Adopt a mascot for 200,000 Family Coins. Choose Equip or Unequip to group up to four in the space of one. Everyone sees the group. Only you see its encouragement. About every 90–150 seconds, one mascot speaks for seven seconds."
+    "Adopt a mascot for 200,000 Family Coins. Choose Equip or Unequip to group up to four in the space of one. Everyone sees the group. Only you see its encouragement. About every 90–150 seconds, one randomly chosen equipped mascot speaks for seven seconds."
   ],
   [
-    "Group cheers",
+    "Achievement cheers",
     "Reach one card in UNO, play at least three tiles from your rack in one move, or win a non-casino round. A tile win with an empty rack gets its own cheer. You can also complete a six-tile Qwirkle, connect a private destination ticket in Ticket to Ride, or score a completed city worth at least 10 points in Carcassonne. A win takes priority."
   ],
   [
     "What you’ll see",
-    "Your mascots start together, jump high at different rhythms for three seconds, run around the grid for three seconds and regroup for the last second. They may briefly cross in front of their words. Each event rotates through 16 lines so the mascots say different things. With motion paused, you still see the words."
+    "Timed encouragement and achievements use the same large, responsive mascot and speech bubble. One of your equipped mascots is randomly selected for each seven-second visit. Each achievement cycles through 16 appropriate lines. With motion paused, you still see the words."
   ]
 ]) {
       cardElement(parent,'h4',heading);
