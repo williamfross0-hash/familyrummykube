@@ -124,7 +124,41 @@ function createGameTransport(client, raw, host) {
 async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
   const api = 'https://wyusejjbbtlbpvqtjjvw.supabase.co';
   const key = 'sb_publishable_W7_gFMvBEG6Z9ORmxdYFwQ__CDe3zFd';
-  const client = window.supabase.createClient(api,key,{auth:{storageKey:'family-games-login',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  // Bound individual HTTP operations, preserving the SDK's own cancellation signal.
+  // A stalled profile request must not leave the startup screen spinning indefinitely.
+  const timedFetch=async (input,init={})=>{
+    const controller=new AbortController();
+    const upstream=init.signal||(input instanceof Request?input.signal:null);
+    const cancel=()=>controller.abort(upstream?.reason);
+    if(upstream?.aborted)cancel();else upstream?.addEventListener('abort',cancel,{once:true});
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    try{return await fetch(input,{...init,signal:controller.signal});}
+    finally{clearTimeout(timeout);upstream?.removeEventListener('abort',cancel);}
+  };
+  const client = window.supabase.createClient(api,key,{global:{fetch:timedFetch},auth:{storageKey:'family-games-login',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  const busyText=text=>{const loading=document.querySelector('#loading');if(loading)loading.textContent=text;};
+  const transient=e=>e&&(e.name==='AbortError'||e.name==='AuthRetryableFetchError'||e.status===0||e.status>=500||
+    /fetch|network|timeout|aborted/i.test(e.message||''));
+  async function retryRead(operation){
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const result=await operation();
+        if(result.error&&transient(result.error)&&!attempt)throw result.error;
+        return result;
+      }catch(e){
+        if(attempt||!transient(e))throw e;
+        await new Promise(resolve=>setTimeout(resolve,600));
+      }
+    }
+  }
+  async function readSession(){
+    let timer;
+    try{
+      return await Promise.race([client.auth.getSession(),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('Opening your saved sign-in timed out. Please reload the page and try again.')),18000);
+      })]);
+    }finally{clearTimeout(timer);}
+  }
   entry.innerHTML = `
     <h2>Keep your coins and purchases</h2>
     <p>Choose an address you’ll remember. A made-up one works. I won’t send you an email or ask for a verification code.</p>
@@ -145,11 +179,11 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
       email: (await digest('login')).slice(0, 48) + '@profiles.invalid',
       password: await digest('access')
     };
-    let result = await client.auth.signInWithPassword(credentials);
+    let result = await retryRead(()=>client.auth.signInWithPassword(credentials));
     if (result.error?.code === 'invalid_credentials' || (result.error?.status === 400 && result.error.message === 'Invalid login credentials')) {
       result = await client.auth.signUp(credentials);
       if (result.error?.code === 'user_already_exists')
-        result = await client.auth.signInWithPassword(credentials);
+        result = await retryRead(()=>client.auth.signInWithPassword(credentials));
     }
     if (result.error) throw result.error;
     if (!result.data.session) throw Error('Could not open your profile. Please try again.');
@@ -158,11 +192,20 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
   async function launch(session) {
     const id=session.user.id;
     const table=()=>client.from('family_game_profiles');
-    let result=await table().upsert({user_id:id},{onConflict:'user_id',ignoreDuplicates:true});
-    if(result.error) throw result.error;
-    result=await table().select('profile,revision').eq('user_id',id).single();
-    if(result.error) throw result.error;
-    await rememberDevice();
+    busyText('Loading your saved coins and purchases…');
+    // Returning players need only a read. Creating a missing row is idempotent.
+    const read=()=>retryRead(()=>table().select('profile,revision').eq('user_id',id).maybeSingle());
+    let result=await read();
+    if(result.error)throw result.error;
+    if(!result.data){
+      const created=await retryRead(()=>table().upsert({user_id:id},{onConflict:'user_id',ignoreDuplicates:true}));
+      if(created.error)throw created.error;
+      result=await read();
+      if(result.error)throw result.error;
+      if(!result.data)throw Error('Your profile is not available yet. Please try again.');
+    }
+    // Remembering a device is a convenience, not a prerequisite to open its saved profile.
+    Promise.resolve().then(rememberDevice).catch(()=>{});
     const row=result.data;
     let revision=row.revision, data={...row.profile}, chain=Promise.resolve(), failed=false;
     function writeFields(changes){
@@ -216,12 +259,14 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
       .replace('room "${code}". ${relayNote}', 'room "${code}". ${receivedAnswer ? "The host answered, but network negotiation failed. Try another network." : relayNote}')
       .replace('handshakeComplete = true;', `handshakeComplete = true;
               if (conn.relayed) showToast('Connected through an encrypted relay. Voice requires a direct or TURN connection.', 'info');`);
+    busyText('Starting Family Games…');
     document.open();document.write(page);document.close();
   }
   async function start(){
     submit.disabled=true;
     try{
-      const {data,error}=await client.auth.getSession();
+      busyText('Checking your saved sign-in…');
+      const {data,error}=await readSession();
       if(error)throw error;
       if(data.session)await launch(data.session);
       else showLoading(false);
@@ -229,12 +274,15 @@ async function openFamilyProfile(page, rememberDevice, entry, showLoading) {
     finally{submit.disabled=false;}
   }
   form.onsubmit=async e=>{
-    e.preventDefault();submit.disabled=true;showLoading(true);
+    e.preventDefault();submit.disabled=true;status.textContent='';busyText('Opening your profile…');showLoading(true);
     try{
-      const current=await client.auth.getSession();
+      const current=await readSession();
+      if(current.error)throw current.error;
       if(current.data.session){await launch(current.data.session);return;}
-      await launch(await openAddress(email.value.trim().toLowerCase()));
-    }catch(err){showLoading(false);status.textContent=err.message;}
+      const address=email.value.trim().toLowerCase();
+      if(!address){email.required=true;throw Error('Enter your profile address to continue.');}
+      await launch(await openAddress(address));
+    }catch(err){showLoading(false);status.textContent=(transient(err)?'The profile service did not respond. Please try again.':err.message);submit.textContent='Try again';}
     finally{submit.disabled=false;}
   };
   await start();

@@ -729,11 +729,20 @@ function paintDomino(el, tile, player) {
       function advance(){if(!players()[g.claimant].rack.length)return tableWin(g,g.claimant,'Final claim stands');
         t.claim=t.claim%13+1;g.phase='Make a claim';tableNext(g.claimant);}
       if(g.phase==='Make a claim'){for(const c of r)add('Claim with '+fgName(c),()=>{fgRemove(r,[c]);g.pile.push(c);t.count=g.pile.length;
-        g.claimant=s;g.phase='Believe or challenge';tableNext(s);},rank(c)===t.claim?2:0,c);return;}
+        g.claimant=s;g.phase='Believe or challenge';tableNext(s);},rank(c)===t.claim?10:(r.filter(other=>rank(other)===rank(c)).length-1)*2+Math.random(),c);return;}
       add('Believe',()=>{tableNext(s);if(gameState.turnIndex===g.claimant)advance();},1);
       add('I doubt it!',()=>{const c=g.pile.at(-1),loser=rank(c)===t.claim?s:g.claimant;
         players()[loser].rack.push(...g.pile.splice(0));t.count=0;g.note=fgName(c)+' revealed · '+players()[loser].name+' takes the pile';advance();
-      },r.filter(c=>rank(c)===t.claim).length===4||players()[g.claimant].rack.length===0?3:Math.random()*1.5);}
+      },(()=> {
+        // Bots reason from their own cards, the public pile size and the claimant's hand count.
+        // Unnecessary challenges recycle large piles and can prevent a three-seat game from ending.
+        const held=r.filter(c=>rank(c)===t.claim).length;
+        const remaining=players()[g.claimant].rack.length;
+        if(held===4)return 3;
+        const chance=remaining===0?Math.min(.85,.24+held*.14):
+          Math.min(.65,(.012+held*.025+(remaining<=2?.07:0))/(1+g.pile.length/12));
+        return Math.random()<chance*2/(players().length-1)?2:0;
+      })());}
   });
 
   const memoryArt=['anchor','bolt','compass','crown','diamond','flower','heart','leaf','moon','music','paw','rocket'];

@@ -18,11 +18,10 @@ const mascotPokes = (() => {
   };
 })();
 
-mascotPokes.register('drop', {
-  label: 'Squish', order: 3, caption: 'Squished by', flightMs:pokeImpactMs, stillDuration:pokeEndMs,
+mascotPokes.register('cannon', {
+  label: 'Beep', order: 2, caption: 'Beeped by', flightMs:pokeImpactMs, stillDuration:pokeImpactMs+5000,
   play(scene) {
     const {visitor, x, y, visitorsize, targets, after} = scene;
-    after(pokeEndMs,scene.stop);
     const landing = y - visitorsize * .25;
     scene.move(visitor, x, landing);
     const direction=x<scene.width/2?-1:1;
@@ -49,21 +48,22 @@ mascotPokes.register('drop', {
     after(pokeImpactMs, () => {
       gun.remove();
       scene.impact();
-      for (const {sprite,cx,cy,size} of targets) {
-        sprite.animate([
-          {transform:scene.pose(cx,cy)},
-          {transform:scene.pose(cx,cy+size*.33)+' scale(1.25,.34)'}
-        ], {duration:110, fill:'forwards', easing:'ease-out'});
+      for (const [i,{sprite,cx,cy,size}] of targets.entries()) {
+        const edges=[[-size,cy],[scene.width+size,cy],[cx,-size],[cx,scene.height+size]];
+        const away=direction>0?[1,2,3,0]:[0,3,2,1];
+        const [ex,ey]=edges[away[i%4]];
+        sprite.animate([{transform:scene.pose(cx,cy)},{transform:scene.pose(ex,ey,direction*(720+i*90))}],
+          {duration:750,fill:'forwards',easing:'ease-in'});
       }
-
+      scene.holdAndRecover();
     });
   }
 });
 
 const quickApproachMs=2000, quickEndMs=quickApproachMs+2000;
 
-mascotPokes.register('cannon', {
-  label: 'Beep', order: 2, caption: 'Beeped by', flightMs:quickApproachMs, stillDuration:quickEndMs,
+mascotPokes.register('drop', {
+  label: 'Squish', order: 3, caption: 'Squished by', flightMs:quickApproachMs, stillDuration:quickEndMs,
   play(scene) {
     const target=scene.targets[0];
     const x=target?.cx??scene.x, y=target?.cy??scene.y;
@@ -79,10 +79,10 @@ mascotPokes.register('cannon', {
       scene.move(scene.visitor,x,y);
       scene.visitor.animate([{transform:scene.pose(x,contact)},{transform:scene.pose(x,y)}],
         {duration:240,easing:'ease-out'});
-      if(target){
-        target.sprite.style.transformOrigin='center bottom';
-        target.sprite.animate([{transform:scene.pose(x,y)},
-          {transform:scene.pose(x,y)+' scale(1.3,.2)'}],{duration:240,fill:'forwards'});
+      for(const {sprite,cx,cy} of scene.targets){
+        sprite.style.transformOrigin='center bottom';
+        sprite.animate([{transform:scene.pose(cx,cy)},
+          {transform:scene.pose(cx,cy)+' scale(1.3,.2)'}],{duration:240,fill:'forwards'});
       }
       screenBurst(scene,x,y,'petals');
     });
