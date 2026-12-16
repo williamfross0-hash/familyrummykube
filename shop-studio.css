@@ -152,7 +152,7 @@
 
 .poke-tools select[aria-label='Poke animation']{width:5.2rem;max-width:21vw}
 
-.mascot-reaction{--portrait:clamp(84px,13vmin,152px)}
+.mascot-reaction{--portrait:36px}
 .mascot-reaction .poke-visitor{width:var(--portrait);left:50%;top:50%;transform:translate(-50%,-50%)}
 .mascot-reaction .poke-balloon{left:50%;bottom:calc(50% + var(--portrait)/2 + 6px);transform:translateX(-50%);width:max-content}
 .mascot-reaction.words-only .poke-balloon{bottom:50%;transform:translate(-50%,50%)}
@@ -327,7 +327,12 @@
   }
 }
 .mascot-reaction.seat-reaction .poke-visitor {left:var(--reaction-x);top:var(--reaction-y)}
-.mascot-reaction.seat-reaction .poke-balloon {left:var(--reaction-balloon-x);top:var(--reaction-balloon-y);bottom:auto;transform:none}
+.mascot-reaction.seat-reaction .poke-balloon {bottom:auto;transform:none}
+.compact-reaction .poke-balloon {border-width:2px;border-radius:.7rem;padding:.28rem .55rem;font:700 .83rem/1.15 system-ui;max-width:min(12rem,80vw);width:max-content}
+.compact-reaction .poke-balloon strong {font-size:.66rem;margin-top:.12rem}
+.compact-reaction .poke-balloon::after {content:'';position:absolute;left:var(--reaction-tail-x,50%);bottom:-6px;width:8px;height:8px;background:#fff8dc;border:solid #efbc57;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
+.compact-reaction .poke-balloon.bubble-below::after {bottom:auto;top:-6px;transform:translateX(-50%) rotate(225deg)}
+.compact-reaction.words-only .poke-balloon::after {display:none}
 #screen-game[data-wide-mascots][data-piece-type=tile] #table-seats .tile-seat-space {display:none}
 @media(max-width:800px){
   #screen-game[data-wide-mascots][data-piece-type=tile] #table-seats .player-status-header {
