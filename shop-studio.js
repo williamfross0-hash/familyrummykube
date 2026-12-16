@@ -278,9 +278,9 @@
   incoming.id='incoming-mascot-visits';
   incoming.setAttribute('popover','auto');
   incoming.setAttribute('role','group');
-  incoming.setAttribute('aria-label','Block incoming Pokes / Reacts');
-  incoming.append(node('strong','Block incoming Pokes / Reacts'));
-  const preferences=node('button','Block incoming Pokes / Reacts','social-button');
+  incoming.setAttribute('aria-label','Block Popups');
+  incoming.append(node('strong','Block Popups'));
+  const preferences=node('button','Block Popups','social-button');
   preferences.type='button';
   preferences.setAttribute('popovertarget',incoming.id);
   pokeTools.after(preferences);document.body.append(incoming);

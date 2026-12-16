@@ -155,7 +155,7 @@ window.addEventListener('DOMContentLoaded', () => {
   ["Lightning Bolt · Zapped by", "Your mascot throws a bolt. The opponent disappears in flames, and your mascot takes its place until the seat resets."],
   ["Yo-yo · Taken for a spin by", "Drop on a lengthening string. The opponent disappears in a splash of water."],
   ["How long visits last", "Boop and Squish land after 2 seconds. Beep lands after 3 seconds, holds for 5 seconds and restores the seat 2 seconds later. Yo-yo lands after 2.5 seconds; most other Pokes land after 3 seconds."],
-  ["Block incoming Pokes / Reacts", "Open Block incoming Pokes / Reacts. Check Block incoming Pokes or Block incoming Reacts to stop that type immediately. Clear a box to receive it again. You can still send both. Your profile remembers the settings."],
+  ["Block Popups", "Open Block Popups. Check Block incoming Pokes or Block incoming Reacts to stop that type immediately. Clear a box to receive it again. You can still send both. Your profile remembers the settings."],
   ["Winner medals", "Open Scrapbook to replay an earned medal. In the seven-second winner scene the medal rises first. Confetti, petals or balloons in their themed scenes start at 0.65 seconds and clear before the scene closes."],
   [
     "Seat mascots",
