@@ -5,6 +5,9 @@ function fitsMultiplayerTable(id,n){
   if(isFourSeatCardGame(id))return n===4;
   return n>=2 && n<=(id==='skipbo'?6:id==='castle'?5:MAX_PLAYERS);
 }
+function socialOpponents(sender){
+  return (gameState?.players||[]).filter(p=>p.id!==sender&&p.connected&&!p.isBot);
+}
 // Host-owned ballots use room snapshots. Reactions are transient room messages.
 (() => {
   const phrases=['Nice play!','So close!','👏 Applause','Good game!','I’m thrilled!','What a relief!','Oh no!','Plot twist!','I’m on the edge of my seat!','You got me laughing!','That made my day!','For You!!!','HUG'];
@@ -16,7 +19,25 @@ function fitsMultiplayerTable(id,n){
   const menu=document.createElement('div');
   menu.className='reaction-menu';menu.setAttribute('popover','auto');
   document.body.append(menu);
+  const recipients=document.createElement('select');
+  recipients.setAttribute('aria-label','React recipient');menu.append(recipients);
+  let roster='';
+  function refreshReact(){
+    const people=gameState?.status==='playing'?socialOpponents(myPlayerId):[];
+    const key=JSON.stringify(people.map(p=>[p.id,p.name]));
+    if(key!==roster){
+      const saved=recipients.value;
+      recipients.replaceChildren(new Option('All human opponents',''));
+      for(const p of people)recipients.add(new Option(p.name,p.id));
+      if(people.some(p=>p.id===saved))recipients.value=saved;
+      else if(saved&&menu.matches(':popover-open'))menu.hidePopover();
+      roster=key;
+    }
+    react.disabled=recipients.disabled=!people.length||isHostDisconnected;
+    if(react.disabled&&menu.matches(':popover-open'))menu.hidePopover();
+  }
   const react=button($('btn-toggle-chat').parentElement,'React',()=>{
+    refreshReact();if(react.disabled)return;
     const rect=react.getBoundingClientRect();
     menu.showPopover();
     const gap=4;
@@ -26,11 +47,16 @@ function fitsMultiplayerTable(id,n){
     menu.style.top=Math.max(gap,Math.min(innerHeight-menu.offsetHeight-gap,top))+'px';
   });
   $('btn-toggle-chat').before(react);
+  react.disabled=true;
+  const screenRender=renderCurrentScreen;
+  renderCurrentScreen=function(){const result=screenRender.apply(this,arguments);refreshReact();return result;};
   phrases.forEach((label,i)=>button(menu,label,()=>{
     menu.hidePopover();
-    if(!gameState || gameState.status!=='playing')return;
-    if(isHost) relay(myPlayerId,i);
-    else sendPeerMessage(hostConn,{type:'room_react',reaction:i});
+    if(gameState?.status!=='playing'||isHostDisconnected)return;
+    const to=recipients.value;
+    if(!socialOpponents(myPlayerId).some(p=>!to||p.id===to))return;
+    if(isHost)relay(myPlayerId,i,to);
+    else sendPeerMessage(hostConn,{type:'room_react',reaction:i,to});
   }));
   const last=new Map();
   function showReaction(id,index,pet){
@@ -39,15 +65,20 @@ function fitsMultiplayerTable(id,n){
       window.mascotVisits.react(player,phrases[index],pet);
   }
   window.showRoomReaction=showReaction;
-  function relay(id,index){
+  function relay(id,index,to=''){
     if(gameState.status!=='playing' || !Number.isInteger(index) || !phrases[index])return;
     const now=performance.now();
     if(now-(last.get(id)??-Infinity)<900)return;
     const player=gameState.players.find(p=>p.id===id);
-    if(!player)return;
+    if(!player?.connected||player.isBot||typeof to!=='string')return;
+    const audience=socialOpponents(id).filter(p=>!to||p.id===to);
+    if(!audience.length)return;
     const pet=window.mascotVisits.pick(player);
-    last.set(id,now);showReaction(id,index,pet);
-    for(const conn of Object.values(guestConns))if(conn?.open)sendPeerMessage(conn,{type:'seat_reaction',id,reaction:index,pet});
+    last.set(id,now);
+    for(const p of audience){
+      if(p.id===myPlayerId)showReaction(id,index,pet);
+      else if(guestConns[p.id]?.open)sendPeerMessage(guestConns[p.id],{type:'seat_reaction',id,reaction:index,pet});
+    }
   }
   const clearNetwork=cleanupNetworking;
   cleanupNetworking=function(){last.clear();window.mascotVisits?.clearReactions();return clearNetwork();};
@@ -96,7 +127,7 @@ function fitsMultiplayerTable(id,n){
   handleGuestMessage=function(conn,msg){
     if(!['room_react','next_game_vote'].includes(msg?.type))return receive(conn,msg);
     if(!isHost || !gameState || guestConns[conn._playerId]!==conn || !getPlayerById(conn._playerId)?.connected)return;
-    if(msg.type==='room_react')relay(conn._playerId,msg.reaction);else accept(conn._playerId,msg);
+    if(msg.type==='room_react')relay(conn._playerId,msg.reaction,msg.to);else accept(conn._playerId,msg);
   };
   const schedule=updateTableWait;
   updateTableWait=function(){
