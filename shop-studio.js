@@ -297,7 +297,8 @@
   }
   const done=button('Done',()=>incoming.hidePopover());incoming.append(done);
 
-  const review=!!window.practiceStore && new URLSearchParams(location.search).get('mascotReview')==='1';
+  const reviewMode=window.practiceStore && new URLSearchParams(location.search).get('mascotReview');
+  const review=reviewMode==='1' || reviewMode==='eight';
   function opponents(){
     return gameState.players.filter(p=>p.id!==myPlayerId && (review || seat(p.id)));
   }
@@ -387,7 +388,10 @@
     const visit=createVisit(item.name,item.pet,item.phrase,!gift,item.still);
     const {layer}=visit;
     layer.classList.add('compact-reaction');
-    const portrait=rightmostPortrait(),placement=reactionPlacement(portraitBounds(portrait));
+    const badge=localBadge();
+    const tileSeat=badge?.closest('.table-seat[data-local-seat]');
+    const portrait=tileSeat?badge.firstElementChild:rightmostPortrait();
+    const placement=reactionPlacement(portraitBounds(portrait),innerWidth,innerHeight,tileSeat?.getBoundingClientRect());
     if(gift)handGiftVisit(visit,portrait,item.still||wallet.stillMascot,item.phrase,placement);
     else {
       layer.classList.add('mascot-reaction','seat-reaction');
@@ -577,6 +581,20 @@
     positionCheer();
     endCheer=setTimeout(dismiss,7000);
     return popup;
+  }
+  if(reviewMode==='eight'){
+    let effect=0, senderIndex=0;
+    setInterval(()=>{
+      if(document.hidden || !playing())return;
+      const opponents=gameState.players.filter(p=>p.isBot);
+      const opponent=opponents[senderIndex%opponents.length];
+      if(!opponent)return;
+      const pet=onePet(equippedPets(opponent));
+      if(effect===0 && pet)showPoke(opponent.name,pet,['boop','squish','beep'][senderIndex%3],opponent.id);
+      if(effect===1)window.showRoomReaction(opponent.id,senderIndex%4,pet);
+      if(effect===2){displayCheer();senderIndex++;}
+      effect=(effect+1)%3;
+    },9000);
   }
   function scheduleCheer(){
     if(!playing()){

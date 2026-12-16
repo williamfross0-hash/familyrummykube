@@ -1,0 +1,51 @@
+.home-candle-shelf {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .25rem;
+  min-height: 44px;
+  margin-block: .25rem;
+  color: #d4c9a9;
+  font-size: .875rem;
+  text-align: center;
+}
+
+.home-candle {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  flex: 0 0 44px;
+  border-radius: .5rem;
+}
+
+.home-candle:hover, .home-candle:focus-visible {
+  background: #c6984c25;
+}
+
+.home-candle:focus-visible {
+  outline: 2px solid #f5ce8d;
+  outline-offset: -2px;
+}
+
+.home-candle span {
+  display: block;
+  position: relative;
+  inline-size: 8px;
+  block-size: 12px;
+  margin-top: 10px;
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(90deg, #9d8454, #e8d1a1 45%, #b4945d);
+}
+
+.home-candle span::before {
+  content: '';
+  position: absolute;
+  inline-size: 6px;
+  block-size: 10px;
+  inset: -11px 1px auto;
+  border-radius: 75% 30% 60% 55%;
+  transform: rotate(11deg);
+  background: radial-gradient(ellipse at 50% 76%, #fff4cc 5%, #edb560 50%, #ba672d 90%);
+  box-shadow: 0 0 8px #e4a049aa;
+}

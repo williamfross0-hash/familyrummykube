@@ -1,4 +1,4 @@
-# Family Games 5.8 release checklist
+# Family Games 5.9 release checklist
 
 [Production 5.8 verification results](production-5.8.md)
 

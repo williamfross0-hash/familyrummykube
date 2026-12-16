@@ -1,13 +1,14 @@
 // Compact, seat-side React positioning shared by ordinary speech and gifts.
-function reactionPlacement(rect,w=innerWidth,h=innerHeight){
+function reactionPlacement(rect,w=innerWidth,h=innerHeight,seat=null){
   const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
-  const seatSize=rect?.width||48,size=Math.min(48,Math.max(12,seatSize*.78),w-8,h-8);
+  const seatSize=rect?.width||48,size=Math.min(seat?seatSize:48,Math.max(12,seatSize*.78),w-8,h-8);
   const x=rect?rect.left+rect.width/2:w/2,y=rect?rect.top+rect.height/2:h*.55;
   const gap=4,half=size/2;
   let cx=x,cy=y;
   if(rect){
     // Prefer the free side of the last mascot, then a vertical neighbor.
-    if(rect.right+gap+size<=w-4)cx=rect.right+gap+half;
+    if(seat && rect.left-gap-size>=seat.left+2)cx=rect.left-gap-half;
+    else if(rect.right+gap+size<=w-4)cx=rect.right+gap+half;
     else if(rect.bottom+gap+size<=h-4)cy=rect.bottom+gap+half;
     else if(rect.top-gap-size>=4)cy=rect.top-gap-half;
     else cx=rect.left-gap-half;

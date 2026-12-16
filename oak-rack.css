@@ -130,3 +130,296 @@
 .tile-group-ghost {position:fixed;z-index:99999;display:flex;gap:2px;pointer-events:none;
   transform:translate(-15px,-75%);opacity:.9;max-width:95vw;flex-wrap:wrap}
 .tile-group-ghost * {pointer-events:none!important}
+
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .player-status-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat-name {
+    width: 100%;
+    max-width: none;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .counted-pile {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .deck-count {
+    font-size: 14px;
+  }
+}
+
+/* The rack owner's accent follows their seat at every table size. */
+#screen-game[data-piece-type="tile"] #table-seats .table-seat[data-local-seat] {
+  border-inline-start: 3px solid #e7c780;
+  background-color: #244b43;
+}
+
+/* The roster grid positions both opponents and the separately docked local seat.
+   Paint the stat cards themselves so the grid's unused space stays invisible. */
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats {
+  position: relative;
+  background: var(--opponent-outline, none) left top / auto no-repeat padding-box;
+  border-color: transparent;
+  box-shadow: none;
+}
+#screen-game[data-piece-type="tile"] #table-seats .table-seat:not([data-local-seat]) {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 15%);
+}
+#rack-area[data-tile-turn-label] > .action-prompt { display:none !important; }
+#rack-area .tile-turn-label:not([hidden]) {
+  display:inline-block;
+  color:#fff4cd;
+  background:#193c32;
+  border-radius:.3rem;
+  padding:.15em .45em;
+  font:bold .8rem/1.2 system-ui;
+  white-space:nowrap;
+}
+
+/* Size each tile-game seat around its centered name, rack count and mascot row. */
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats {
+  --seat-side: 108px;
+  --seat-name-size: 14px;
+  --portrait-side: 25px;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,var(--seat-side)),var(--seat-side))) !important;
+  grid-auto-rows: auto;
+  align-content: start;
+  justify-content: start;
+  gap: 5px;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 4px;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .player-status-header {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat-name {
+  width: 100%;
+  min-height: 0;
+  max-width: none;
+  font: 700 var(--seat-name-size)/1.12 system-ui,sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .counted-pile {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  font: 600 12px/1.1 system-ui,sans-serif;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .status-deck .counted-deck {
+  width: 21px;
+  height: 23px;
+  min-width: 0;
+  max-width: none;
+  max-height: none;
+  font-size: 12px;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .deck-count {font-size:13px}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .studio-seat > .studio-pet {
+  position: relative;
+  inset: auto !important;
+  align-self: flex-end;
+  margin: 0 2px 0 0;
+  height: min(var(--portrait-side),calc((var(--seat-side) - 12px) / var(--seat-pet-count,1)));
+  flex: none;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .tile-seat-space {display:none}
+@media(min-width:1100px) and (min-height:650px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area:has(#table-seats:not([hidden]) .table-seat) {
+    grid-template-columns:max-content minmax(0,1fr) !important;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not([hidden]) {
+    zoom: 1 !important;
+    width: max-content;
+    grid-template-columns:var(--seat-side) !important;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:has(.table-seat:nth-child(5)) {
+    grid-template-columns:repeat(2,var(--seat-side)) !important;
+  }
+}
+@media(max-width:1099px),(max-height:649px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats {
+    --seat-side: 90px;
+    --seat-name-size: 13px;
+    --portrait-side: 22px;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,76px),1fr)) !important;
+    max-width:calc(8 * 90px + 9 * 5px);
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat {max-width:var(--seat-side);justify-self:center}
+}
+@media(min-width:1100px) and (min-height:650px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
+    width:calc(100% + 4px);
+    max-width:none;
+  }
+}
+/* The rack-count tile and roster have separate automatic zoom rules.
+   Keep type at its intended size inside these compact stats. */
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not([hidden]),
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .status-deck .counted-deck {
+  zoom:1 !important;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat {
+  --seat-name-size:15px;
+  gap:2px;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat-name {text-wrap:balance}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .deck-count {font-size:14px}
+@media(max-width:1099px),(max-height:649px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat {
+    --seat-name-size:14px;
+    padding:2px;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .player-status-header {gap:1px}
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .status-deck .counted-deck {height:18px}
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat.active .table-seat-name::after {
+    display:inline;
+    content:" •";
+  }
+}
+@media(min-width:680px) and (max-height:500px) and (orientation:landscape) {
+  #screen-game[data-piece-type="tile"] #tabletop-area:has(#table-seats:not([hidden]) .table-seat) {
+    grid-template-columns:min(47vw,390px) minmax(0,1fr) !important;
+  }
+}
+@media(min-width:1100px) and (min-height:650px) {
+  #screen-game[data-wide-mascots][data-piece-type="tile"] #tabletop-area:has(#table-seats .table-seat:nth-child(5)) {
+    grid-template-columns:max-content minmax(0,1fr) !important;
+  }
+}
+/* Use the tile's width for numerals so a two-digit value stays on one line. */
+#screen-game[data-piece-type="tile"] #table-seats .counted-deck {
+  container-type:inline-size;
+  grid-template-columns:minmax(0,1fr);
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .deck-count {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+  padding-inline:0;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  word-break:normal;
+  font-size:min(15px,64cqi);
+  line-height:1;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+#screen-game[data-piece-type="tile"] :is(#board-sets-container,#player-rack) .rummy-tile {
+  container-type:inline-size;
+}
+#screen-game[data-piece-type="tile"] :is(#board-sets-container,#player-rack) .rummy-tile > .font-display {
+  white-space:nowrap;
+  overflow-wrap:normal;
+  word-break:normal;
+  font-size:min(1.6rem,60cqi);
+  line-height:1;
+}
+@media(max-width:1099px),(max-height:649px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat.active .table-seat-name::after {
+    position:absolute;
+    top:1px;
+    right:2px;
+    line-height:1;
+  }
+}
+@media(max-width:450px),(max-height:500px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats {
+    --portrait-side:18px;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat {gap:1px}
+}
+@media(min-width:680px) and (max-height:500px) and (orientation:landscape) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats {
+    --seat-side:82px;
+  }
+}
+/* Allow a longer label to add only the height that its contents require. */
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat {
+  min-block-size:max-content;
+  align-self:start;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .status-deck .counted-deck {
+  width:26px;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .deck-count {
+  grid-area:1 / 1;
+  place-self:center;
+  width:max-content;
+  padding:0 2px;
+  color:#fff;
+  background:transparent;
+  text-shadow:0 1px 2px #10251e, 0 0 2px #10251e;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat {
+  aspect-ratio:auto;
+  min-block-size:var(--seat-side);
+  block-size:max-content;
+}
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .player-status-header {flex:none}
+@media(min-width:1100px) and (min-height:650px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
+    min-block-size:calc(var(--seat-side) + 4px);
+  }
+}
+
+/* Enlarge the local seat and its contents together. Reserve real grid space. */
+#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
+  zoom:1.75;
+  width:var(--seat-side);
+  max-width:none;
+  justify-self:start;
+}
+@media(min-width:1100px) and (min-height:650px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not(:has(.table-seat:nth-child(5))) {
+    min-width:calc((var(--seat-side) + 4px) * 1.75 + 12px);
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
+    width:calc(var(--seat-side) + 4px);
+  }
+}
+@media(max-width:1099px),(max-height:649px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
+    grid-column-end:span 2;
+  }
+}
+@media(min-width:680px) and (max-height:500px) and (orientation:landscape) {
+  #screen-game[data-piece-type="tile"] #tabletop-area:has(#table-seats:not([hidden]) .table-seat) {
+    grid-template-columns:max-content minmax(0,1fr) !important;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not([hidden]) {
+    grid-template-columns:repeat(4,var(--seat-side)) calc(var(--seat-side) * 1.75) !important;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
+    grid-column:5 !important;
+    grid-row:1 / span 2;
+    align-self:center;
+  }
+}

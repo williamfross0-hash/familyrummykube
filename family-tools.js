@@ -68,6 +68,7 @@
     seats.onchange=time.onchange=learning.onchange=draw;if(room)refreshFinder=draw;draw();
   }
   function guide(mode){
+    if(mode==='lantern-chronicles'){open('The Lantern Chronicles');modal.append(make('p','Select an adventure. Play solo, choose up to seven bots, or host a multiplayer race and share the room code. First to the story’s goal wins.'));return;}
     open('Practice · '+GAME_MODES[mode].name);
     for(const step of familyTurnGuides[mode]||[GAME_MODES[mode].desc])modal.append(make('p',step));
     if(mode==='go'){
@@ -287,6 +288,82 @@
     tools.append(label,replay,note);$('screen-game').querySelector('header').after(tools);prepare();
   }
   window.addEventListener('DOMContentLoaded',()=>{
+    const gameSelector = $('select-game-mode');
+    const adventure = new Option('The Lantern Chronicles', 'lantern-chronicles');
+    const nextGame = Array.from(gameSelector.options).find(option =>
+      option.text.localeCompare(adventure.text, 'en') > 0
+    );
+    gameSelector.add(adventure, nextGame || null);
+    const storyNames = ["The Bell Beneath Blackthorn","The Keep of Listening Wolves","The Glassfang Warrens","The Ashen Aqueduct","The Masquerade of Hollow Faces","The Forge Beneath the Red Mountain","The Abbey of the Thirteenth Shadow","The Leviathan’s Prison","The Library of Unwritten Deaths","The Last Gate of the Starless King"];
+    const localActions = $('btn-create-offline').parentElement;
+    const regularJoin = $('btn-join-room').parentElement;
+    const timer = $('select-turn-timer').parentElement;
+    const actions = make('div');
+    actions.className = localActions.className;
+    const join = make('div');
+    join.className = regularJoin.className;
+    const styles = make('style');
+    styles.textContent = '[data-lantern-hidden]{display:none!important}';
+    document.head.append(styles);
+    function choice(label, items) {
+      const wrap = make('label',label);
+      const select = make('select');
+      select.className = gameSelector.className;
+      items.forEach(([name,value]) => select.add(new Option(name,value)));
+      wrap.append(select);
+      actions.append(wrap);
+      return select;
+    }
+    const story = choice('Adventure',storyNames.map((name,index)=>[name,index]));
+    const bots = choice('Bot opponents',Array.from({length:8},(_,i)=>[i ? String(i) : 'None · solo',i]));
+    const roomCode = make('input');
+    roomCode.className = $('input-room-code').className;
+    roomCode.maxLength = 10;
+    roomCode.placeholder = '10-character room code';
+    roomCode.autocomplete = 'off';
+    roomCode.required = true;
+    function launch(play) {
+      const params = new URLSearchParams({play,story:story.value,name:$('input-player-name').value.trim()});
+      if(play==='bots')params.set('bots',bots.value);
+      if(play==='join')params.set('code',roomCode.value.trim().toUpperCase());
+      location.assign('https://lantern-chronicles-family-games.precision-co-1669.chatgpt.site/#'+params);
+    }
+    const solo = button('Play Solo',()=>launch(bots.value==='0'?'solo':'bots'));
+    solo.className = $('btn-create-offline').className;
+    bots.onchange = ()=>{solo.textContent=bots.value==='0'?'Play Solo':'Play vs. Bots'};
+    const host = button('Host Multiplayer Race',()=>launch('host'));
+    host.className = $('btn-create-online').className;
+    actions.append(host,solo);
+    localActions.after(actions);
+    const joinForm = make('form');
+    const codeLabel = make('label','Room code');
+    codeLabel.append(roomCode);
+    const submit = make('button','Join Race');
+    submit.className = $('btn-join-room').className;
+    joinForm.append(codeLabel,submit);
+    joinForm.onsubmit = event=>{event.preventDefault();launch('join')};
+    join.append(make('h2','Join a Lantern Race'),make('p','Enter the room code from your host.'),joinForm);
+    regularJoin.after(join);
+    function showLaunchControls() {
+      const active = gameSelector.value===adventure.value;
+      for(const el of [localActions,regularJoin,timer])el.toggleAttribute('data-lantern-hidden',active);
+      for(const el of [actions,join])el.toggleAttribute('data-lantern-hidden',!active);
+      if(active)$('mode-desc-home').textContent='Explore one of ten illustrated adventures. Solve puzzles alone or race to the goal.';
+      return active;
+    }
+    gameSelector.addEventListener('change',event=>{
+      if(showLaunchControls())event.stopImmediatePropagation();
+    },true);
+    window.addEventListener('pageshow',showLaunchControls);
+    showLaunchControls();
+    const guidePanel = $('help-panel-howto');
+    guidePanel.prepend(
+      make('h3','The Lantern Chronicles'),
+      make('p','On Home, select The Lantern Chronicles under Game Mode. Choose one of ten adventures. Leave Bot opponents at None and press Play Solo, or select one to seven opponents and press Play vs. Bots. Explore rooms and hallways, examine items for clues, and solve the puzzles to complete the story’s goal.'),
+      make('h4','Host or join a race'),
+      make('p','Select a story and press Host Multiplayer Race. Share the ten-character room code. Each guest selects The Lantern Chronicles in Game Mode, enters that code under Join a Lantern Race, and presses Join Race.'),
+      make('p','Up to eight players wait at the same entrance. When everyone is ready, the host presses Start. Explore independently. The first player to complete the story’s goal wins.')
+    );
     installTableHistory();
     link('btn-claim-daily','Coin statement',statement);
     for(const where of ['home','lobby']){link('btn-show-rules-'+where,'Find a game',finder);link('btn-show-rules-'+where,'Show me how',()=>guide(inLobby()?gameState.mode:$('select-game-mode').value));}
@@ -295,6 +372,18 @@
       const mode=new URLSearchParams(location.search).get('practice');if(!Object.hasOwn(GAME_MODES,mode))return;
       $('select-game-mode').value=mode;$('input-player-name').value='Practice player';
       if(mode==='solitaire'){$('btn-play-solitaire').click();guide(mode);return;}
+      if(mode==='classic' && new URLSearchParams(location.search).get('mascotReview')==='eight'){
+        $('input-player-name').value='Layout player';
+        $('select-turn-timer').selectedIndex=0;
+        startOfflineRoom();
+        for(let n=gameState.players.length;n<8;n++)$('btn-add-bot').click();
+        wallet.mascots=['dragon','fox','penguin'];wallet.mascot=wallet.mascots[0];saveWallet();
+        for(const p of gameState.players.filter(p=>p.isBot)){
+          p.studio={...p.studio,pets:['fox','rabbit'],pet:'fox'};
+        }
+        startNewRound();
+        return;
+      }
       startOfflineRoom();startNewRound();
       link('btn-show-rules-game','Practice guide',()=>guide(gameState.mode));
       link('btn-show-rules-game','End practice',()=>{window.close();if(!window.closed)location.replace(location.pathname);});

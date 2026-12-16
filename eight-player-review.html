@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Games · Eight-player layout review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11201d;color:#faf7eb;font:16px system-ui;height:100dvh;display:flex;flex-direction:column}
+header{padding:.6rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem}h1{font:600 1rem system-ui;margin:0}select{font:inherit;padding:.25rem}main{flex:1;min-height:0;position:relative;overflow:hidden;background:#0c1513}iframe{position:absolute;left:50%;top:0;border:0;transform-origin:top left;background:#103d2d}
+</style></head><body><header><h1>Eight-player layout review</h1><label>Screen size <select id="size">
+<option value="auto" selected>Fit my screen</option><option value="1920,1080">Desktop · 1920 × 1080</option><option value="768,1024">Tablet · 768 × 1024</option><option value="390,844">Phone portrait · 390 × 844</option><option value="844,390">Phone landscape · 844 × 390</option></select></label>
+<span>Incoming poke, reaction and encouragement repeat every 27 seconds.</span></header>
+<main><iframe title="Eight-player Classic practice table" src="./?practice=classic&amp;mascotReview=eight&amp;layout=clear-counts1"></iframe></main>
+<script>
+const area=document.querySelector('main'), frame=document.querySelector('iframe'), size=document.querySelector('select');
+function fit(){
+  if(size.value==='auto'){
+    frame.style.width='100%';
+    frame.style.height='100%';
+    frame.style.left='0';
+    frame.style.transform='none';
+    return;
+  }
+  frame.style.left='50%';
+  const [width,height]=size.value.split(',').map(Number);
+  const scale=Math.min(1,area.clientWidth/width,area.clientHeight/height);
+  frame.style.width=width+'px';
+  frame.style.height=height+'px';
+  frame.style.transform='scale('+scale+') translateX(-50%)';
+}
+size.addEventListener('change',fit);
+new ResizeObserver(fit).observe(area);
+fit();
+</script></body></html>

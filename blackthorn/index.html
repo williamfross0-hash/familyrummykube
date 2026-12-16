@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121814">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Explore a drowned chapel, free a bound knight, and discover whose name the village forgot.">
+  <title>The Bell Beneath Blackthorn · The Lantern Chronicles</title>
+  <link rel="stylesheet" href="style.css?v=viewport-3">
+  <script src="story.js?v=lantern-rollout" defer></script>
+  <script src="trap-motion.js?v=1" defer></script>
+  <script src="play.js?v=lantern-rollout-2" defer></script>
+  <script src="extras.js?v=archivist-2" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="lamp" aria-hidden="true"></span><span>The Lantern Chronicles</span></div>
+    <div class="mast-actions"><button id="hint" class="minor">Hint</button><button id="restart" class="minor">Play mode</button></div>
+  </header>
+  <main>
+    <header class="intro">
+      <div>
+        <p class="series">A BLACKTHORN TALE</p>
+        <h1>The Bell Beneath Blackthorn</h1>
+      </div>
+      <div class="mission"><p id="objective" class="objective">Still the drowned bell before it summons the village dead.</p><p id="race-clock" hidden></p><p id="race-splits" class="race-splits" hidden aria-label="Race split times"></p></div>
+    </header>
+    <div class="truth-bar">
+      <div id="truth-meter" class="truth-meter" aria-label="Truth meter"></div>
+      <p id="earned-points" hidden></p>
+      <button id="show-journal" class="minor">Journal</button>
+    </div>
+    <div class="layout">
+      <div class="primary">
+        <div class="scene-frame"><section id="scene" class="scene" aria-labelledby="location">
+          <img id="illustration" src="art/nave.webp" width="1097" height="478" alt="">
+          <div class="scene-shade"></div>
+          <div id="targets" class="targets"></div>
+          <div id="death-replay" hidden aria-hidden="true"><img id="death-art" alt=""><canvas id="death-motion"></canvas></div>
+          <div class="scene-caption"><h2 id="location" tabindex="-1">Flooded nave</h2></div>
+        </section></div>
+        <nav id="travel" aria-label="Chapel locations"></nav>
+        <section class="story" aria-label="Current scene">
+          <p id="narration"></p>
+          <div id="objects" class="objects" aria-label="Explore this scene"></div>
+        </section>
+      </div>
+      <aside class="notebook" aria-label="Case and journal">
+        <button id="back-to-scene" class="minor">Back to scene</button>
+        <section id="inspection" class="inspection" aria-labelledby="detail-title">
+          <p id="detail-label" class="series">EXAMINE</p>
+          <h2 id="detail-title">The chapel is listening</h2>
+          <p id="detail-body" class="detail-body"></p>
+          <div id="detail-visual"></div>
+          <div id="choices" class="choices"></div>
+        </section>
+        <section id="journal-panel" aria-label="Field journal" hidden>
+          <h2 id="journal-heading" tabindex="-1">Field journal</h2>
+          <p id="journal-entry"></p>
+          <p><a href="https://lantern-chronicles-family-games.precision-co-1669.chatgpt.site/guide.html#blackthorn" target="_blank" rel="noopener">Blackthorn player guide (opens in a new tab)</a></p>
+          <div class="choices">
+            <button id="previous-entry">Previous</button>
+            <button id="next-entry">Next</button>
+            <span id="entry-count"></span>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <p id="announcement" class="sr-only" role="status"></p>
+    <noscript>Enable JavaScript to play Blackthorn.</noscript>
+  </main>
+  <footer><span>Family Games · The Lantern Chronicles</span><a href="../">Back to Family Games</a></footer>
+  <dialog id="trap-dialog" aria-labelledby="trap-title">
+    <header class="trap-header"><p id="trap-label" class="series">DANGER</p><h2 id="trap-title" tabindex="-1"></h2><p id="trap-clock" hidden></p></header>
+    <div class="trap-layout">
+      <div class="trap-stage"><img id="trap-art" alt=""><canvas id="trap-motion" width="960" height="420" aria-hidden="true"></canvas></div>
+      <section class="trap-details" aria-label="What will you do?">
+        <p id="trap-warning"></p>
+        <p id="trap-outcome" role="status" hidden></p>
+        <div id="trap-choices" class="choices"></div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="restart-dialog">
+    <form method="dialog">
+      <h2>Choose your playthrough</h2>
+      <p>Explore every lead, or try to beat your best time. Starting a new run clears this expedition and changes the witnesses.</p>
+      <div class="choices"><button value="cancel" autofocus>Keep playing</button><button value="explore">Explore the story</button><button value="race" class="gold">Race the clock</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
+
