@@ -116,7 +116,7 @@
     if(p.kind==='poke'){
       const sender=seat(from);
       if(p.mode===gameState.mode && p.round===gameState.roundNumber && from!==myPlayerId &&
-         seatPets(sender.studio?.pets,sender.studio?.pet).includes(p.pet))showPoke(sender.name,p.pet,p.effect);
+         seatPets(sender.studio?.pets,sender.studio?.pet).includes(p.pet))showPoke(sender.name,p.pet,p.effect,from);
       return;
     }
     const item=catalog.get(p.key);if(!item)return;
@@ -197,6 +197,29 @@
     dlg.classList.toggle('mascots-still',still.checked);
     still.onchange=()=>{dlg.classList.toggle('mascots-still',still.checked);wallet.stillMascot=still.checked;save();sync();decorate();};
   }
+  // The equipped order is persistent. A poke only changes the displayed order.
+  let incomingPokeFocus=null,outgoingPokeFocus=null,outgoingPokeTimer=null;
+  const frontPet=(pets,selected)=>pets.includes(selected)?[selected,...pets.filter(pet=>pet!==selected)]:pets;
+  function displayedPets(pets,playerId){
+    const local=playerId===myPlayerId;
+    const selected=local?(incomingPokeFocus?.target??outgoingPokeFocus?.pet):
+      incomingPokeFocus?.sender===playerId?incomingPokeFocus.visitor:null;
+    return frontPet(pets,selected);
+  }
+  function clearOutgoingPoke(){
+    clearTimeout(outgoingPokeTimer);outgoingPokeTimer=null;
+    if(!outgoingPokeFocus)return;
+    outgoingPokeFocus=null;decorate();
+  }
+  function focusOutgoingPoke(pet,effectId){
+    clearTimeout(outgoingPokeTimer);
+    outgoingPokeFocus={pet,room:gameState.code,round:gameState.roundNumber};
+    decorate();
+    const effect=mascotPokes.get(effectId);
+    // Beep's moving scene includes a seven-second recovery after impact.
+    const duration=effectId==='cannon'?effect.flightMs+7000:(effect.stillDuration||5000);
+    outgoingPokeTimer=setTimeout(clearOutgoingPoke,duration);
+  }
   function decorate(){
     if(!gameState)return;
     const lobby=gameState.status==='lobby';
@@ -216,7 +239,7 @@
     }
     for(const [i,p] of gameState.players.entries()){
       const s=p.id===myPlayerId?{pets:myPets(),still:wallet.stillMascot}:p.studio;
-      const pets=seatPets(s?.pets,s?.pet);
+      const pets=displayedPets(seatPets(s?.pets,s?.pet),p.id);
       const containers=lobby?[$('lobby-players-list').children[i]]:seatsByOwner.get(String(p.id)) || [];
       for(const el of containers){
         if(!el)continue;
@@ -280,10 +303,12 @@
   }
   function refreshPoke(){
     if(!gameState || gameState.status!=='playing'){
-      activePoke?.stop();
+      activePoke?.stop();clearOutgoingPoke();
       rosterKey='';
       return;
     }
+    if(incomingPokeFocus && (incomingPokeFocus.room!==gameState.code || incomingPokeFocus.round!==gameState.roundNumber))activePoke?.stop();
+    if(outgoingPokeFocus && (outgoingPokeFocus.room!==gameState.code || outgoingPokeFocus.round!==gameState.roundNumber))clearOutgoingPoke();
     const players=opponents();
     const key=JSON.stringify([gameState.code,...players.map(p=>[p.id,p.name])]);
     if(key!==rosterKey){
@@ -301,9 +326,11 @@
     const pets=myPets();
     if(!pets.length)return showToast('Equip a mascot in Shop → Seat mascots first.','info');
     const players=opponents().filter(p=>!target.value||p.id===target.value);
-    const pet=pets[0];
+    const pet=onePet(pets);
     const effect=animation.value;
-    if(review && players.length)return showPoke(players[0].name,pet,effect);
+    if(review && players.length)return showPoke(players[0].name,onePet(equippedPets(players[0]))||pet,effect,players[0].id);
+    if(!players.length)return;
+    focusOutgoingPoke(pet,effect);
     const packet={kind:'poke',id:crypto.randomUUID(),pet,effect,round:gameState.roundNumber,mode:gameState.mode};
     for(const player of players)route(myPlayerId,player.id,packet);
     if(players.length)showToast('Poke sent to '+(target.value?players[0].name:'all opponents')+'.','info');
@@ -359,28 +386,15 @@
     const gift=item.phrase==='For You!!!'||item.phrase==='HUG';
     const visit=createVisit(item.name,item.pet,item.phrase,!gift,item.still);
     const {layer}=visit;
-    if(gift)handGiftVisit(visit,rightmostPortrait(),item.still||wallet.stillMascot,item.phrase);
+    layer.classList.add('compact-reaction');
+    const portrait=rightmostPortrait(),placement=reactionPlacement(portraitBounds(portrait));
+    if(gift)handGiftVisit(visit,portrait,item.still||wallet.stillMascot,item.phrase,placement);
     else {
-      layer.classList.add('mascot-reaction');
-      const portrait=rightmostPortrait(),rect=portraitBounds(portrait);
-      if(rect){
-        // Place the reaction immediately to the right of the last mascot,
-        // or above/below it when the right edge is too close.
-        const size=rect.width;
-        const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-        const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
-        const fitsRight=rect.right+size+8<=innerWidth;
-        const cx=fitsRight?rect.right+size/2+5:x;
-        const cy=fitsRight?y:(rect.bottom+size+8<=innerHeight?rect.bottom+size/2+5:rect.top-size/2-5);
-        layer.classList.add('seat-reaction');
-        layer.style.setProperty('--reaction-x',bound(cx,size/2,innerWidth-size/2)+'px');
-        layer.style.setProperty('--reaction-y',bound(cy,size/2,innerHeight-size/2)+'px');
-        layer.style.setProperty('--portrait',size+'px');
-        const bx=bound(cx-visit.balloon.offsetWidth/2,4,innerWidth-visit.balloon.offsetWidth-4);
-        const by=bound(cy-size/2-visit.balloon.offsetHeight-6>=4?cy-size/2-visit.balloon.offsetHeight-6:cy+size/2+6,4,innerHeight-visit.balloon.offsetHeight-4);
-        layer.style.setProperty('--reaction-balloon-x',bx+'px');
-        layer.style.setProperty('--reaction-balloon-y',by+'px');
-      }
+      layer.classList.add('mascot-reaction','seat-reaction');
+      layer.style.setProperty('--reaction-x',placement.cx+'px');
+      layer.style.setProperty('--reaction-y',placement.cy+'px');
+      layer.style.setProperty('--portrait',placement.size+'px');
+      positionReactionBubble(visit.balloon,placement);
     }
     layer.dataset.sender=item.sender;
     if(!item.pet)layer.classList.add('words-only');
@@ -403,9 +417,12 @@
       if(!reactionLayer)nextReaction();
     }
   };
-  function showPoke(name,id,effectId){
+  function showPoke(name,id,effectId,senderId){
     if(wallet.receivePokes===false||document.hidden||!knownPet(id)||gameState?.status!=='playing')return;
     activePoke?.stop();
+    // Draw independently on every new incoming poke; do not change the wallet.
+    incomingPokeFocus={target:onePet(myPets()),sender:senderId,visitor:id,room:gameState.code,round:gameState.roundNumber};
+    decorate();
     const effect=mascotPokes.get(effectId);
     const {layer,visitor,balloon}=createVisit(name,id,effect.caption);
     const width=innerWidth,height=innerHeight,portrait=leftmostPortrait(),anchor=portraitBounds(portrait);
@@ -425,7 +442,7 @@
       timers.forEach(clearTimeout);
       window.removeEventListener('resize',stop);
       document.body.classList.remove('poke-rolling','poke-scene');
-      layer.remove();activePoke=null;
+      layer.remove();activePoke=null;incomingPokeFocus=null;decorate();
     }
     activePoke={stop};
     document.body.classList.add('poke-scene');
@@ -460,9 +477,10 @@
       after(5000,()=>{visitor.remove();balloon.remove();});
       after(7000,stop);
     }
-    effect.play({layer,visitor,balloon,stop,visitorsize,targets,x,y,width,height,move,pose,after,impact,holdAndRecover});
+    try{effect.play({layer,visitor,balloon,stop,visitorsize,targets,x,y,width,height,move,pose,after,impact,holdAndRecover});}
+    catch(error){stop();throw error;}
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){activePoke?.stop();clearReactions();}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){activePoke?.stop();clearOutgoingPoke();clearReactions();}});
   // Each device cheers for its own player. Table redraws never restart the clock.
   const cheers=[
     'You’ve got this!', 'Keep going!', 'Trust your gut!', 'Take your time.',
@@ -663,7 +681,7 @@
     queueMicrotask(sync);
   };
   window.addEventListener('family-collection-reset', () => {
-    activePoke?.stop();
+    activePoke?.stop();clearOutgoingPoke();
     dismiss();
     updateInbox();
     sync();
