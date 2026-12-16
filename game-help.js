@@ -136,15 +136,15 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   function mascotHelp(parent) {
     for(const [heading,copy] of [
-  ["React at the table", "Choose React and a phrase during play. Opponents who receive Reacts see your words and name for three seconds. One of your equipped mascots appears at its seated idle animation. If you have none equipped, they see the words alone."],
+  ["React at the table", "Choose React and a phrase during play. Opponents who receive Reacts see your words and name for three seconds. One randomly chosen equipped mascot appears beside the recipient’s rightmost mascot. If you have none equipped, they see the words alone."],
   ["For You!!!", "Your mascot brings the recipient a tropical drink with a paper umbrella. The handoff takes three seconds, then the balloon and drink stay for two seconds."],
   ["HUG", "Your mascot hands the recipient a bouquet of red roses. The HUG balloon and roses stay for two seconds after the handoff."],
   ["Reaction choices", "Nice play! · So close! · 👏 Applause · Good game! · I’m thrilled! · What a relief! · Oh no! · Plot twist! · I’m on the edge of my seat! · You got me laughing! · That made my day! · For You!!! · HUG"],
-  ["Which mascot visits?", "For either action, the game picks one of your equipped mascots at random per press. All recipients see the same visitor at its usual single-mascot size, even when you have four equipped. Your seat still shows your group."],
-  ["Send a Poke", "Equip a mascot in Shop → Seat mascots. During online play, select an animation beside Poke, select All players or one opponent, then press Poke. Only the chosen opponents who have incoming Pokes enabled see the visit."],
+  ["Which mascot visits?", "For either action, the game picks one of your equipped mascots at random per press. All recipients see the same visitor at its usual single-mascot size, even when you have four equipped. Your seat shows all equipped mascots in one full-size row. Incoming visits target only the rightmost mascot."],
+  ["Send a Poke", "Equip a mascot in Shop → Seat mascots. During online play, select an animation beside Poke, select All players or one opponent, then press Poke. Only the chosen opponents who have incoming Pokes enabled see the visit. Only their rightmost mascot is affected."],
   ["Boop · Booped by", "Enter from the nearer side, bump the opponent off the far edge, then fade as it rolls home."],
-  ["Beep · Beeped by", "Drop straight down, flatten the opponent and scatter flower petals."],
-  ["Squish · Squished by", "A cannon rolls in and fires the mascot with confetti. The visitor lands on the opponent."],
+  ["Beep · Beeped by", "Launch from a cannon, knock the rightmost mascot away, then restore it directly to its seat."],
+  ["Squish · Squished by", "Drop straight down, flatten the rightmost mascot and scatter flower petals."],
   ["Bubble · Bubbled away by", "Land on the opponent and trap it in a bubble that floats offscreen."],
   ["Twirl · Spun silly by", "Spin twice in flight, then land on the opponent and send it away on a record."],
   ["Ta-da · Upstaged by", "Land with a flourish and scatter small colorful balls as the opponent flies away."],
@@ -154,12 +154,12 @@ window.addEventListener('DOMContentLoaded', () => {
   ["Gem Grenade · Bedazzled by", "Your mascot tosses a grenade. The opponent bursts into assorted gemstones, and your mascot takes its place until the seat resets."],
   ["Lightning Bolt · Zapped by", "Your mascot throws a bolt. The opponent disappears in flames, and your mascot takes its place until the seat resets."],
   ["Yo-yo · Taken for a spin by", "Drop on a lengthening string. The opponent disappears in a splash of water."],
-  ["How long visits last", "Boop and Beep land after 2 seconds. Yo-yo lands after 2.5 seconds. The other Pokes land after 3 seconds. Each caption stays for 2 seconds, then the seat returns to normal."],
+  ["How long visits last", "Boop and Squish land after 2 seconds. Beep lands after 3 seconds, holds for 5 seconds and restores the seat 2 seconds later. Yo-yo lands after 2.5 seconds; most other Pokes land after 3 seconds."],
   ["Block incoming Pokes / Reacts", "Open Block incoming Pokes / Reacts. Check Block incoming Pokes or Block incoming Reacts to stop that type immediately. Clear a box to receive it again. You can still send both. Your profile remembers the settings."],
   ["Winner medals", "Open Scrapbook to replay an earned medal. In the seven-second winner scene the medal rises first. Confetti, petals or balloons in their themed scenes start at 0.65 seconds and clear before the scene closes."],
   [
     "Seat mascots",
-    "Adopt a mascot for 200,000 Family Coins. Choose Equip or Unequip to group up to four in the space of one. Everyone sees the group. Only you see its encouragement. About every 90–150 seconds, one randomly chosen equipped mascot speaks for seven seconds."
+    "Adopt a mascot for 200,000 Family Coins. Choose Equip or Unequip to equip up to four in a horizontal row, each at full single-mascot size. Everyone sees the group. Only you see its encouragement. About every 90–150 seconds, one randomly chosen equipped mascot speaks for seven seconds."
   ],
   [
     "Achievement cheers",
