@@ -29,3 +29,5 @@ Local Chromium fixture using current development extension scripts: actual succe
 Any irreversible turn action is not a draft and cannot be dragged back. The host checks every new group action for current round, turn, actor, piece ownership, count and legal placement before mutating state.
 
 Second-pass Chromium fixture: verified actual legal drops in Azul, Catan (initial settlement), Clue, Labyrinth, Sorry, Kings in the Corners, Sequence, Rat-a-Tat Cat, Old Maid, War and Slapjack; Pinochle two-card staging and individual return; Qwirkle two-tile placement and last-tile return; and Ticket to Ride payment-card group claim. Tests use controlled legal game states; they are not full-game or independent WAN tests. First Pinochle/Old Maid return/draw attempts during the card-dealing animation failed; the settled-card retests passed.
+
+Further card-table cases: Golf stock/discard pickup and direct card-to-own-slot placement; five-card draw private selected replacement-card draft and individual return before confirming Draw selected cards. The fixture verified Golf card-to-slot and poker two-card draft and return after card animation settled.

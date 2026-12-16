@@ -100,14 +100,51 @@
     for(const p of h.querySelectorAll('p,small'))if(/^(Selected \d+ of 4|Select by selecting)/.test(text(p)))p.remove();
     action(h,/^Reset selection$/)?.remove();
   }
+  // Golf replaces one of six own slots; a discard-and-reveal action
+  // still requires the player's explicit choice.
+  function golfDrag(v){
+    const panel=table(),h=hand(),row=panel.querySelector('[data-back-owner="'+CSS.escape(myPlayerId)+'"] .family-grid');
+    const submit=i=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});
+    const stock=panel.querySelector('.castle-pile-pair .counted-pile'),discard=Array.from(panel.querySelectorAll('.labeled-hand')).find(n=>n.textContent.includes('Discard'))?.querySelector('.castle-card');
+    const draw=v.choices.findIndex(c=>c.label==='Draw from stock'),take=v.choices.findIndex(c=>c.label.startsWith('Take '));
+    if(stock&&draw>=0)FGDrag.bind(stock,hit=>within(hit,h)||within(hit,$('card-hand-dock')),()=>submit(draw));
+    if(discard&&take>=0)FGDrag.bind(discard,hit=>within(hit,h)||within(hit,$('card-hand-dock')),()=>submit(take));
+    if(v.phase!=='Place card'||!row)return;
+    const drawn=h.querySelector('.castle-row .castle-card'),slots=[...row.querySelectorAll('.castle-card')];
+    const moves=slots.map((cell,i)=>({cell,i:v.choices.findIndex(c=>c.label==='Replace '+(i<3?'Top ':'Bottom ')+['left','middle','right'][i%3])})).filter(m=>m.i>=0);
+    if(drawn)FGDrag.bind(drawn,hit=>moves.find(m=>hit&&m.cell.contains(hit))?.cell||null,cell=>submit(moves.find(m=>m.cell===cell).i));
+  }
+  // Five-card draw keeps private replacement selections until the existing
+  // Draw selected cards action is confirmed. Dropping cards in the tray does
+  // not reveal them or place any wager.
+  function pokerDraft(me,v){
+    if(v.phase!=='Exchange cards'||!v.options?.length||!hand()||!table())return;
+    const h=hand(),row=h.querySelector('.castle-row'),cards=buttons(row);
+    if(!cards.length)return;
+    const tray=cardElement(table(),'div','','castle-row poker-draft');tray.style.cssText='min-height:3rem;padding:.35rem;border:1px dashed #e9d290;border-radius:8px';
+    cardElement(tray,'strong','Your replacement draft');
+    const staged=new Map();
+    function stage(card){
+      if(staged.has(card))return;
+      if(card.getAttribute('aria-pressed')!=='true')card.click();
+      const copy=cardElement(tray,'button',fgName(me.rack[cards.indexOf(card)]),'castle-card'+(card.classList.contains('red')?' red':''));
+      copy.type='button';copy.title='Return card to hand';card.style.visibility='hidden';staged.set(card,copy);
+      function back(){card.style.visibility='';copy.remove();staged.delete(card);if(card.getAttribute('aria-pressed')==='true')card.click();}
+      copy.onclick=back;FGDrag.bind(copy,hit=>within(hit,h)||within(hit,$('card-hand-dock')),back);
+    }
+    const selected=()=>cards.filter(b=>b.getAttribute('aria-pressed')==='true'&&!staged.has(b));
+    cards.forEach(card=>FGDrag.bind(card,hit=>within(hit,tray),()=>{const group=selected();(group.includes(card)?group:[card]).forEach(stage);},()=>selected().includes(card)?selected():[card]));
+  }
   let key='',chosen=[];
   const groupModes=new Set(['president','yaniv','rummy500','canasta']);
   const original=renderFamily;
   renderFamily=function(me){
     const result=original.apply(this,arguments);
-    if(!me||gameState.status!=='playing'||isHostDisconnected||gameState.tableWait||casinoModes.has(gameState.mode))return result;
+    if(!me||gameState.status!=='playing'||isHostDisconnected||gameState.tableWait)return result;
+    if(casinoModes.has(gameState.mode)){if(gameState.mode==='poker')pokerDraft(me,isHost?casinoView(gameState.players.indexOf(me)):gameState.family);return result;}
     const mode=gameState.mode,view=isHost?fgView(gameState.players.indexOf(me)):gameState.family;
     if(!view?.choices?.length||!hand()||!table()||hand()===table())return result;
+    if(mode==='golf'){golfDrag(view);return result;}
     if(mode==='pinochle'&&['Pass four to bidder','Return four'].includes(view.phase)){pinoDraft(me,view);return result;}
     if(mode==='oldmaid'){
       for(const b of buttons(table()).filter(b=>b.classList.contains('back')&&b.title))FGDrag.bind(b,hit=>within(hit,$('card-hand-dock'))||within(hit,hand()),()=>b.click());
