@@ -301,7 +301,7 @@
     const pets=myPets();
     if(!pets.length)return showToast('Equip a mascot in Shop → Seat mascots first.','info');
     const players=opponents().filter(p=>!target.value||p.id===target.value);
-    const pet=onePet(pets);
+    const pet=pets[0];
     const effect=animation.value;
     if(review && players.length)return showPoke(players[0].name,pet,effect);
     const packet={kind:'poke',id:crypto.randomUUID(),pet,effect,round:gameState.roundNumber,mode:gameState.mode};
@@ -315,10 +315,12 @@
     });
   }
   function rightmostPortrait(){return localBadge()?.lastElementChild;}
+  function leftmostPortrait(){return localBadge()?.firstElementChild;}
   function portraitBounds(portrait){
     if(!portrait)return;
     const row=portrait.parentElement.getBoundingClientRect(),size=row.height;
-    return {left:row.right-size,right:row.right,top:row.top,bottom:row.bottom,width:size,height:size};
+    const left=portrait===portrait.parentElement.firstElementChild?row.left:row.right-size;
+    return {left,right:left+size,top:row.top,bottom:row.bottom,width:size,height:size};
   }
   function createVisit(name,id,caption,seated=false,still=false){
     const layer=node('div',null,'poke-layer');
@@ -406,9 +408,9 @@
     activePoke?.stop();
     const effect=mascotPokes.get(effectId);
     const {layer,visitor,balloon}=createVisit(name,id,effect.caption);
-    const width=innerWidth,height=innerHeight,portrait=rightmostPortrait(),anchor=portraitBounds(portrait);
+    const width=innerWidth,height=innerHeight,portrait=leftmostPortrait(),anchor=portraitBounds(portrait);
     const x=anchor?anchor.left+anchor.width/2:width/2,y=anchor?anchor.top+anchor.height/2:height*.48;
-    // Only the rightmost seated mascot is the target.
+    // Only the leftmost seated mascot is the target.
     if(anchor)visitor.style.width=anchor.width+'px';
     const visitorsize=visitor.offsetWidth;
     const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -422,10 +424,11 @@
     function stop(){
       timers.forEach(clearTimeout);
       window.removeEventListener('resize',stop);
-      document.body.classList.remove('poke-rolling');
+      document.body.classList.remove('poke-rolling','poke-scene');
       layer.remove();activePoke=null;
     }
     activePoke={stop};
+    document.body.classList.add('poke-scene');
     window.addEventListener('resize',stop);
     if(wallet.stillMascot||matchMedia('(prefers-reduced-motion: reduce)').matches){
       if(effect.flightMs){
