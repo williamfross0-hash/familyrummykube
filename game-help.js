@@ -64,13 +64,16 @@ const familyTurnGuides = {
 
 for (const [id, opening, special] of [
   ['classic',30,'A regular joker can fill a missing tile.'],
-  ['twist',30,'A double joker fills two consecutive numbers. A color-change joker switches the color of a run. A mirror joker lets the tiles on one side reflect the other.'],
-  ['tournament',40,'You have 60 seconds per turn. Running out of time draws three penalty tiles. Each joker left on your rack costs 50 points.'],
+  ['twist',30,'A double joker fills two consecutive numbers in a run or two missing colors in a group. A color-change joker switches the color of a run. A mirror joker lets the tiles on one side reflect the other.'],
+  ['tournament',40,'You have 60 seconds per turn. If no legal play remains at timeout, draw three penalty tiles. Each joker left on your rack costs 50 points.'],
   ['megawrap',30,'A run can continue from 13 back to 1. For example, 12, 13, 1 and 2 in the same color form a run.']
 ]) familyTurnGuides[id]=[
   'Empty your rack. Make groups of three or four equal numbers in different colors, or runs of at least three consecutive numbers in one color.',
   'For your first play, use only your own tiles and put down at least '+opening+' points in valid sets. After that you may add tiles or rearrange sets. Leave every set valid when you end your turn.',
-  special+' If you cannot play, choose Draw Tile. Draw one and your turn ends.'
+  'Select rack tiles in playing order; tap or click again to deselect. Drag any selected tile to the open table to create a set, or to an existing set to add the selection. Drag individual tiles played this turn back to your rack. Previously committed table tiles cannot be taken into your rack.',
+  special+' If you cannot play, choose Draw Tile. Draw one and your turn ends.',
+  'At timeout, completed legal independent sets stay. Unfinished moves return or are restored. The opening points still apply. If no legal play remains, '+(id==='tournament'?'draw three tiles.':'draw one tile, or three for an unfinished or insufficient meld.'),
+  'When nobody can play and the pool is empty, the lowest rack value wins. Each opponent loses only the difference from the winner’s rack value.'
 ];
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -181,7 +184,11 @@ window.addEventListener('DOMContentLoaded', () => {
     const intro=document.createElement('section');
     cardElement(intro,'h3',heading);
     cardElement(intro,'p',copy);
-    if(id==='controls') mascotHelp(intro);
+    if(id==='controls') {
+      cardElement(intro,'h4','Drag cards and pieces');
+      cardElement(intro,'p','Drag a movable piece to a legal destination. For games that support a group, select each card or tile, then drag one selected piece. Drag an uncommitted tile back to its rack where the rules allow it. A completed chess move, checker jump, domino placement, discard or trick cannot be taken back. In Qwirkle, select rack tiles in order, choose the horizontal or vertical direction, and drop onto the first square; return the most recent draft tile before Finish turn. In Pinochle, stage up to four selected cards, drag individual cards back, then Send four cards. For Sequence and Kings in the Corners, drop a card on its matching space or pile. For Azul, move one factory color group to a pattern line or floor; for Ticket to Ride, drop the exact payment group onto the route. In Clue, Labyrinth, Sorry and Catan, drag a piece or supply token to the marked legal board destination. Click or tap controls remain available for keyboard and touch alternatives.');
+      mascotHelp(intro);
+    }
     $('help-panel-'+id).prepend(intro);
   }
   const tabs=modal.querySelector('.rules-tabs');

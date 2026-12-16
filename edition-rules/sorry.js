@@ -10,8 +10,8 @@
       range(seats()).map((i) => Number(i === s)),
       gameState.players[s].name + " wins",
     );
-  const add = (out, label, fn, weight = 1) =>
-    A.add(out, label, fn, weight + Math.random() * 0.09);
+  const add = (out, label, fn, weight = 1, target = null) =>
+    A.add(out, label, fn, weight + Math.random() * 0.09, target);
   const track = (s, p) => (s * 15 + p) % 60;
   function landing(t, s, k, p) {
     if (
@@ -86,7 +86,7 @@
       const offer = (label, a, k) => {
         if (!a) return;
         count++;
-        add(out, label, () => finish(a), a[s][k] + (a[s][k] === 64 ? 100 : 0));
+        add(out, label, () => finish(a), a[s][k] + (a[s][k] === 64 ? 100 : 0), {kind:"sorry",pawn:k,from:t.pawns[s][k],to:a[s][k],split:label.includes("split ")});
       };
       t.pawns[s].forEach((p, k) => {
         if (p === 64) return;

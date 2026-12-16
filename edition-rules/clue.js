@@ -10,8 +10,8 @@
       range(seats()).map((i) => Number(i === s)),
       gameState.players[s].name + " wins",
     );
-  const add = (out, label, fn, weight = 1) =>
-    A.add(out, label, fn, weight + Math.random() * 0.09);
+  const add = (out, label, fn, weight = 1, target = null) =>
+    A.add(out, label, fn, weight + Math.random() * 0.09, target);
   const people = ["Scarlet", "Mustard", "White", "Green", "Peacock", "Plum"],
     objects = ["Candlestick", "Dagger", "Pipe", "Revolver", "Rope", "Wrench"],
     rooms = [
@@ -74,6 +74,7 @@
                 g.phase = "Suggest suspect";
               },
               g.notes[s].includes(room) || g.hands[s].includes(room) ? 1 : 4,
+              {kind:"pawn",from:at,to:i},
             );
         });
         add(

@@ -113,8 +113,8 @@
       let count=0;
       const take=(c,index)=>{rack.push(index<0?draw(g):t.market.splice(index,1)[0]);market(g);t.passes=0;
         if(g.second||index>=0&&c===8){next(g,s);}else{g.second=true;g.phase='Draw a second train card';}};
-      if(t.cardsLeft){A.add(add,'Draw face down',()=>take(-1,-1),1);count++;}
-      for(const c of new Set(t.market)){if(g.second&&c===8)continue;A.add(add,'Draw '+colors[c],()=>take(c,t.market.indexOf(c)),c===8?3:2+rack.filter(x=>x===c).length*.15);count++;}
+      if(t.cardsLeft){A.add(add,'Draw face down',()=>take(-1,-1),1,{kind:'draw',color:-1});count++;}
+      for(const c of new Set(t.market)){if(g.second&&c===8)continue;A.add(add,'Draw '+colors[c],()=>take(c,t.market.indexOf(c)),c===8?3:2+rack.filter(x=>x===c).length*.15,{kind:'draw',color:c});count++;}
       if(g.second){if(!count)A.add(add,'Finish draw',()=>next(g,s));return;}
       if(g.ticketBag.length){A.add(add,'Draw destination tickets',()=>{g.offers[s]=g.ticketBag.splice(-3);g.phase='Choose destination tickets';},-2);count++;}
       const wild=rack.filter(x=>x===8).length,priorities=edges.map(()=>0);
@@ -132,7 +132,7 @@
             A.add(add,'Claim '+routeName(e)+' · '+n+' '+cardName,()=>{
               for(let j=0;j<n;j++){const k=rack.indexOf(j<w?8:suit);g.used.push(rack.splice(k,1)[0]);}
               const before=completedTickets(g,s);t.owner[i]=s;if(completedTickets(g,s)>before)A.cheer(g,s);t.trains[s]-=n;t.totals[s]+=routePoints[n];t.passes=0;market(g);
-              g.note=gameState.players[s].name+' claimed '+routeName(e)+'.';next(g,s);},6+n-w*.1+priorities[i]);count++;
+              g.note=gameState.players[s].name+' claimed '+routeName(e)+'.';next(g,s);},6+n-w*.1+priorities[i],{kind:'route',edge:i,color:suit,wild:w,count:n});count++;
           }
         }
       });
@@ -143,18 +143,42 @@
     },
     board(stage,side,v){
       const t=v.table,ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');svg.classList.add('at-map');svg.setAttribute('viewBox','0 0 600 390');svg.setAttribute('role','img');svg.setAttribute('aria-label','North American railway route map');stage.append(svg);
-      function mark(tag,attrs,txt){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(txt)e.textContent=txt;svg.append(e);return e;}
+      function mark(tag,attrs,txt){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(txt)e.textContent=txt;if(tag==='text'||tag==='circle')e.style.pointerEvents='none';svg.append(e);return e;}
       mark('image',{width:600,height:390,href:'atelier-art/relief.webp',preserveAspectRatio:'none'});mark('rect',{width:600,height:390,rx:10,fill:'#fff3d6',opacity:.32});edges.forEach(([a,b,n,c],i)=>{
         const parallel=edges.findIndex(e=>e[0]===a&&e[1]===b),off=parallel===i?0:7;
         const [an,ax,ay]=cities[a],[bn,bx,by]=cities[b];const x1=ax*6,y1=ay*3.7+off,x2=bx*6,y2=by*3.7+off;
         mark('line',{x1,y1,x2,y2,stroke:'#625643','stroke-width':6});
         const line=mark('line',{x1,y1,x2,y2,stroke:t.owner[i]<0?ink[c]:A.colors[t.owner[i]],'stroke-width':t.owner[i]<0?4:7,'stroke-dasharray':t.owner[i]<0?'7 2':''});
-        const title=document.createElementNS(ns,'title');title.textContent=routeName(edges[i])+' · '+n+' · '+(c===8?'gray':colors[c]);line.append(title);
+        line.dataset.route=i;const title=document.createElementNS(ns,'title');title.textContent=routeName(edges[i])+' · '+n+' · '+(c===8?'gray':colors[c]);line.append(title);
         mark('text',{x:(x1+x2)/2,y:(y1+y2)/2,'font-size':10,'text-anchor':'middle','font-weight':'bold',stroke:'#faeac9','stroke-width':2.5,'paint-order':'stroke'},String(n));});
       for(const [name,x,y] of cities){mark('circle',{cx:x*6,cy:y*3.7,r:4,fill:'#462617'});mark('text',{x:x*6,y:y*3.7+13,'text-anchor':'middle','font-size':11,fill:'#201a12',stroke:'#efdfb9','stroke-width':3,'paint-order':'stroke'},name);}
       if(!side)return;
       A.text(side,'Trains remaining · '+t.trains.join(' / '));if(t.final!==null)A.text(side,'Final turns left · '+t.final);
-      A.text(side,'Display · '+t.market.map(c=>colors[c]).join(', '));A.text(side,'Your hand · '+colors.map((c,i)=>[c,v.rack.filter(x=>x===i).length]).filter(p=>p[1]).map(p=>p.join(' ×')).join(', '));
+      const marketRow=A.el(side,'div','','ed-tray'),rackRow=A.el(side,'div','','ed-tray');
+      A.el(marketRow,'strong','Display');A.el(rackRow,'strong','Your hand');
+      const submit=i=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});
+      const draws=v.choices.map((c,i)=>({...c,i})).filter(c=>c.target?.kind==='draw');
+      for(const c of [-1,...t.market]){
+        const button=A.el(marketRow,'button',c<0?'Stock · '+t.cardsLeft:colors[c],'ed-token');
+        const choice=draws.find(d=>d.target.color===c);button.disabled=!choice;
+        if(choice){button.onclick=()=>submit(choice.i);FGDrag.bind(button,hit=>FGDrag.within(hit,rackRow),()=>submit(choice.i));}
+      }
+      const picked=[],buttons=v.rack.map((c,j)=>{const b=A.el(rackRow,'button',colors[c],'ed-token');b.style.borderColor=ink[c];b.type='button';return b;});
+      const routes=v.choices.map((c,i)=>({...c,i})).filter(c=>c.target?.kind==='route');
+      function matching(ids,edge){
+        const cards=ids.map(j=>v.rack[j]);return routes.filter(c=>{const m=c.target;return m.edge===edge&&m.count===cards.length&&cards.filter(c=>c===8).length===m.wild&&cards.every(c=>c===8||c===m.color);});
+      }
+      function resolve(hit,ids){const route=hit?.closest('[data-route]');return route&&matching(ids,Number(route.dataset.route)).length===1?route:null;}
+      function refresh(){buttons.forEach((b,j)=>{b.toggleAttribute('data-fg-selected',picked.includes(j));b.setAttribute('aria-pressed',String(picked.includes(j)))});svg.querySelectorAll('[data-route]').forEach(l=>{l.style.filter=matching(picked,Number(l.dataset.route)).length===1?'drop-shadow(0 0 4px #fff)': '';});}
+      buttons.forEach((b,j)=>{b.disabled=!routes.some(c=>[8,c.target.color].includes(v.rack[j]));b.onclick=()=>{const i=picked.indexOf(j);if(i<0)picked.push(j);else picked.splice(i,1);refresh();};
+        if(!b.disabled)FGDrag.bind(b,hit=>resolve(hit,picked.includes(j)?picked:[j]),l=>submit(matching(picked.includes(j)?picked:[j],Number(l.dataset.route))[0].i),()=>picked.includes(j)?picked.map(i=>buttons[i]):[b]);
+      });
+      for(const line of svg.querySelectorAll('[data-route]')){
+        const edge=Number(line.dataset.route);if(!routes.some(c=>c.target.edge===edge))continue;
+        line.setAttribute('tabindex','0');line.setAttribute('role','button');line.style.cursor='pointer';line.setAttribute('stroke-width','7');
+        line.addEventListener('click',()=>{const m=matching(picked,edge);if(m.length===1)submit(m[0].i);});
+        line.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const m=matching(picked,edge);if(m.length===1)submit(m[0].i);}});
+      }
       for(const i of v.tickets)A.text(side,'Ticket · '+ticketName(i));
     }});
 })();

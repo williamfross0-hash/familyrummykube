@@ -135,6 +135,23 @@
           cell.setAttribute('aria-label',pos+' '+(symbol||'empty'));cell.classList.toggle('disc-legal',!sea&&indexes.length>0&&!symbol);cell.classList.toggle('strategy-capture',!sea&&indexes.length>0&&!!symbol);cell.classList.toggle('strategy-selected',at===selected);if(source&&!sea)cell.classList.add('strategy-source');
           cell.onclick=()=>{if(indexes.length===1)return send(indexes[0]);if(indexes.length>1){controls.querySelector('.promotion')?.remove();const picker=cardElement(controls,'div','','promotion');indexes.forEach(i=>{cardElement(picker,'button',v.choices[i].label,'castle-action').onclick=()=>send(i)});return;}selected=selected===at?-1:at;redraw();};
         }
+        if(!sea&&!isHostDisconnected){
+          for(const from of sources){
+            const origin=board.children[from];
+            FGDrag.bind(origin,el=>{
+              const cell=el?.closest('.strategy-cell'),to=Array.prototype.indexOf.call(board.children,cell);
+              return v.choices.some(m=>m.target[0]===from&&m.target[1]===to)?cell:null;
+            },cell=>{
+              const to=Array.prototype.indexOf.call(board.children,cell);
+              const matches=v.choices.flatMap((m,i)=>m.target[0]===from&&m.target[1]===to?[i]:[]);
+              if(matches.length===1)send(matches[0]);
+              else if(matches.length){
+                controls.querySelector('.promotion')?.remove();const picker=cardElement(controls,'div','','promotion');
+                matches.forEach(i=>cardElement(picker,'button',v.choices[i].label,'castle-action').onclick=()=>send(i));
+              }
+            });
+          }
+        }
         if(sea&&home){
           for(let ship=1;ship<=5;ship++){
             const cells=v.fleet.map((n,i)=>n===ship?i:-1).filter(i=>i>=0);

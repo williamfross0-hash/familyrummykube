@@ -36,9 +36,10 @@ const {current,skin}=editionLooks.get(id);
       const cells = path.map(([x, y], i) =>
         square(x, y, String(i + 1), colors[Math.floor(i / 15)]),
       );
+      cells.forEach((cell,i)=>cell.dataset.edTrack=i);
       t.pawns.forEach((row, s) => {
-        row.forEach((v) => {
-          if (v >= 0 && v < 59) pawn(cells[track(s, v)], s, id);
+        row.forEach((v,k) => {
+          if (v >= 0 && v < 59) {pawn(cells[track(s, v)], s, id);cells[track(s,v)].lastChild.dataset.edPawn=s+":"+k;}
         });
         const [x, y] = [
           [4, 4],
@@ -48,6 +49,15 @@ const {current,skin}=editionLooks.get(id);
         ][s];
         const base = square(x, y, "P" + (s + 1), "#f8ebd8");
         base.style.gridColumnEnd = "span 2";
+        if(s===seat){
+          base.dataset.edOwn="-1";
+          row.forEach((v,k)=>{if(v===-1){const b=A.el(base,"button",String(k+1),"ed-token");b.dataset.edPawn=s+":"+k;}});
+          for(let v=59;v<=64;v++){
+            const dest=square(5+(v-59),8,v===64?"Home":String(v-58),"#e7d5a5");
+            dest.dataset.edOwn=v;
+            row.forEach((pos,k)=>{if(pos===v){const b=A.el(dest,"button",String(k+1),"ed-token");b.dataset.edPawn=s+":"+k;}});
+          }
+        }
         base.title =
           "Start " +
           row.filter((v) => v === -1).length +
@@ -84,8 +94,14 @@ const {current,skin}=editionLooks.get(id);
           "#586773",
           "#947955",
         ][t.terrain[i] < 0 ? 5 : t.terrain[i]];
-        hex.title = "Hex " + (i + 1);
+        hex.title = "Hex " + (i + 1); hex.dataset.edHex=i;
         if (t.robber === i) hex.textContent += " ◆";
+      });
+      roads.forEach((pair,i)=>{
+        if(Object.prototype.hasOwnProperty.call(t.paths,i))return;
+        const [a,b]=pair.map(v=>coords[v]);const n=pin((a[0]+b[0])/2,(a[1]+b[1])/2,"","island-road ed-empty-road");
+        n.dataset.edRoad=i;n.title="Road "+(i+1);
+        n.style.transform="translate(-50%,-50%) rotate("+Math.atan2(b[1]-a[1],b[0]-a[0])+"rad)";
       });
       Object.entries(t.paths).forEach(([i, s]) => {
         let [a, b] = roads[i].map((v) => coords[v]);
@@ -98,7 +114,7 @@ const {current,skin}=editionLooks.get(id);
       });
       coords.forEach(([x, y], i) => {
         const home = t.homes[i];
-        let n = pin(x, y, String(i + 1), "island-site");
+        let n = pin(x, y, String(i + 1), "island-site");n.dataset.edSite=i;
         if (home) {
           n.style.background = colors[home[0]];
           pawn(n, home[0], id);
@@ -126,6 +142,7 @@ const {current,skin}=editionLooks.get(id);
           } else cell.style.opacity = ".63";
         }
     } else board.remove();
+    return board;
   }
 
     function show(el, t, s = 0) {
@@ -133,7 +150,7 @@ const {current,skin}=editionLooks.get(id);
       grid.style.setProperty("--classic-cols", cfg.cols);
       grid.dataset.mode = id;
       cfg.display(t, s).forEach((label, i) => {
-        const cell = A.el(grid, "span", label);
+        const cell = A.el(grid, "span", label);cell.dataset.edCell=i;
         const occupied =
           id === "labyrinth"
             ? t.pos.includes(i) || target(t, s) === i
@@ -170,6 +187,57 @@ const {current,skin}=editionLooks.get(id);
       });
       return grid;
     }
+// Bind real board coordinates to generated host-validated choices. Ambiguous
+// drops (e.g. robber victim or a split pawn move) keep their explicit selector.
+function direct(panel,t,s,v){
+  const handled=new Set(),groups=new Map(),find=(k,x)=>panel.querySelector('[data-ed-'+k+'="'+x+'"]');
+  const tray=A.el(panel,"div","","ed-tray"),tokens=new Map();
+  function token(key,label){if(!tokens.has(key)){const n=A.el(tray,"button",label,"castle-action ed-token");n.type="button";tokens.set(key,n);}return tokens.get(key);}
+  if(id==="azul"){
+    t.factories.forEach((f,i)=>{
+      const box=A.el(tray,"div","","ed-factory");
+      A.el(box,"small",i===t.factories.length-1?"Center":"Factory "+(i+1));
+      [...new Set(f)].forEach(c=>{const n=A.el(box,"button",hues[c]+" ×"+f.filter(a=>a===c).length,"ed-token");n.dataset.edFactory=i+":"+c;});
+    });
+    const rows=A.el(panel,"div","","ed-tray");
+    t.boards[s].lines.forEach((l,r)=>{const n=A.el(rows,"button","Line "+(r+1)+" · "+(hues[l[0]]||"Empty")+" "+l.length+"/"+(r+1),"ed-token");n.dataset.edLine=r;});
+    const floor=A.el(rows,"button","Floor · "+t.boards[s].floor,"ed-token");floor.dataset.edLine=-1;
+  }
+  function sorryDest(x){return x>=0&&x<59?find("track",track(s,x)):find("own",x);}
+  v.choices.forEach((c,i)=>{
+    const m=c.target;if(!m)return;let from,to;
+    if(m.kind==="pawn"){from=find("cell",m.from);to=find("cell",m.to);}
+    if(m.kind==="spare"){from=token("spare"+m.tile,"Spare "+glyph[m.tile]);to=find("cell",m.to);}
+    if(m.kind==="sorry"&&!m.split){from=find("pawn",s+":"+m.pawn);to=sorryDest(m.to);}
+    if(m.kind==="azul"){from=find("factory",m.factory+":"+m.color);to=find("line",m.row);}
+    if(m.kind==="robber"){from=find("hex",t.robber);to=find("hex",m.to);}
+    if(["city","settlement","road"].includes(m.kind)){from=token(m.kind,m.kind[0].toUpperCase()+m.kind.slice(1));to=find(m.kind==="road"?"road":"site",m.to);}
+    if(!from||!to||from===to)return;
+    if(!groups.has(from))groups.set(from,new Map());
+    const map=groups.get(from);if(!map.has(to))map.set(to,[]);map.get(to).push(i);
+  });
+  let selected=null;
+  const submit=i=>sendAction({type:"familyMove",round:v.id,turn:v.turn,choice:i});
+  function clear(){groups.forEach((map,src)=>{src.removeAttribute("data-fg-selected");map.forEach((_,n)=>n.classList.remove("ed-ready"));});selected=null;}
+  function select(src){if(selected===src){clear();return;}clear();selected=src;src.dataset.fgSelected="";groups.get(src).forEach((ix,n)=>{if(ix.length===1)n.classList.add("ed-ready");});}
+  const targets=new Set();
+  groups.forEach((map,src)=>{
+    map.forEach((ix,to)=>{if(ix.length===1){handled.add(ix[0]);targets.add(to);}});
+    if(![...map.values()].some(ix=>ix.length===1))return;
+    FGDrag.bind(src,el=>{for(const [to,ix] of map)if(ix.length===1&&el&&to.contains(el))return to;return null;},to=>submit(map.get(to)[0]));
+    src.tabIndex=0;src.setAttribute("role","button");
+    src.addEventListener("click",e=>{e.stopPropagation();const ix=groups.get(selected)?.get(src);if(ix?.length===1){submit(ix[0]);return;}select(src);});
+    src.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();src.click();}});
+  });
+  targets.forEach(to=>{
+    to.tabIndex=0;to.setAttribute("role","button");
+    if(groups.has(to))return;
+    to.addEventListener("click",()=>{const ix=groups.get(selected)?.get(to);if(ix?.length===1)submit(ix[0]);});
+    to.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();to.click();}});
+  });
+  if(!tray.childElementCount)tray.remove();
+  return handled;
+}
 Object.assign(tableGames.get(id),{
       start(g) {
         g.stock = [];
@@ -190,7 +258,7 @@ Object.assign(tableGames.get(id),{
         A.el(panel, "strong", gameState.players[active].name + " · " + v.phase);
         A.el(panel, "small", theme[1]);
         boardMap(panel, id, t, s);
-        if (id !== "catan") show(panel, t, active);
+        if (["clue","labyrinth"].includes(id)) show(panel, t, active);
         if (t.totals)
           A.text(
             panel,
@@ -241,7 +309,7 @@ Object.assign(tableGames.get(id),{
             FGDice.overlay(panel, t.roll, [false, false], "#f8ead0", "#24352b");
           }
         }
-        if (t.boards) {
+        if (t.boards && id!=="azul") {
           const b = t.boards[s];
           A.text(panel, "Your floor · " + b.floor);
           A.text(
@@ -273,11 +341,12 @@ Object.assign(tableGames.get(id),{
                 .join(" / "),
           );
         }
-        if (v.choices.length) {
+        const handled=direct(panel,t,s,v);
+        if (v.choices.some((_,i)=>!handled.has(i))) {
           const form = A.el(panel, "div", "", "classic-actions"),
             sel = A.el(form, "select");
           sel.setAttribute("aria-label", v.phase);
-          v.choices.forEach((c, i) => sel.add(new Option(c.label, i)));
+          v.choices.forEach((c, i) => {if(!handled.has(i))sel.add(new Option(c.label, i));});
           const btn = A.el(form, "button", "Play", "castle-action");
           btn.onclick = () =>
             sendAction({

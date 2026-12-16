@@ -152,6 +152,12 @@
       gameState.players.forEach((p,i)=>{
         const row=cardElement(side,'div','','disc-player');row.dataset.backOwner=p.id;bowl(row,i+1);
         cardElement(row,'strong',p.name);cardElement(row,'span',color[i+1]+' · '+t.taken[i]+' captured');
+        if(p===me&&v.choices.some(m=>typeof m.target==='number')&&!isHostDisconnected){
+          const piece=row.querySelector('.go-stone');
+          FGDrag.bind(piece,el=>{
+            const point=el?.closest('.go-point');return point&&stage.contains(point)&&!point.disabled?point:null;
+          },point=>point.click());
+        }
         if(i===gameState.turnIndex)row.setAttribute('aria-current','true');
         if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(row,p);
       });

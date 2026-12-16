@@ -1,0 +1,179 @@
+// Host-authoritative timer resolution for the four Family Games Rummy modes.
+// Uses the ordinary end_turn validator and settlement path for legal plays.
+(() => {
+  const modes = new Set(['classic','twist','tournament','megawrap']);
+  const tileTurn = () => gameState && modes.has(gameState.mode);
+  function legalMove(player, cfg) {
+    if (!gameState.turnPlacedTileIds?.length) return false;
+    if (!gameState.board.every(set => validateSet(set.tiles,gameState.mode).valid)) return false;
+    return player.hasMelded || computeCurrentMeldPoints(player) >= cfg.initialMeld;
+  }
+  // An invalid set can depend on other sets through rearranged board tiles.
+  // Roll back that entire connected component, but never discard an unrelated
+  // legal play. All original tile IDs must be present exactly once.
+  function recoverIndependentSets(player) {
+    const before = turnSnapshot;
+    if (!before || !Array.isArray(before.board) || !Array.isArray(before.rack)) return false;
+    const originalBoard = before.board, currentBoard = gameState.board;
+    const originalRack = new Map(before.rack.map(t=>[t.id,t]));
+    const originalOwners = new Map();
+    const originalByUid = new Map(originalBoard.map((s,i)=>[s.uid,i]));
+    originalBoard.forEach((s,i)=>s.tiles.forEach(t=>originalOwners.set(t.id,i)));
+    const allBefore = [...originalBoard.flatMap(s=>s.tiles),...before.rack].map(t=>t.id);
+    const allNow = [...currentBoard.flatMap(s=>s.tiles),...player.rack].map(t=>t.id);
+    if (new Set(allBefore).size!==allBefore.length || new Set(allNow).size!==allNow.length ||
+        allBefore.length!==allNow.length || allNow.some(id=>!originalRack.has(id)&&!originalOwners.has(id))) return false;
+    // Associate current sets with the original board groups whose tiles or
+    // identifiers they contain. These are rollback dependency edges.
+    const links=currentBoard.map(set=>{
+      const owners=new Set();
+      if (originalByUid.has(set.uid)) owners.add(originalByUid.get(set.uid));
+      for (const tile of set.tiles) if(originalOwners.has(tile.id)) owners.add(originalOwners.get(tile.id));
+      return owners;
+    });
+    const rejected=new Set(currentBoard.map((set,i)=>validateSet(set.tiles,gameState.mode).valid?-1:i).filter(i=>i>=0));
+    if (!rejected.size) return false;
+    const restored=new Set();
+    let changed=true;
+    while(changed) {
+      changed=false;
+      for (const i of rejected) for (const owner of links[i]) {
+        if(!restored.has(owner)){restored.add(owner);changed=true;}
+      }
+      links.forEach((owners,i)=>{
+        if(!rejected.has(i)&&[...owners].some(owner=>restored.has(owner))){rejected.add(i);changed=true;}
+      });
+    }
+    const board=currentBoard.filter((_,i)=>!rejected.has(i))
+      .concat(originalBoard.filter((_,i)=>restored.has(i)));
+    const boardIds=new Set(board.flatMap(s=>s.tiles.map(t=>t.id)));
+    const placed=[...boardIds].filter(id=>originalRack.has(id));
+    if (!placed.length || board.some(s=>!validateSet(s.tiles,gameState.mode).valid) ||
+        new Set(board.map(s=>s.uid)).size!==board.length ||
+        boardIds.size!==board.reduce((n,s)=>n+s.tiles.length,0) ||
+        [...originalOwners.keys()].some(id=>!boardIds.has(id))) return false;
+    const rack=player.rack.filter(t=>originalRack.has(t.id)&&!boardIds.has(t.id));
+    const rackIds=new Set(rack.map(t=>t.id));
+    for(const [id,tile] of originalRack) if(!boardIds.has(id)&&!rackIds.has(id)) rack.push(tile);
+    if(boardIds.size+rack.length!==allBefore.length)return false;
+    // Opening meld points must be computed from only the retained rack tiles.
+    if(!player.hasMelded) {
+      const pts=board.reduce((n,set)=>n+(set.tiles.every(t=>originalRack.has(t.id))?validateSet(set.tiles,gameState.mode).points:0),0);
+      if(pts<GAME_MODES[gameState.mode].initialMeld)return false;
+    }
+    gameState.board=board;
+    player.rack=rack;
+    gameState.turnPlacedTileIds=placed;
+    return true;
+  }
+  window.resolveExpiredTileTurn = function() {
+    if (!isHost || !tileTurn() || gameState.status !== 'playing' ||
+        gameState.tableWait || gameState.turnSecondsLeft > 0) return false;
+    const player = gameState.players[gameState.turnIndex];
+    const cfg = GAME_MODES[gameState.mode];
+    if (!player) return false;
+    const round = gameState.tileRoundId, seat = gameState.turnIndex;
+    const partial = !legalMove(player,cfg) && recoverIndependentSets(player);
+    if (legalMove(player,cfg)) {
+      const message = partial ? 'Valid independent sets kept; unfinished moves returned or restored.' : 'Valid play accepted automatically.';
+      addSystemLog(`Time expired for ${player.name}. ${message}`);
+      sendToastToPlayer(player.id,`Time is up. ${message}`,'info');
+      applyMoveAction(player.id,{type:'end_turn'});
+      // The ordinary commit advances the turn or completes the round. It must
+      // never be followed by a draw or penalty.
+      if (gameState.status !== 'playing' || gameState.tileRoundId !== round ||
+          gameState.turnIndex !== seat) return true;
+      // Defensive fallback: do not leave the table stuck if a commit fails.
+    }
+    const incomplete = gameState.board.some(set => !validateSet(set.tiles,gameState.mode).valid);
+    const belowMeld = !player.hasMelded && gameState.turnPlacedTileIds?.length &&
+      computeCurrentMeldPoints(player) < cfg.initialMeld;
+    restoreTurnSnapshot();
+    const drawCount = Math.min(incomplete || belowMeld ? 3 : (cfg.timeoutDraw || 1),gameState.pool.length);
+    const reason = incomplete || belowMeld
+      ? 'Unfinished or insufficient meld restored.'
+      : 'No legal play was completed.';
+    if (drawCount > 0) {
+      for (let i=0;i<drawCount;i++) player.rack.push(gameState.pool.pop());
+      gameState.consecutivePasses=0;
+      addSystemLog(`Time expired for ${player.name}. ${reason} Drew ${drawCount} tile${drawCount===1?'':'s'}.`);
+      sendToastToPlayer(player.id,`Time is up. ${reason} Drew ${drawCount} tile${drawCount===1?'':'s'}.`,'warn');
+      advanceTurn();
+    } else {
+      gameState.consecutivePasses+=1;
+      addSystemLog(`Time expired for ${player.name}. ${reason} Passed (draw pool empty).`);
+      sendToastToPlayer(player.id,`Time is up. ${reason} The draw pool is empty, so your turn passed.`,'warn');
+      if (gameState.consecutivePasses >= gameState.players.length) resolveStalemate();
+      else advanceTurn();
+    }
+    return true;
+  };
+  // General rule corrections shared by manual moves, bots and timer resolution.
+  const originalValidateSet=validateSet;
+  validateSet=function(tiles,modeId) {
+    if(!tiles||tiles.length<3)return originalValidateSet(tiles,modeId);
+    if(tiles.every(t=>t.jokerType))return {valid:false,points:0,type:null,reason:'A set needs a numbered tile'};
+    if(modeId==='twist') {
+      const mi=tiles.findIndex(t=>t.jokerType==='mirror');
+      if(mi>=0){
+        const left=tiles.slice(0,mi), right=tiles.slice(mi+1).reverse();
+        const bad={valid:false,points:0,type:null,reason:'Mirror sides must match'};
+        if(!left.length||left.length!==right.length)return bad;
+        const slots=[];
+        for(let i=0;i<left.length;i++){
+          const a=left[i],b=right[i];
+          if(a.jokerType==='mirror'||b.jokerType==='mirror')return bad;
+          if(!a.jokerType&&!b.jokerType&&(a.number!==b.number||a.color!==b.color))return bad;
+          if([a,b].some(t=>t.jokerType&&t.jokerType!=='classic')) {
+            if(a.jokerType!==b.jokerType)return bad;
+            slots.push(null);if(a.jokerType==='double')slots.push(null);
+          } else slots.push(a.jokerType?(b.jokerType?null:b.number):a.number);
+        }
+        const seqs=[];
+        // Matching numbers (groups) or consecutive values (runs) on each side.
+        if(!left.some(t=>t.jokerType==='double'||t.jokerType==='color_change') &&
+           !right.some(t=>t.jokerType==='double'||t.jokerType==='color_change'))
+          for(let n=1;n<=13;n++)seqs.push(slots.map(()=>n));
+        for(let n=1;n<=13;n++)for(const dir of [1,-1]){
+          const seq=slots.map((_,i)=>n+dir*i);
+          if(seq.every(x=>x>=1&&x<=13))seqs.push(seq);
+        }
+        const seq=seqs.find(seq=>slots.every((n,i)=>n===null||n===seq[i]));
+        if(!seq)return bad;
+        return {valid:true,points:2*seq.reduce((x,n)=>x+n,0),type:'mirror'};
+      }
+      const doubles=tiles.filter(t=>t.jokerType==='double');
+      const normals=tiles.filter(t=>!t.jokerType);
+      if(doubles.length===1 && normals.length===2 && tiles.length===3 &&
+         normals[0].number===normals[1].number && normals[0].color!==normals[1].color)
+        return {valid:true,points:4*normals[0].number,type:'group'};
+    }
+    return originalValidateSet(tiles,modeId);
+  };
+  // Pick the first player by drawing numbered tiles, with tied high draws
+  // settled randomly. The actual shuffled pool is unchanged.
+  window.chooseTileStarter=function(deck,playerCount){
+    const draws=deck.filter(t=>!t.jokerType).slice(0,playerCount);
+    const highest=Math.max(...draws.map(t=>t.number));
+    const tied=draws.map((t,i)=>t.number===highest?i:-1).filter(i=>i>=0);
+    return tied[Math.floor(Math.random()*tied.length)] ?? 0;
+  };
+  // For a blocked round, only the difference above the winner's remaining
+  // tile value is charged to opponents; ordinary wins keep their full score.
+  window.tileRoundOpponentPenalty=function(player,winner,isStalemate,modeId){
+    const value=p=>p.rack.reduce((n,t)=>n+getTilePenalty(t,modeId),0);
+    return Math.max(0,value(player)-(isStalemate?value(winner):0));
+  };
+  // A selection from the expired turn must never carry over to the next one.
+  let turnKey = null;
+  const render = renderGameTable;
+  renderGameTable = function(...args) {
+    const key = tileTurn() ? [gameState.code,gameState.tileRoundId,gameState.turnIndex,gameState.status].join('/') : null;
+    if (key !== turnKey) {
+      selectedTile = null;
+      dragPayload = null;
+      turnKey = key;
+    }
+    return render.apply(this,args);
+  };
+})();

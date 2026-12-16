@@ -10,8 +10,8 @@
       range(seats()).map((i) => Number(i === s)),
       gameState.players[s].name + " wins",
     );
-  const add = (out, label, fn, weight = 1) =>
-    A.add(out, label, fn, weight + Math.random() * 0.09);
+  const add = (out, label, fn, weight = 1, target = null) =>
+    A.add(out, label, fn, weight + Math.random() * 0.09, target);
   const hues = ["Azure", "Amber", "Ruby", "Jet", "Ivory"];
   function factories(t) {
     const count = seats() * 2 + 1;
@@ -146,6 +146,7 @@
                 ? -20
                 : 4 * Math.min(n, row + 1 - line.length) -
                     Math.max(0, n - row - 1 + line.length),
+              {kind:"azul",factory:i,color:c,row,count:n},
             );
           }
         }),

@@ -38,11 +38,16 @@
     const tiles = kind === 'tiles';
     footer.hidden = tiles;
     if (tiles) {
+      const rack = document.createElement('div');
+      rack.className = 'tile-theme-rack-preview';
+      rack.setAttribute('aria-label',item.name + ' matching tile rack');
+      window.paintTileRackDesign?.(rack,item);
+      felt.append(rack);
       [1,8,13].forEach((number,i) => {
         const tile = createTileElement({number,color:['red','blue','orange'][i]});
         tile.dataset.tilePreview = item.tileMotion || '';
         tile.style.background = item.preview;
-        felt.append(tile);
+        rack.append(tile);
       });
       return;
     }

@@ -36,6 +36,27 @@
     else if(t.quiet>=gameState.players.length&&!g.bag.length)A.finish(g,t.totals,'All players passed');
     else tableNext(s);
   }
+  // Validate the entire draft on a copy before changing the authoritative state.
+  const apply=applyFamilyAction;
+  applyFamilyAction=function(pid,a){
+    if(a?.type!=="qwirkleGroup")return apply.apply(this,arguments);
+    const g=gameState.family,s=gameState.players.findIndex(p=>p.id===pid);
+    if(gameState.mode!=="qwirkle"||gameState.status!=="playing"||s!==gameState.turnIndex||!gameState.players[s]?.connected||
+      g.phase!=="Build a line"||a.round!==g.id||a.turn!==g.turn||!Array.isArray(a.tiles)||!a.tiles.length||a.tiles.length>6||
+      ![1,2].includes(a.direction)||typeof a.start!=="string"||!/^[-]?\d+,[-]?\d+$/.test(a.start)||
+      a.tiles.some(v=>!Number.isInteger(v)||v<0||v>=36))return;
+    const t=g.public,copy={...t,cells:{...t.cells},pending:[...t.pending]},rack=[...g.racks[s]];
+    let k=a.start;
+    for(const v of a.tiles){
+      if(!rack.includes(v)||!A.frontier(copy.cells).includes(k)||!fits(copy,k,v))return;
+      if(copy.need){
+        const vals=[...copy.pending.map(p=>copy.cells[p]),v];
+        if(![x=>x%6,x=>x/6|0].some(f=>vals.every(x=>f(x)===f(v))&&new Set([...vals,...rack.filter(x=>f(x)===f(v))]).size>=copy.need))return;
+      }
+      rack.splice(rack.indexOf(v),1);copy.cells[k]=v;copy.pending.push(k);k=A.neighbor(k,a.direction);
+    }
+    t.cells=copy.cells;t.pending=copy.pending;g.racks[s]=rack;g.turn++;broadcastState();scheduleBotIfNeeded();
+  };
   A.register('qwirkle',{name:'Qwirkle',set:'Ebony & Enamel',min:2,max:4,pick:'Tile to place',
     help:[['Object and opening','Build intersecting lines with 108 tiles, three copies of each of 36 designs. Draw six. The player with the largest opening set starts and must lay that many different tiles in a line.'],
     ['Place tiles','Choose a tile, then a marked square. All tiles you add in a turn must share one continuous row or column. Every line must share one color or one shape, with no duplicate design. After the opening, connect to the board. Undo the last tile or finish your turn to draw back to six.'],
@@ -75,9 +96,26 @@
       return {cells};
     },
     board(stage,side,v,sites,pick){
-      A.grid(stage,v.table.cells,sites,(b,i)=>{b.textContent=shapes[i%6];b.classList.add('at-gem');b.style.color=A.colors[i/6|0];b.title=label(i);b.setAttribute('aria-label',label(i));},pick);
+      A.grid(stage,v.table.cells,side?[...new Set(v.choices.filter(c=>typeof c.target==='string'&&c.target.includes(',')).map(c=>c.target))]:sites,(b,i)=>{b.textContent=shapes[i%6];b.classList.add('at-gem');b.style.color=A.colors[i/6|0];b.title=label(i);b.setAttribute('aria-label',label(i));},pick);
       if(!side)return;
-      A.text(side,'Your rack · '+v.rack.map(label).join(' / '));A.text(side,v.table.left+' tiles in bag'+(v.table.need?' · Opening line requires '+v.table.need:''));
+      const rack=A.el(side,'div','','at-q-rack');rack.style.cssText="display:flex;flex-wrap:wrap;gap:4px";
+      const chosen=[];let direction=1;
+      const buttons=v.rack.map((i,j)=>{const b=A.el(rack,'button',shapes[i%6],'at-cell at-gem');b.type='button';b.style.color=A.colors[i/6|0];b.title=label(i);b.setAttribute('aria-label',label(i)+' tile '+(j+1));return b;});
+      const modes=A.el(side,'div','','at-controls'),axis=A.el(modes,'button','Direction: →','castle-action');
+      axis.onclick=()=>{direction=direction===1?2:1;axis.textContent=direction===1?'Direction: →':'Direction: ↓';};
+      const refresh=()=>buttons.forEach((b,j)=>{b.toggleAttribute('data-fg-selected',chosen.includes(j));b.setAttribute('aria-pressed',String(chosen.includes(j)));});
+      const legal=v.choices.filter(c=>typeof c.target==='string'&&c.target.includes(','));
+      function resolve(hit,ids){const cell=hit?.closest('.at-cell');return cell&&stage.contains(cell)&&legal.some(c=>c.target===cell.dataset.coordinate&&c.label===label(v.rack[ids[0]]))?cell:null;}
+      function send(cell,ids){sendAction({type:'qwirkleGroup',round:v.id,turn:v.turn,tiles:ids.map(j=>v.rack[j]),start:cell.dataset.coordinate,direction});}
+      buttons.forEach((b,j)=>{
+        b.disabled=!legal.length;
+        b.onclick=()=>{const i=chosen.indexOf(j);if(i>=0)chosen.splice(i,1);else chosen.push(j);refresh();};
+        if(!b.disabled)FGDrag.bind(b,hit=>resolve(hit,chosen.includes(j)?chosen:[j]),cell=>send(cell,chosen.includes(j)?chosen:[j]),()=>chosen.includes(j)?chosen.map(i=>buttons[i]):[b]);
+      });
+      for(const cell of stage.querySelectorAll('.at-cell'))if(legal.some(c=>c.target===cell.dataset.coordinate)){
+        const old=cell.onclick;cell.disabled=false;cell.onclick=()=>{if(chosen.length){if(resolve(cell,chosen))send(cell,chosen);}else old?.();};
+      }
+      A.text(side,v.table.left+' tiles in bag'+(v.table.need?' · Opening line requires '+v.table.need:''));
     }});
 })();
 

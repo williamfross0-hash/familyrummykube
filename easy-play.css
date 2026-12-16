@@ -1,0 +1,116 @@
+/* Family Games Easy Play: distinct presentation, existing game engines and
+   artwork unchanged. Compact layout stays adaptive on smaller screens. */
+#screen-game > header button {
+  min-height:2.25rem;
+  min-width:2.25rem;
+  font-size:.88rem;
+  font-weight:700;
+}
+#screen-game #game-mode-badge {font-size:.87rem;white-space:normal}
+#screen-game #game-timer-pill {font-size:1.04rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+#screen-game .action-prompt,
+#screen-game #turn-status-text {
+  color:#fff4cf;
+  font-size:clamp(.92rem,1.1vw,1.1rem);
+  font-weight:650;
+  line-height:1.3;
+}
+#screen-game #rack-area > .action-prompt {
+  padding:.28rem .55rem;
+  border-left:4px solid #f7ca68;
+  border-radius:.25rem;
+  background:#16362e;
+}
+#screen-game #card-hand-dock .action-prompt {
+  display:block;
+  border-left:3px solid #f7ca68;
+  padding:.18rem .48rem;
+  margin:.18rem 0;
+}
+#screen-game #rack-area > div:has(> div > #btn-sort-runs) {
+  gap:.35rem .6rem;
+}
+#screen-game #rack-area :is(#btn-sort-runs,#btn-sort-groups,#btn-reset-turn,#btn-draw-tile,#btn-end-turn) {
+  min-height:2.5rem;
+  font-size:.95rem;
+  line-height:1.15;
+  font-weight:750;
+  white-space:nowrap;
+  padding:.4rem .75rem;
+}
+#screen-game #btn-end-turn.ring-2:enabled {outline:2px solid #ffe199;outline-offset:2px}
+#screen-game #btn-draw-tile:enabled {border:1px solid #a9e4ff}
+#screen-game #new-set-dropzone {font-size:1rem;font-weight:700;min-height:2.4rem;padding:.4rem .65rem}
+#screen-game #rack-count-label {font-size:.85rem;color:#fff3c9}
+#screen-game :is(.table-seat.active,.skipbo-seat.active,.castle-panel.active) {
+  outline:2px solid #ffdc82;
+  outline-offset:-2px;
+}
+#screen-game .table-seat-name {font-weight:750}
+#screen-game .rummy-tile[role="button"]:focus-visible {outline:3px solid #00d7ff;outline-offset:-3px}
+#screen-game .rummy-tile.selected {outline:3px solid #ffd15e;outline-offset:-3px}
+#screen-game #card-hand-dock :is(.dock-controls,.castle-actions) button:not(.castle-card,.uno-card,.skipbo-card,.special-face,.num-card,.domino-piece,.word-tile,.candy-card,.memory-piece) {
+  min-height:2.2rem;
+  font-weight:700;
+  line-height:1.2;
+}
+#screen-game button[data-easy-action] {min-height:2.4rem;font-size:.92rem;font-weight:750;line-height:1.2}
+#screen-game button[data-easy-action]:enabled {box-shadow:inset 0 0 0 1px #ffe4a280}
+#screen-game #card-hand-dock button:focus-visible,
+#screen-game #castle-table button:focus-visible {outline:3px solid #ffe080;outline-offset:-3px}
+@media (min-width:1000px) and (min-height:650px) {
+  #screen-game > header button {min-height:2.5rem}
+  #screen-game #rack-area :is(#btn-sort-runs,#btn-sort-groups,#btn-reset-turn,#btn-draw-tile,#btn-end-turn) {min-height:2.75rem}
+}
+@media (max-width:700px), (max-height:580px) {
+  #screen-game > header button {min-height:2rem;font-size:.76rem;padding:.28rem .42rem}
+  #screen-game #game-mode-badge {font-size:.72rem}
+  #screen-game .action-prompt,#screen-game #turn-status-text {font-size:.84rem}
+  #screen-game #rack-area :is(#btn-sort-runs,#btn-sort-groups,#btn-reset-turn,#btn-draw-tile,#btn-end-turn) {
+    min-height:2.15rem;font-size:.79rem;padding:.3rem .48rem
+  }
+  #screen-game #new-set-dropzone {font-size:.86rem;min-height:2rem;padding:.25rem}
+  #screen-game #rack-count-label {font-size:.73rem}
+  #screen-game button[data-easy-action] {min-height:1.95rem;font-size:.8rem}
+  #screen-game #card-hand-dock :is(.dock-controls,.castle-actions) button:not(.castle-card,.uno-card,.skipbo-card,.special-face,.num-card,.domino-piece,.word-tile,.candy-card,.memory-piece) {min-height:1.9rem}
+}
+@media (prefers-reduced-motion:reduce) {
+  #screen-game #game-timer-pill {animation:none}
+}
+/* On wide tile tables, player counts form a compact roster alongside the
+   shared playing area. Portrait and low-height screens retain their fit
+   layout, and other games keep their native board arrangements. */
+@media (min-width:1100px) and (min-height:650px) {
+  #screen-game[data-piece-type=tile] #tabletop-area {
+    display:grid;
+    grid-template:"roster sets" minmax(0,1fr) "roster new-set" auto /
+      minmax(9rem,15%) minmax(0,1fr);
+    gap:.7rem;
+  }
+  #screen-game[data-piece-type=tile] #tabletop-area:has(#table-seats .table-seat:nth-child(5)) {
+    grid-template-columns:minmax(16rem,24%) minmax(0,1fr);
+  }
+  #screen-game[data-piece-type=tile] #table-seats:not([hidden]) {
+    grid-area:roster;
+    grid-template-columns:minmax(0,1fr);
+    grid-auto-rows:minmax(0,auto);
+    align-self:start;
+    align-content:start;
+    gap:.35rem;
+  }
+  #screen-game[data-piece-type=tile] #table-seats:has(.table-seat:nth-child(5)) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #screen-game[data-piece-type=tile] #table-seats .tile-seat-space {display:none}
+  #screen-game[data-piece-type=tile] #board-sets-container {
+    grid-area:sets;min-width:0;min-height:0;align-content:start;
+  }
+  #screen-game[data-piece-type=tile] #new-set-dropzone {grid-area:new-set;margin:0}
+}
+#screen-game[data-piece-type=tile] #table-seats .table-seat.active .table-seat-name::after {
+  content:" • Playing";
+  display:block;
+  color:#ffe199;
+  font-size:.78em;
+  line-height:1.15;
+}

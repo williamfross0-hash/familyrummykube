@@ -113,22 +113,66 @@
     const rack=cardElement(stage,'div','','word-rack');for(const c of 'READING')tile(rack,c);
   },token:(el,t,i)=>tile(el,'SCRABBLE'[i])});
   const help=[['Start','Play with 2–4 seats. Each player draws seven private tiles. Open across or down through the center star.'],['Place a word','Select the first square of the entire word, choose Across or Down, type the complete word including existing letters, and tap Play. Later words must connect. Every new cross-word must also be valid. The game checks the ENABLE English word list. A blank automatically supplies a missing letter and stays worth zero.'],['Score','Add tile values for each word formed. DL and TL multiply a new letter; DW and TW multiply the word. The center doubles the first word. Premiums apply only when covered for the first time. Using all seven rack tiles adds 50.'],['Other turns','Pass to keep your rack. With at least seven tiles in the bag, select rack tiles and tap Exchange to replace them instead of playing.'],['Finish','The game ends when a player empties their rack with an empty bag or after six consecutive scoreless turns. Subtract remaining tile points from each score. A player who goes out gains the other players’ deductions. Highest final score wins, including shared wins. A human winner earns 500,000 coins.'],['Sets','Open Shop → Scrabble sets. Each optional 300,000-coin set changes your board, rack and tiles.']];
-  let stamp='',start=112,d=1,word='',exchange=new Set();
+  let stamp='',start=112,d=1,word='',exchange=new Set(),draft=new Map();
   registerTable('scrabble',{name:'Scrabble',min:2,max:4,deck:0,description:'Build connected words from seven private letter tiles.',help,
     start(g){load();g.stock=[];gameState.players.forEach(p=>p.rack=[]);g.bag=Array.from(letters,(c,i)=>Array(quantities[i]).fill(c)).flat();mix(g.bag);g.racks=gameState.players.map(()=>g.bag.splice(-7));g.public={board:Array(225).fill(''),totals:gameState.players.map(()=>0),quiet:0,left:g.bag.length,opening:true};gameState.turnIndex=0;g.phase='Build a word';},
     privateView:(g,s)=>({letters:g.racks[s]}),
     moves(g,s,r,add){add('Pass',()=>{g.note=gameState.players[s].name+' passed.';advance(g,s,false);},0,null,0);
       if(g.bag.length<7)return;
       for(let mask=1;mask<(1<<g.racks[s].length);mask++)add('Exchange',()=>{const rack=g.racks[s],returned=[];rack.forEach((c,i)=>{if(mask&(1<<i)){returned.push(c);rack[i]=g.bag.pop();}});g.bag.push(...returned);mix(g.bag);g.note=gameState.players[s].name+' exchanged '+returned.length+' tiles.';advance(g,s,false);},mask===127?1:-1,null,mask);},
-    render(root,me,v){const key=v.id+'/'+v.turn;if(stamp!==key){stamp=key;word='';exchange.clear();start=v.table.opening?112:-1;}const mine=!!v.choices.length&&!isHostDisconnected,t=current(),panel=cardPanel(root,'Scrabble');panel.classList.add('estate-game');skin(panel,t);
+    render(root,me,v){const key=v.id+'/'+v.turn;if(stamp!==key){stamp=key;word='';exchange.clear();draft.clear();start=v.table.opening?112:-1;}const mine=!!v.choices.length&&!isHostDisconnected,t=current(),panel=cardPanel(root,'Scrabble');panel.classList.add('estate-game');skin(panel,t);
       const layout=cardElement(panel,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage'),board=cardElement(stage,'div','','estate-board word-board');
       const side=cardElement(layout,'section','','estate-side word-side');cardElement(side,'b','Scrabble · '+t[1]);gameState.players.forEach((p,i)=>{const line=cardElement(side,'div',(i===gameState.turnIndex?'▸ ':'')+p.name+' · '+v.table.totals[i]);line.dataset.backOwner=p.id;});cardElement(side,'small',v.table.left+' tiles in bag · '+(v.note||'Cover the center star.'));
-      const redraw=()=>renderCurrentScreen();v.table.board.forEach((c,i)=>{const b=cardElement(board,'button','','word-cell');b.dataset.premium=premiums[i];b.setAttribute('aria-label',String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(c||premiums[i]||'empty'));if(c)tile(b,c);else b.textContent=i===112?'★':premiums[i];b.disabled=!mine;b.classList.toggle('chosen',i===start);b.onclick=()=>{start=i;redraw();};});
-      const controls=cardPanel(root,mine?'Your turn':'Your rack');skin(controls,t);const rack=cardElement(controls,'div','','word-rack');v.letters.forEach((c,i)=>{const b=cardElement(rack,'button');tile(b,c);b.disabled=!mine;b.setAttribute('aria-pressed',String(exchange.has(i)));b.onclick=()=>{if(exchange.has(i))exchange.delete(i);else exchange.add(i);redraw();};});
+      const redraw=()=>renderCurrentScreen();
+      function draftWord(){
+        if(!draft.size)return;
+        const indexes=[...draft.keys()].sort((a,b)=>a-b);
+        const step=indexes.length>1?(indexes.every(i=>(i/15|0)===(indexes[0]/15|0))?1:indexes.every(i=>i%15===indexes[0]%15)?15:0):d;
+        if(!step)return showToast('Place the tiles in one row or column.','warn');
+        const c=i=>draft.get(i)?.letter||v.table.board[i];
+        let first=indexes[0];while(c(next(first,-step)))first=next(first,-step);
+        const path=[];for(let i=first;i>=0&&c(i);i=next(i,step))path.push(i);
+        if(!indexes.every(i=>path.includes(i)))return showToast('Fill every gap in the word.','warn');
+        return {start:first,d:step,word:path.map(i=>c(i).toUpperCase()).join('')};
+      }
+      let rack;
+      v.table.board.forEach((c,i)=>{
+        const b=cardElement(board,'button','','word-cell');b.dataset.premium=premiums[i];b.dataset.wordAt=i;
+        b.setAttribute('aria-label',String.fromCharCode(65+i%15)+(1+Math.floor(i/15))+' '+(c||premiums[i]||'empty'));
+        const staged=draft.get(i);
+        if(c||staged)tile(b,c||staged.letter);else b.textContent=i===112?'★':premiums[i];
+        b.disabled=!mine;b.classList.toggle('chosen',i===start||!!staged);b.onclick=()=>{start=i;redraw();};
+        if(mine&&staged)FGDrag.bind(b,el=>{
+          if(rack?.contains(el))return rack;
+          const cell=el?.closest('.word-cell');return cell&&board.contains(cell)&&!v.table.board[Number(cell.dataset.wordAt)]&&!draft.has(Number(cell.dataset.wordAt))?cell:null;
+        },target=>{draft.delete(i);if(target!==rack)draft.set(Number(target.dataset.wordAt),staged);redraw();});
+      });
+      const controls=cardPanel(root,mine?'Your turn':'Your rack');skin(controls,t);rack=cardElement(controls,'div','','word-rack');
+      const used=new Set([...draft.values()].map(x=>x.index)),nodes=new Map();
+      v.letters.forEach((c,i)=>{
+        if(used.has(i))return;
+        const b=cardElement(rack,'button');tile(b,c);nodes.set(i,b);b.disabled=!mine;b.setAttribute('aria-pressed',String(exchange.has(i)));
+        b.onclick=()=>{if(exchange.has(i))exchange.delete(i);else exchange.add(i);redraw();};
+        if(mine)FGDrag.bind(b,el=>{
+          const cell=el?.closest('.word-cell');return cell&&board.contains(cell)&&!v.table.board[Number(cell.dataset.wordAt)]&&!draft.has(Number(cell.dataset.wordAt))?cell:null;
+        },cell=>{
+          const ids=exchange.has(i)?[...exchange]:[i],targets=[];
+          let at=Number(cell.dataset.wordAt);
+          for(const index of ids){
+            while(at>=0&&v.table.board[at])at=next(at,d);
+            if(at<0||draft.has(at))return showToast('That selection does not fit here.','warn');
+            targets.push([at,index]);at=next(at,d);
+          }
+          // Blanks use the existing typed word control; do not guess a letter.
+          if(targets.some(([,index])=>v.letters[index]==='?'))return showToast('Use the complete-word field to assign a blank tile.','warn');
+          for(const [at,index] of targets){draft.set(at,{index,letter:v.letters[index]});exchange.delete(index);}
+          redraw();
+        },()=>exchange.has(i)?[...exchange].map(j=>nodes.get(j)).filter(Boolean):[b]);
+      });
       if(mine){const form=cardElement(controls,'form','','word-form');const direction=cardElement(form,'button',d===1?'Across →':'Down ↓');direction.type='button';direction.onclick=()=>{d=d===1?15:1;redraw();};
-        const input=cardElement(form,'input');input.placeholder='Complete word';input.setAttribute('aria-label','Complete word');input.maxLength=15;input.value=word;input.oninput=()=>{word=input.value;};
-        const submit=cardElement(form,'button','Play');submit.type='submit';form.onsubmit=e=>{e.preventDefault();if(start<0)return showToast('Select the first square of the word.','warn');sendAction({type:'wordPlay',round:v.id,turn:v.turn,start,d,word:word.trim().toUpperCase()});};
-        const mask=[...exchange].reduce((m,i)=>m|(1<<i),0);for(const [label,value] of [['Exchange',mask||-1],['Pass',0]]){const b=cardElement(form,'button',label);b.type='button';const choice=v.choices.findIndex(m=>m.target===value);b.disabled=choice<0;b.onclick=()=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice});}
+        const input=cardElement(form,'input');input.placeholder='Complete word';input.setAttribute('aria-label','Complete word');input.maxLength=15;input.value=word;input.disabled=draft.size>0;input.oninput=()=>{word=input.value;};
+        const submit=cardElement(form,'button','Play');submit.type='submit';form.onsubmit=e=>{e.preventDefault();const move=draft.size?draftWord():{start,d,word:word.trim().toUpperCase()};if(!move)return;if(move.start<0)return showToast('Select the first square of the word.','warn');sendAction({type:'wordPlay',round:v.id,turn:v.turn,...move});};
+        const mask=[...exchange].reduce((m,i)=>m|(1<<i),0);for(const [label,value] of [['Exchange',mask||-1],['Pass',0]]){const b=cardElement(form,'button',label);b.type='button';const choice=v.choices.findIndex(m=>m.target===value);b.disabled=choice<0||draft.size>0;b.onclick=()=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice});}
       }
       if(isHost&&!dictionary){const b=cardElement(controls,'button',error?'Retry word list':'Loading word list…');b.disabled=!error;b.onclick=load;}
       $('turn-status-text').textContent=gameState.players[gameState.turnIndex].name+' · Build a word';

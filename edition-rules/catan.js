@@ -10,8 +10,8 @@
       range(seats()).map((i) => Number(i === s)),
       gameState.players[s].name + " wins",
     );
-  const add = (out, label, fn, weight = 1) =>
-    A.add(out, label, fn, weight + Math.random() * 0.09);
+  const add = (out, label, fn, weight = 1, target = null) =>
+    A.add(out, label, fn, weight + Math.random() * 0.09, target);
   const goods = ["Brick", "Timber", "Wool", "Grain", "Ore"],
     land = [],
     vertices = [],
@@ -73,7 +73,7 @@
         h = t.hands[s],
         setup = t.setup < 2 * seats();
       const own = (v) => t.homes[v]?.[0] === s;
-      function build(label, cost, fn, weight) {
+      function build(label, cost, fn, weight, target) {
         if (cost.every((n, i) => n <= h[i]))
           add(
             out,
@@ -83,7 +83,7 @@
               fn();
               if (t.totals[s] >= 10) score(g, s);
             },
-            weight,
+            weight, target,
           );
       }
       if (g.phase === "Roll") {
@@ -142,6 +142,7 @@
                 g.phase = "Build or trade";
               },
               targets.length + 1,
+              {kind:"robber",to:i,victim:j},
             );
         });
         return;
@@ -159,7 +160,7 @@
                 t.homes[v][1] = 2;
                 t.totals[s]++;
               },
-              70,
+              70, {kind:"city",to:v},
             );
           if (
             t.homes[v] ||
@@ -182,7 +183,7 @@
                   });
               }
             },
-            50 + land.filter((e) => e.includes(v)).length,
+            50 + land.filter((e) => e.includes(v)).length, {kind:"settlement",to:v},
           );
         });
       if (!setup || g.phase === "Starting road")
@@ -215,7 +216,7 @@
                 g.phase = t.setup === 2 * seats() ? "Roll" : "Found settlement";
               }
             },
-            5,
+            5, {kind:"road",to:i},
           );
         });
       if (!setup) {

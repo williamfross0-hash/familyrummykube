@@ -195,3 +195,9 @@
   top: 1px;
   right: 0;
 }
+.ed-tray{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;margin:.3rem 0}
+.ed-factory{display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;border:1px solid #caae7499;border-radius:6px;padding:.25rem}
+.ed-token{border:1px solid #b99a5f;border-radius:5px;padding:.3rem;background:#fff0ce;color:#262018;font-weight:700}
+.ed-ready{outline:2px solid #ffdc78!important;outline-offset:-2px;cursor:pointer}
+.ed-empty-road{background:#e5d3a2;opacity:.5;min-height:6px}
+.map-sorry .ed-token{padding:0 2px;font-size:9px}

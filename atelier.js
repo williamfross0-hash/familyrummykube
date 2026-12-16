@@ -19,7 +19,7 @@ const atelier = (() => {
     const legal=new Set(positions);
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const k=key(x,y),b=el(board,root.inert?'div':'button','','at-cell');b.type='button';b.disabled=!legal.has(k)||isHostDisconnected;
-      b.setAttribute('aria-label',k);if(k in cells)paint(b,cells[k],k);else if(legal.has(k))b.textContent='·';
+      b.dataset.coordinate=k;b.setAttribute('aria-label',k);if(k in cells)paint(b,cells[k],k);else if(legal.has(k))b.textContent='·';
       if(!b.disabled)b.onclick=()=>pick(k);
     }
     return board;
@@ -73,17 +73,30 @@ const atelier = (() => {
         const located=choices.filter(c=>typeof c.target==='string'&&c.target.includes(','));
         const groups=[...new Set(located.map(c=>c.label))];
         if(!groups.includes(selection))selection=groups[0]||'';
-        if(groups.length>1){
+
+        if(mode!=='qwirkle'&&groups.length>1){
           const label=el(controls,'label',cfg.pick||'Piece or orientation'),sel=el(label,'select');
           groups.forEach(g=>sel.add(new Option(g,g)));sel.value=selection;
           sel.onchange=()=>{selection=sel.value;renderGameTable();};
-        }else if(groups.length)text(controls,selection);
+        }else if(mode!=='qwirkle'&&groups.length)text(controls,selection);
         const active=located.filter(c=>c.label===selection),map=new Map(active.map(c=>[c.target,c.i]));
         cfg.board(stage,side,v,[...map.keys()],k=>move(map.get(k)),selection);
+        if(['blokus','carcassonne','qwirkle'].includes(mode)&&map.size){
+          const tile=side.querySelector(mode==='blokus'?'.at-shape':mode==='carcassonne'?'.at-land-sample':'.at-rack-preview');
+          if(tile)FGDrag.bind(tile,el=>{
+            const cell=el?.closest('.at-cell');return cell&&stage.contains(cell)&&map.has(cell.dataset.coordinate)?cell:null;
+          },cell=>move(map.get(cell.dataset.coordinate)));
+        }
+        if(mode==='qwirkle'&&v.table.pending?.length){
+          const last=v.table.pending.at(-1),points=[...stage.querySelectorAll('.at-cell')];
+          const cell=points.find(b=>b.dataset.coordinate===last),undo=choices.find(c=>c.label==='Undo last tile');
+          if(cell&&undo){cell.disabled=false;cell.onclick=null;FGDrag.bind(cell,el=>FGDrag.within(el,side),()=>move(undo.i));}
+        }
+
         const ordinary=choices.filter(c=>typeof c.target!=='string'||!c.target.includes(','));
         const claims=ordinary.filter(c=>c.label.startsWith('Claim '));
         if(claims.length){const label=el(controls,'label','Available routes'),select=el(label,'select');claims.forEach(c=>select.add(new Option(c.label.slice(6),c.i)));const b=el(controls,'button','Claim selected route','castle-action');b.disabled=isHostDisconnected;b.onclick=()=>move(Number(select.value));}
-        for(const c of ordinary.filter(c=>!c.label.startsWith('Claim '))){const b=el(controls,'button',c.label,'castle-action');b.type='button';b.disabled=isHostDisconnected;b.onclick=()=>move(c.i);}
+        for(const c of ordinary.filter(c=>!c.label.startsWith('Claim ')&&!(mode==='ticket'&&c.target?.kind==='draw'))){const b=el(controls,'button',c.label,'castle-action');b.type='button';b.disabled=isHostDisconnected;b.onclick=()=>move(c.i);}
         $('turn-status-text').textContent=actor.name+' · '+v.phase;
       }});
   }

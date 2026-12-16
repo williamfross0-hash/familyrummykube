@@ -78,6 +78,12 @@
         for(const [i,p] of gameState.players.entries()){
           const row=cardElement(side,'div','','disc-player');row.dataset.backOwner=p.id;token(row,theme,i);
           cardElement(row,'strong',p.name);cardElement(row,'span',String(t.cells.filter(v=>v===i+1).length)+' discs');
+          if(p===me&&options.size&&!isHostDisconnected){
+            const piece=row.querySelector('.disc-piece');
+            FGDrag.bind(piece,el=>{
+              const cell=el?.closest('.disc-cell');return cell&&board.contains(cell)&&!cell.disabled?cell:null;
+            },cell=>cell.click());
+          }
           if(i===gameState.turnIndex)row.setAttribute('aria-current','true');
           if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(row,p);
         }

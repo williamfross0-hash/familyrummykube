@@ -89,6 +89,14 @@
       const active=selected && selected.zone===loc.zone && selected.pile===loc.pile && selected.index===loc.index;
       el.setAttribute('aria-pressed',String(!!active));el.classList.toggle('sol-selected',!!active);
     }
+    if(card!=null&&movable(loc)){
+      FGDrag.bind(el,target=>{
+        const b=target?.closest('.sol-card[data-zone]');if(!b||!piles.contains(b))return null;
+        const to={zone:b.dataset.zone,pile:Number(b.dataset.pile),index:Number(b.dataset.index)};
+        return ['column','foundation'].includes(to.zone)&&canPlace(loc,to)?b:null;
+      },b=>{selected=loc;choose({zone:b.dataset.zone,pile:Number(b.dataset.pile),index:Number(b.dataset.index)});},
+      ()=>loc.zone==='column'?[...el.parentElement.querySelectorAll('button[data-index]')].filter(n=>Number(n.dataset.index)>=loc.index):[el]);
+    }
     el.dataset.zone=loc.zone;el.dataset.pile=String(loc.pile);el.dataset.index=String(loc.index);
     return el;
   }

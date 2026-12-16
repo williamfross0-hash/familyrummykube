@@ -231,6 +231,7 @@
       }
       if(!p.connected && isHost && !p.isBot) appendBotTakeover(box,p);
     });
+    let heldNode,discardNode;
     if(bull) {
       const board=cardElement(table,'div','','bull-rows');
       v.table.rows.forEach((cards,i)=>{
@@ -243,8 +244,8 @@
     } else {
       const piles=cardElement(table,'div','','number-piles');
       cardElement(piles,'span','Deck · '+v.stockCount);
-      if(v.discard.length){cardElement(piles,'small','Discard');face(piles,v.discard[0],false);}
-      if(v.held!=null){cardElement(piles,'small','You drew');face(piles,v.held,false);}
+      if(v.discard.length){cardElement(piles,'small','Discard');discardNode=face(piles,v.discard[0],false);}
+      if(v.held!=null){cardElement(piles,'small','You drew');heldNode=face(piles,v.held,false);}
     }
     if(v.note) cardElement(table,'p',v.note,'special-note');
     const hand=cardPanel(root,'Your '+(bull?'hand':'four cards')+' · '+prompt);
@@ -253,6 +254,18 @@
     else v.slots.forEach((n,i)=>{
       const el=face(row,n,false,click('target','slot'+i));el.setAttribute('aria-label','Card '+(i+1)+' · '+el.title);
     });
+    if(!bull&&v.choices.length&&!isHostDisconnected){
+      const take=v.choices.findIndex(m=>m.label.startsWith('Take discard '));
+      if(discardNode&&take>=0)FGDrag.bind(discardNode,el=>FGDrag.within(el,hand),()=>go(take));
+      if(heldNode&&v.phase==='Use drawn card'){
+        const drop=v.choices.findIndex(m=>m.label.startsWith('Discard draw')||m.label.startsWith('Discard and draw'));
+        FGDrag.bind(heldNode,el=>{
+          const slot=el?.closest('.number-rack .num-card');
+          if(slot&&row.contains(slot)&&slot.tagName==='BUTTON')return slot;
+          return drop>=0&&discardNode&&discardNode.contains(el)?discardNode:null;
+        },el=>{if(el===discardNode)go(drop);else el.click();});
+      }
+    }
     const controls=cardElement(hand,'div','','castle-row');
     v.choices.forEach((m,i)=>{if(m.card==null && m.target==null && !isHostDisconnected) cardElement(controls,'button',m.label,'castle-action').onclick=()=>go(i);});
   }

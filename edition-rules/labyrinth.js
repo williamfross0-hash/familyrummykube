@@ -10,8 +10,8 @@
       range(seats()).map((i) => Number(i === s)),
       gameState.players[s].name + " wins",
     );
-  const add = (out, label, fn, weight = 1) =>
-    A.add(out, label, fn, weight + Math.random() * 0.09);
+  const add = (out, label, fn, weight = 1, target = null) =>
+    A.add(out, label, fn, weight + Math.random() * 0.09, target);
   const dirs = [
       [0, -1],
       [1, 0],
@@ -102,6 +102,7 @@
               next(s);
             },
             i === target(t, s) ? 100 : 1,
+            {kind:"pawn",from:t.pos[s],to:i},
           );
         return;
       }
@@ -148,6 +149,7 @@
                 g.phase = "Explore maze";
               },
               reachable(view, pos[s]).includes(target(view, s)) ? 50 : 2,
+              {kind:"spare",lane,d,rot,tile,to:path[0]},
             );
           }
         }
