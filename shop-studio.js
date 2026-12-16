@@ -437,7 +437,7 @@
     'Stay curious!', 'Keep it up!', 'I’m on your team!', 'Go for it!',
     'I believe in you!', 'You’re doing great!', 'Hang in there!', 'Think big!'
   ];
-  let nextCheer, endCheer, lastSpeaker, popup;
+  let nextCheer, endCheer, popup;
   let unusedCheers=[],lastTimedLine;
   function playing(){
     if(!gameState || document.hidden || !myPets().length)return false;
@@ -464,7 +464,7 @@
           Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*
           Math.max(0,Math.min(top+h,r.bottom)-Math.max(top,r.top)),0);
         if(cost<best){
-          popup.style.left=x+'px';
+          popup.style.left=Math.max(4,Math.min(innerWidth-w-4,x))+'px';
           popup.style.top=top+'px';
           best=cost;
           if(!cost)return;
@@ -476,117 +476,56 @@
     nextCheer=null;
     if(!playing())return;
     scheduleCheer();
-    if(document.querySelector('dialog[open],.deal-flight'))return;
-    if(popup)return;
-    const pets=myPets();
-    const id=pets[(pets.indexOf(lastSpeaker)+1)%pets.length];
-    if(!unusedCheers.length)unusedCheers=[...cheers];
-    const choices=unusedCheers.filter(line=>line!==lastTimedLine);
-    const line=choices[Math.floor(Math.random()*choices.length)];
-    unusedCheers.splice(unusedCheers.indexOf(line),1);
-    lastTimedLine=line;
-    lastSpeaker=id;
-    displayCheers([{id,line}]);
+    if(document.querySelector('dialog[open],.deal-flight')||popup)return;
+    displayCheer();
   }
-  function reactTogether(event){
-    const pets=myPets(),pool=eventLines[event];
+  // Both timed encouragement and achievements use the same single speaker.
+  function cheerLine(event){
+    if(!event){
+      if(!unusedCheers.length)unusedCheers=[...cheers];
+      const choices=unusedCheers.filter(line=>line!==lastTimedLine);
+      const pool=choices.length?choices:unusedCheers;
+      const line=pool[Math.floor(Math.random()*pool.length)];
+      unusedCheers.splice(unusedCheers.indexOf(line),1);
+      lastTimedLine=line;
+      return line;
+    }
+    const pool=eventLines[event];
+    if(!pool?.length)return;
     const key='ftr_mascot_lines_v1/'+myPlayerId+'/'+event;
     let history;
     try{history=JSON.parse(storageGet(key));}catch{}
     const valid=list=>Array.isArray(list)?[...new Set(list.filter(line=>pool.includes(line)))]:[];
     let remaining=valid(history?.remaining);
-    const previous=valid(history?.previous),chosen=[];
-    for(const pet of pets){
-      if(!remaining.length)remaining=[...pool];
-      const choices=remaining.filter(line=>!previous.includes(line)&&!chosen.includes(line));
-      const line=choices[Math.floor(Math.random()*choices.length)];
-      remaining.splice(remaining.indexOf(line),1);chosen.push(line);
-    }
-    storageSet(key,JSON.stringify({remaining,previous:chosen}));
-    displayCheers(pets.map((id,i)=>({id,line:chosen[i]})),true);
+    const previous=valid(history?.previous);
+    if(!remaining.length)remaining=[...pool];
+    const choices=remaining.filter(line=>!previous.includes(line));
+    const available=choices.length?choices:remaining;
+    const line=available[Math.floor(Math.random()*available.length)];
+    remaining.splice(remaining.indexOf(line),1);
+    storageSet(key,JSON.stringify({remaining,previous:[line]}));
+    return line;
   }
-  function celebrateMotion(pet,home){
-    const range=(a,b)=>a+Math.random()*(b-a);
-    const rest='translate(0%,0%) rotate(0deg) scale(1,1)';
-    const hops=[{offset:0,transform:rest}];
-    let time=range(15,240);
-    while(time<2730){
-      const span=Math.min(range(320,650),3000-time);
-      const height=range(42,118),drift=range(-28,28),tilt=range(-15,15);
-      const frame=(phase,transform,easing)=>hops.push({offset:(time+phase*span)/3000,transform,easing});
-      frame(0,rest,'ease-in');
-      frame(.12,'translateY(3%) scale(1.06,.93)','ease-out');
-      frame(.52,'translate('+drift+'%,-'+height+'%) rotate('+tilt+'deg)','ease-in');
-      frame(.88,'translateY(2%) scale(1.07,.92)','ease-out');
-      frame(1,rest,'linear');
-      time+=span+range(15,160);
-    }
-    hops.push({offset:1,transform:rest});
-    pet.firstElementChild.animate(hops,{duration:3000});
-
-    // Each dash bends toward a new target. Short pauses and changes of
-    // stride give the turns different rhythms without moving the captions.
-    const stops=[home];
-    const count=Math.floor(range(3,7));
-    for(let n=0;n<count;n++)stops.push([range(3,97),range(0,100)]);
-    stops.push(home);
-    const path=[],stride=[];
-    time=0;
-    for(let n=1;n<stops.length;n++){
-      const [x,y]=stops[n-1],[u,v]=stops[n];
-      const bendX=range(0,100),bendY=range(0,100);
-      const span=range(.7,1.3)*(30+Math.hypot(u-x,v-y));
-      const steps=12;
-      for(let j=n===1?0:1;j<=steps;j++){
-        const f=j/steps,k=1-f,at=time+f*span;
-        path.push({offset:at,left:(k*k*x+2*k*f*bendX+f*f*u)+'%',top:(k*k*y+2*k*f*bendY+f*f*v)+'%'});
-        const lift=Math.abs(Math.sin(f*Math.PI*3));
-        stride.push({offset:at,transform:'translateY(-'+(lift*11)+'%) rotate('+(lift*Math.sign(u-x)*8)+'deg)'});
-      }
-      time+=span;
-      if(n<stops.length-1){
-        time+=range(0,15);
-        path.push({...path.at(-1),offset:time});
-        stride.push({offset:time,transform:rest});
-      }
-    }
-    for(const frames of [path,stride])for(const frame of frames)frame.offset/=time;
-    pet.animate(path,{delay:3000,duration:3000});
-    pet.firstElementChild.animate(stride,{delay:3000,duration:3000});
-  }
-  function displayCheers(replies,event=false){
+  function displayCheer(event){
+    const id=onePet(myPets());
+    if(!id)return;
+    const line=cheerLine(event);
+    if(!line)return;
     dismiss();
     popup=node('aside',null,'mascot-cheer');
-    popup.dataset.count=replies.length;
-    popup.setAttribute('role','status');
     popup.dataset.still=String(!!wallet.stillMascot);
-    let track;
-    if(event){
-      popup.classList.add('event-cheer');
-      const floor=node('div',null,'cheer-floor');
-      track=node('div',null,'cheer-track');floor.append(track);popup.append(floor);
-    }
-    for(const [i,{id,line}] of replies.entries()){
-      const reply=node('span',null,'mascot-reply');
-      const pet=node('span',null,'cheer-pet');
-      paintMascot(pet,id);
-      pet.firstElementChild.alt=mascotName(id);
-      const words=node('span',line,'cheer-words');
-      reply.append(words);
-      if(track){
-        words.title=mascotName(id);words.setAttribute('aria-label',mascotName(id)+' says '+line);
-        const home=replies.length===1?[50,50]:replies.length===2?[[45,50],[55,50]][i]:
-          replies.length===3&&i===2?[50,72]:[[45,28],[55,28],[45,72],[55,72]][i];
-        pet.style.left=home[0]+'%';pet.style.top=home[1]+'%';track.append(pet);
-        if(!wallet.stillMascot && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-          celebrateMotion(pet,home);
-        }
-      }else reply.append(pet);
-      popup.append(reply);
-    }
+    popup.dataset.trigger=event||'timed';
+    popup.setAttribute('role','status');
+    const words=node('span',line,'cheer-words');
+    const pet=node('span',null,'cheer-pet');
+    paintMascot(pet,id);
+    pet.firstElementChild.alt=mascotName(id);
+    words.setAttribute('aria-label',mascotName(id)+' says '+line);
+    popup.append(words,pet);
     document.body.append(popup);
     positionCheer();
     endCheer=setTimeout(dismiss,7000);
+    return popup;
   }
   function scheduleCheer(){
     if(!playing()){
@@ -667,14 +606,14 @@
     }
     if(!prior || prior.code!==g.code || prior.round!==g.roundNumber || prior.mode!==g.mode)return;
     if(g.status==='round_end' && (g.lastRoundSummary?.winnerId===myPlayerId || g.lastRoundSummary?.scores?.some(row=>row.id===myPlayerId && row.isWinner && row.eligible!==false)) && !casinoModes.has(g.mode)){
-      reactTogether(prior.tile && count===0?'emptyRack':'win');
-      popup.dataset.settlement='true';
+      const cheer=displayCheer(prior.tile && count===0?'emptyRack':'win');
+      if(cheer)cheer.dataset.settlement='true';
     }else if(['qwirkle','ticket','carcassonne'].includes(g.mode) && prior.deal===g.family?.id && moment>prior.moment && (playing()||g.status==='round_end')){
-      reactTogether(g.mode);if(g.status==='round_end')popup.dataset.settlement='true';
+      const cheer=displayCheer(g.mode);if(cheer&&g.status==='round_end')cheer.dataset.settlement='true';
     }else if(playing() && prior.count>1 && count===1 && g.mode==='uno'){
-      reactTogether('uno');
+      displayCheer('uno');
     }else if(playing() && prior.tile && count>0 && prior.count-count>=3){
-      reactTogether('tiles');
+      displayCheer('tiles');
     }
   }
   let lastRoom=null,completed=false;
