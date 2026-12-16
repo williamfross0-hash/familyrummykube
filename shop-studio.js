@@ -421,29 +421,11 @@
       document.body.classList.add('poke-rolling');
       for(const {sprite} of targets)sprite.hidden=false;
     }
-    function holdAndRecover({squished=false}={}){
+    function holdAndRecover(){
+      // Let the visitor occupy the seat for five seconds, wait two more,
+      // then restore the original mascots in place without a victory lap.
       after(5000,()=>{visitor.remove();balloon.remove();});
-      after(7000,()=>{
-        const live=localBadge();
-        const w=Math.min(240,width*.7),h=Math.min(110,height*.22);
-        const left=bound(x-w/2,3,width-w-3),top=bound(y-h/2,5,height-h-5);
-        const track=node('div',null,'poke-recovery');
-        Object.assign(track.style,{left:left+'px',top:top+'px',width:w+'px',height:h+'px'});
-        layer.append(track);
-        for(const [i,{sprite,cx,cy}] of targets.entries()){
-          const r=live?.children[i]?.getBoundingClientRect();
-          const home=[100*((r?r.left+r.width/2:cx)-left)/w,100*((r?r.top+r.height/2:cy)-top)/h];
-          sprite.getAnimations().forEach(a=>a.cancel());
-          track.append(sprite);
-          Object.assign(sprite.style,{transform:'translate(-50%,-50%)',left:home[0]+'%',top:home[1]+'%'});
-          if(squished){
-            sprite.style.transformOrigin='center bottom';
-            sprite.animate([{scale:'1.25 .34'},{offset:.72,scale:'.95 1.12'},{scale:'1 1'}],{duration:230});
-          }
-          celebrateMotion(sprite,home);
-        }
-        after(6000,stop);
-      });
+      after(7000,stop);
     }
     effect.play({layer,visitor,balloon,stop,visitorsize,targets,x,y,width,height,move,pose,after,impact,holdAndRecover});
   }
