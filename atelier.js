@@ -88,9 +88,16 @@ const atelier = (() => {
           },cell=>move(map.get(cell.dataset.coordinate)));
         }
         if(mode==='qwirkle'&&v.table.pending?.length){
-          const last=v.table.pending.at(-1),points=[...stage.querySelectorAll('.at-cell')];
-          const cell=points.find(b=>b.dataset.coordinate===last),undo=choices.find(c=>c.label==='Undo last tile');
-          if(cell&&undo){cell.disabled=false;cell.onclick=null;FGDrag.bind(cell,el=>FGDrag.within(el,side),()=>move(undo.i));}
+          const picks=FGDrag.selection(),pending=v.table.pending;
+          if(choices.some(c=>c.label==='Undo last tile'))for(const cell of stage.querySelectorAll('.at-cell')){
+            const k=cell.dataset.coordinate;
+            if(!pending.includes(k))continue;
+            cell.disabled=false;cell.onclick=()=>picks.toggle(k,cell);
+            FGDrag.bind(cell,hit=>{
+              const keys=picks.keys(k);
+              return pending.slice(-keys.length).every(at=>keys.includes(at))?FGDrag.within(hit,side):null;
+            },()=>sendAction({type:'qwirkleReturn',round:v.id,turn:v.turn,cells:picks.keys(k)}),()=>picks.nodes(k,cell),picks.clear);
+          }
         }
 
         const ordinary=choices.filter(c=>typeof c.target!=='string'||!c.target.includes(','));
@@ -103,4 +110,5 @@ const atelier = (() => {
   function cheer(g,seat){g.mascotMoments??=fgZeros();g.mascotMoments[seat]++;}
   return {cheer,el,text,dirs,key,point,neighbor,frontier,grid,mix,finish:format,add:addMove,register,colors:dirt};
 })();
+
 

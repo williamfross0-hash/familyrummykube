@@ -86,16 +86,17 @@
     } else {
       el=cardElement(parent,'button',name(card),'sol-card castle-card');
       el.type='button';el.classList.toggle('red',red(card));el.onclick=()=>choose(loc);
-      const active=selected && selected.zone===loc.zone && selected.pile===loc.pile && selected.index===loc.index;
+      const active=selected && selected.zone===loc.zone && selected.pile===loc.pile && (selected.index===loc.index||loc.zone==='column'&&loc.index>=selected.index);
       el.setAttribute('aria-pressed',String(!!active));el.classList.toggle('sol-selected',!!active);
     }
     if(card!=null&&movable(loc)){
+      const from=()=>selected?.zone==='column'&&loc.zone==='column'&&selected.pile===loc.pile&&selected.index<=loc.index?selected:loc;
       FGDrag.bind(el,target=>{
         const b=target?.closest('.sol-card[data-zone]');if(!b||!piles.contains(b))return null;
         const to={zone:b.dataset.zone,pile:Number(b.dataset.pile),index:Number(b.dataset.index)};
-        return ['column','foundation'].includes(to.zone)&&canPlace(loc,to)?b:null;
-      },b=>{selected=loc;choose({zone:b.dataset.zone,pile:Number(b.dataset.pile),index:Number(b.dataset.index)});},
-      ()=>loc.zone==='column'?[...el.parentElement.querySelectorAll('button[data-index]')].filter(n=>Number(n.dataset.index)>=loc.index):[el]);
+        return ['column','foundation'].includes(to.zone)&&canPlace(from(),to)?b:null;
+      },b=>{selected=from();choose({zone:b.dataset.zone,pile:Number(b.dataset.pile),index:Number(b.dataset.index)});},
+      ()=>loc.zone==='column'?[...el.parentElement.querySelectorAll('button[data-index]')].filter(n=>Number(n.dataset.index)>=from().index):[el],()=>{selected=null;drawBoard('Selection cleared.');});
     }
     el.dataset.zone=loc.zone;el.dataset.pile=String(loc.pile);el.dataset.index=String(loc.index);
     return el;

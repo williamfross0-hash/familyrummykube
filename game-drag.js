@@ -11,8 +11,8 @@ const FGDrag=(()=>{
   .fg-drag-ghost *{pointer-events:none!important;animation:none!important}
   [data-fg-selected]{outline:2px solid #ffdc78!important;outline-offset:-2px}
   `;document.head.append(style);
-  function bind(el,resolve,commit,group=()=>[el]){
-    if(!el)return;el.dataset.fgDrag='';el.draggable=false;sources.set(el,{resolve,commit,group});
+  function bind(el,resolve,commit,group=()=>[el],cancel=null){
+    if(!el)return;el.dataset.fgDrag='';el.draggable=false;sources.set(el,{resolve,commit,group,cancel});
   }
   function clear(){if(!gesture)return;gesture.ghost?.remove();gesture.target?.classList.remove('fg-drop-ready');gesture=null;}
   function live(){return (gameState?.status==='playing'||gameState?.mode==='solitaire')&&!isHostDisconnected&&!gameState.tableWait;}
@@ -21,7 +21,7 @@ const FGDrag=(()=>{
   document.addEventListener('pointerdown',e=>{
     const el=source(e.target),config=sources.get(el);
     if(!config||!live()||!e.isPrimary||e.button!==0||el.disabled)return;
-    clear();gesture={el,config,id:e.pointerId,x:e.clientX,y:e.clientY,mode:gameState.mode,code:gameState.code};
+    clear();block=null;gesture={started:performance.now(),el,config,id:e.pointerId,x:e.clientX,y:e.clientY,mode:gameState.mode,code:gameState.code};
   },true);
   function valid(g){return live()&&g.el.isConnected&&g.mode===gameState.mode&&g.code===gameState.code;}
   document.addEventListener('pointermove',e=>{
@@ -29,6 +29,8 @@ const FGDrag=(()=>{
     if(!valid(g)){clear();return;}
     if(!g.ghost&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8)return;
     if(!g.ghost){
+      if(g.skipped)return;
+      if(g.config.cancel&&g.config.group().length>1&&performance.now()-g.started<500){g.skipped=true;return;}
       const ghost=document.createElement('div');ghost.className='fg-drag-ghost';ghost.setAttribute('aria-hidden','true');
       for(const node of g.config.group()){
         const clone=node.cloneNode(true),r=node.getBoundingClientRect();clone.removeAttribute('id');clone.removeAttribute('data-incoming');
@@ -43,13 +45,28 @@ const FGDrag=(()=>{
   document.addEventListener('pointerup',e=>{
     const g=gesture;if(!g||g.id!==e.pointerId)return;
     const moved=!!g.ghost,t=moved&&valid(g)?g.config.resolve(targetAt(e.clientX,e.clientY)):null;
-    clear();if(!moved)return;e.preventDefault();block={until:performance.now()+400,x:e.clientX,y:e.clientY};
-    if(t)g.config.commit(t);
+    const cancel=!moved&&!g.skipped&&g.config.cancel&&valid(g)&&performance.now()-g.started>=500;
+    clear();if(!moved&&!cancel&&!g.skipped)return;e.preventDefault();block={until:performance.now()+400,x:e.clientX,y:e.clientY};
+    if(cancel)g.config.cancel();else if(t)g.config.commit(t);
   },true);
+  document.addEventListener('contextmenu',e=>{if(gesture?.config.cancel&&gesture.el.contains(e.target))e.preventDefault();},true);
+  window.addEventListener('blur',clear);
   document.addEventListener('pointercancel',clear,true);
   document.addEventListener('dragstart',e=>{if(source(e.target))e.preventDefault();},true);
   document.addEventListener('click',e=>{if(block&&e.detail&&performance.now()<block.until&&Math.hypot(e.clientX-block.x,e.clientY-block.y)<20){e.preventDefault();e.stopImmediatePropagation();block=null;}},true);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')clear();},true);
   const within=(el,region)=>el&&region?.contains(el)?region:null;
-  return {bind,within};
+  // Private draft selections. Keys are game-owned card IDs or board coordinates.
+  function selection(limit=Infinity){
+    const picked=new Map();
+    function mark(node,on){node.toggleAttribute('data-fg-selected',on);node.setAttribute('aria-pressed',String(on));}
+    function clear(){for(const n of picked.values())mark(n,false);picked.clear();}
+    function toggle(key,node){
+      if(picked.has(key)){picked.delete(key);mark(node,false);}
+      else if(picked.size<limit){picked.set(key,node);mark(node,true);}
+    }
+    return {toggle,clear,keys:key=>picked.has(key)?[...picked.keys()]:[key],
+      nodes:(key,node)=>picked.has(key)?[...picked.values()]:[node],all:()=>[...picked.keys()]};
+  }
+  return {bind,within,selection};
 })();

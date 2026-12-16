@@ -117,6 +117,12 @@ function paintDomino(el, tile, player) {
     }
     const targets=rules.board(g);
     if(rules.grid) board.classList.add(rules.grid);
+    let pickedPile=null;
+    function clearPile(){pickedPile?.node.removeAttribute('data-fg-selected');pickedPile?.node.setAttribute('aria-pressed','false');pickedPile=null;}
+    if(active&&gameState.mode==='kingscorners')board.addEventListener('click',e=>{
+      const dest=e.target.closest('[data-drop-target]'),move=pickedPile?.legal.find(m=>String(m.to)===dest?.dataset.dropTarget);
+      if(move){e.preventDefault();e.stopImmediatePropagation();submit(move.i);}
+    },true);
     for(const [key,label,style,art] of targets) {
       const i=g.choices.findIndex(m=>m.target===key && key!=null && m.card==null);
       const node=cardElement(board,active && i>=0?'button':'span',label,'extra-cell');
@@ -126,10 +132,12 @@ function paintDomino(el, tile, player) {
       if(active && i>=0){node.onclick=()=>submit(i);node.title=g.choices[i].label;}
       if(active&&gameState.mode==='kingscorners'&&key!=null){
         const legal=g.choices.flatMap((m,i)=>Array.isArray(m.target)&&m.target[0]===key?[{to:m.target[1],i}]:[]);
-        if(legal.length)FGDrag.bind(node,hit=>{
+        if(legal.length){
+          node.onclick=()=>{const same=pickedPile?.node===node;clearPile();if(!same){pickedPile={node,legal};node.setAttribute('data-fg-selected','');node.setAttribute('aria-pressed','true');}};
+          FGDrag.bind(node,hit=>{
           const dest=hit?.closest('[data-drop-target]');
           return dest&&board.contains(dest)&&legal.some(m=>String(m.to)===dest.dataset.dropTarget)?dest:null;
-        },dest=>submit(legal.find(m=>String(m.to)===dest.dataset.dropTarget).i));
+        },dest=>submit(legal.find(m=>String(m.to)===dest.dataset.dropTarget).i),()=>[node],clearPile);}
       }
 
     }

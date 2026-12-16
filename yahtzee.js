@@ -60,7 +60,7 @@
     return scores.map((points,i)=>({points,i,bonus:joker&&sheet.boxes[11]===50?100:0})).filter(({i})=>sheet.boxes[i]===null&&(!joker||(sheet.boxes[face-1]===null?i===face-1:!lowerOpen||i>=6)));
   }
   const guide=[
-    ['Roll','Tap Roll five dice. Tap any dice you want to keep. Roll the others again or score immediately. You may roll up to three times per turn. Tap a held die to release it.'],
+    ['Roll','Tap Roll five dice. Select dice, then use Hold selected or Release selected. Roll the others again or score immediately. You may roll up to three times per turn.'],
     ['Score','Choose one unused box. The button shows the points you would receive. You can take zero. Aces through Sixes count only matching dice. Reach 63 upper points for 35 extra.'],
     ['Combinations','Three or four of a kind score the sum of all dice. Full house (three plus two) scores 25. Four consecutive values score 30 and five consecutive values score 40. Five alike score 50 in Yahtzee. Chance counts every die.'],
     ['Extra Yahtzees','If the Yahtzee box is filled, five alike uses the Joker rules. A prior 50 earns a 100-point bonus. A prior zero earns no bonus. Fill the matching upper box if open. Otherwise choose an open lower box, where full house and straights pay their fixed values. If all lower boxes are filled, choose an unused upper box.'],
@@ -68,6 +68,17 @@
     ['Choose a set','Open Shop → Yahtzee sets. Each 300,000-coin set changes your dice, tray and scorecard on your screen. On a phone with three or more players, use Compare with to see another player’s scores beside yours.']
   ];
   let lastThrow='';
+  const baseAction=applyFamilyAction;
+  applyFamilyAction=function(pid,a){
+    if(a?.type!=='yahtzeeHold')return baseAction.apply(this,arguments);
+    const g=gameState.family,actor=gameState.players[gameState.turnIndex];
+    if(gameState.mode!=='yahtzee'||gameState.status!=='playing'||!actor?.connected||actor.id!==pid||
+      a.round!==g.id||a.turn!==g.turn||g.public.rolls<1||g.public.rolls>=3||typeof a.hold!=='boolean'||
+      !Array.isArray(a.dice)||!a.dice.length||a.dice.length>5||new Set(a.dice).size!==a.dice.length||
+      a.dice.some(i=>!Number.isInteger(i)||i<0||i>=5)||a.dice.every(i=>g.public.held[i]===a.hold))return;
+    for(const i of a.dice)g.public.held[i]=a.hold;
+    g.turn++;broadcastState();scheduleBotIfNeeded();
+  };
   registerTable('yahtzee',{name:'Yahtzee',description:'Roll five dice and fill a thirteen-box scorecard.',min:2,max:8,deck:0,help:guide,
     start(g){g.stock=[];gameState.players.forEach(p=>p.rack=[]);g.public={dice:Array(5).fill(0),held:Array(5).fill(false),rolls:0,sheets:gameState.players.map(()=>({boxes:Array(13).fill(null),bonus:0}))};gameState.turnIndex=0;g.phase='Roll or score';},
     moves(g,s,r,add){
@@ -88,7 +99,25 @@
       const choices=new Map(v.choices.map((m,i)=>[m.target,i]));
       function bind(b,key){b.disabled=!choices.has(key)||isHostDisconnected;b.onclick=()=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:choices.get(key)});}
       cardElement(left,'strong',gameState.players[turn].name+' · Roll '+t.rolls+' of 3','y-title');const rack=cardElement(left,'div','','y-rack');
-      t.dice.forEach((v,i)=>{const b=cardElement(rack,'button','','y-cup');die(b,v);b.setAttribute('aria-label','Die '+(i+1)+': '+(v||'unrolled'));b.setAttribute('aria-pressed',String(t.held[i]));cardElement(b,'small',t.held[i]?'Held':'');bind(b,'die'+i);});
+      const picks=FGDrag.selection(5),targets=new Map();
+      if(choices.has('die0')&&!isHostDisconnected){
+        for(const [hold,label] of [[true,'Hold selected'],[false,'Release selected']]){
+          const target=cardElement(left,'button',label,'castle-action');
+          targets.set(target,hold);target.onclick=()=>change(picks.all(),hold);
+        }
+      }
+      function change(dice,hold){
+        if(dice.some(i=>t.held[i]!==hold))sendAction({type:'yahtzeeHold',round:v.id,turn:v.turn,dice,hold});
+      }
+      t.dice.forEach((value,i)=>{
+        const b=cardElement(rack,'button','','y-cup');die(b,value);
+        b.setAttribute('aria-label','Die '+(i+1)+': '+(value||'unrolled')+(t.held[i]?', held':''));
+        cardElement(b,'small',t.held[i]?'Held':'');bind(b,'die'+i);
+        if(!targets.size)return;
+        b.setAttribute('aria-pressed','false');b.onclick=()=>picks.toggle(i,b);
+        FGDrag.bind(b,hit=>{const to=hit?.closest('button');return targets.has(to)&&picks.keys(i).some(k=>t.held[k]!==targets.get(to))?to:null;},
+          to=>change(picks.keys(i),targets.get(to)),()=>picks.nodes(i,b),picks.clear);
+      });
       const throwKey=v.id+'/'+t.throwId;
       if(t.rolls && throwKey!==lastThrow){
         lastThrow=throwKey;

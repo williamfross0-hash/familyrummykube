@@ -171,7 +171,7 @@
       function resolve(hit,ids){const route=hit?.closest('[data-route]');return route&&matching(ids,Number(route.dataset.route)).length===1?route:null;}
       function refresh(){buttons.forEach((b,j)=>{b.toggleAttribute('data-fg-selected',picked.includes(j));b.setAttribute('aria-pressed',String(picked.includes(j)))});svg.querySelectorAll('[data-route]').forEach(l=>{l.style.filter=matching(picked,Number(l.dataset.route)).length===1?'drop-shadow(0 0 4px #fff)': '';});}
       buttons.forEach((b,j)=>{b.disabled=!routes.some(c=>[8,c.target.color].includes(v.rack[j]));b.onclick=()=>{const i=picked.indexOf(j);if(i<0)picked.push(j);else picked.splice(i,1);refresh();};
-        if(!b.disabled)FGDrag.bind(b,hit=>resolve(hit,picked.includes(j)?picked:[j]),l=>submit(matching(picked.includes(j)?picked:[j],Number(l.dataset.route))[0].i),()=>picked.includes(j)?picked.map(i=>buttons[i]):[b]);
+        if(!b.disabled)FGDrag.bind(b,hit=>resolve(hit,picked.includes(j)?picked:[j]),l=>submit(matching(picked.includes(j)?picked:[j],Number(l.dataset.route))[0].i),()=>picked.includes(j)?picked.map(i=>buttons[i]):[b],()=>{picked.length=0;refresh();});
       });
       for(const line of svg.querySelectorAll('[data-route]')){
         const edge=Number(line.dataset.route);if(!routes.some(c=>c.target.edge===edge))continue;
@@ -182,4 +182,5 @@
       for(const i of v.tickets)A.text(side,'Ticket · '+ticketName(i));
     }});
 })();
+
 

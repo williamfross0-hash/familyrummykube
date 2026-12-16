@@ -39,6 +39,15 @@
   // Validate the entire draft on a copy before changing the authoritative state.
   const apply=applyFamilyAction;
   applyFamilyAction=function(pid,a){
+    if(a?.type==='qwirkleReturn'){
+      const g=gameState.family,s=gameState.players.findIndex(p=>p.id===pid);
+      if(gameState.mode!=='qwirkle'||gameState.status!=='playing'||s!==gameState.turnIndex||!gameState.players[s]?.connected||
+        g.phase!=='Build a line'||a.round!==g.id||a.turn!==g.turn||!Array.isArray(a.cells)||!a.cells.length||a.cells.length>6)return;
+      const t=g.public,tail=t.pending.slice(-a.cells.length);
+      if(tail.length!==a.cells.length||!tail.every(k=>a.cells.includes(k)))return;
+      for(const k of t.pending.splice(-tail.length).reverse()){g.racks[s].push(t.cells[k]);delete t.cells[k];}
+      g.turn++;broadcastState();scheduleBotIfNeeded();return;
+    }
     if(a?.type!=="qwirkleGroup")return apply.apply(this,arguments);
     const g=gameState.family,s=gameState.players.findIndex(p=>p.id===pid);
     if(gameState.mode!=="qwirkle"||gameState.status!=="playing"||s!==gameState.turnIndex||!gameState.players[s]?.connected||
@@ -110,7 +119,7 @@
       buttons.forEach((b,j)=>{
         b.disabled=!legal.length;
         b.onclick=()=>{const i=chosen.indexOf(j);if(i>=0)chosen.splice(i,1);else chosen.push(j);refresh();};
-        if(!b.disabled)FGDrag.bind(b,hit=>resolve(hit,chosen.includes(j)?chosen:[j]),cell=>send(cell,chosen.includes(j)?chosen:[j]),()=>chosen.includes(j)?chosen.map(i=>buttons[i]):[b]);
+        if(!b.disabled)FGDrag.bind(b,hit=>resolve(hit,chosen.includes(j)?chosen:[j]),cell=>send(cell,chosen.includes(j)?chosen:[j]),()=>chosen.includes(j)?chosen.map(i=>buttons[i]):[b],()=>{chosen.length=0;refresh();});
       });
       for(const cell of stage.querySelectorAll('.at-cell'))if(legal.some(c=>c.target===cell.dataset.coordinate)){
         const old=cell.onclick;cell.disabled=false;cell.onclick=()=>{if(chosen.length){if(resolve(cell,chosen))send(cell,chosen);}else old?.();};
@@ -118,4 +127,5 @@
       A.text(side,v.table.left+' tiles in bag'+(v.table.need?' · Opening line requires '+v.table.need:''));
     }});
 })();
+
 

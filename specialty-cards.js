@@ -77,7 +77,27 @@
     if(v.note) cardElement(table,'p',v.note,'special-note');
     const hand=cardPanel(root,'Your hand · '+prompt);
     const row=cardElement(hand,'div','','castle-row special-rack');
-    for(const c of me.rack) handFace(row,c,choose('card',c.id),sushi);
+    const multiple=v.choices.length&&!isHostDisconnected&&(sushi
+      ? v.phase==='Pick a dish'&&me.rack.length>1&&v.table.plates[seat].some(c=>c.kind===11)
+      : v.phase==='Choose a card or a number trade');
+    const picks=multiple?FGDrag.selection(sushi?2:me.rack.length):null;
+    function legal(ids){
+      if(ids.length===1)return !!choose('card',ids[0]);
+      return sushi?ids.length===2:validTrade(me.rack.filter(c=>ids.includes(c.id)));
+    }
+    function play(ids){
+      if(!legal(ids))return;
+      if(ids.length===1)return choose('card',ids[0])();
+      sendAction({type:'specialGroup',round:v.id,turn:v.turn,ids});
+    }
+    for(const c of me.rack){
+      const b=handFace(row,c,choose('card',c.id),sushi);
+      if(!picks||!choose('card',c.id))continue;
+      b.onclick=()=>picks.toggle(c.id,b);
+      FGDrag.bind(b,hit=>legal(picks.keys(c.id))?FGDrag.within(hit,table):null,
+        ()=>play(picks.keys(c.id)),()=>picks.nodes(c.id,b),picks.clear);
+    }
+    if(picks)cardElement(hand,'button',sushi?'Pick selected dishes':'Trade selected cards','castle-action').onclick=()=>play(picks.all());
     const actions=cardElement(hand,'div','','castle-row');
     v.choices.forEach((m,i)=>{
       if(m.card==null && m.target==null) cardElement(actions,'button',m.label,'castle-action').onclick=()=>submit(i);
@@ -198,6 +218,22 @@
   const baseAction=applyFamilyAction,baseBot=fgBot;
   applyFamilyAction=function(pid,a){
     const rules=tableGames.get(gameState.mode);
+    if(a?.type==='specialGroup'){
+      const mode=gameState.mode,g=gameState.family,s=gameState.players.findIndex(p=>p.id===pid);
+      if(!['sushigo','sleepingqueens'].includes(mode)||gameState.status!=='playing'||!gameState.players[s]?.connected||
+        a.round!==g.id||!Array.isArray(a.ids)||a.ids.length<2||a.ids.length>5||new Set(a.ids).size!==a.ids.length)return;
+      const rack=gameState.players[s].rack,cards=a.ids.map(id=>rack.find(c=>c.id===id));
+      if(cards.includes(undefined))return;
+      if(mode==='sushigo'){
+        if(a.turn!==rules.turnToken(g,s)||!rules.canAct(g,s)||g.first[s]!=null||
+          cards.length!==2||!g.public.plates[s].some(c=>c.kind===11))return;
+        lock(g,s,a.ids.slice());
+      }else{
+        if(s!==gameState.turnIndex||!g.trade||a.turn!==g.turn||!validTrade(cards))return;
+        spend(g,rack,cards);endCourtTurn(g);
+      }
+      g.turn++;broadcastState();scheduleBotIfNeeded();return;
+    }
     if(!rules?.turnToken) return baseAction(pid,a);
     const s=gameState.players.findIndex(p=>p.id===pid),g=gameState.family;
     if(!gameState.players[s]?.connected || gameState.status!=='playing' || !rules.canAct(g,s) ||
@@ -259,6 +295,10 @@
     t.won[g.actor].push(a.queen);
     g.note=gameState.players[g.actor].name+' took the '+queens[a.queen][0]+' Queen.';
     endCourtTurn(g);
+  }
+  function validTrade(cards){
+    if(cards.length<2||cards.some(c=>!c.number))return false;
+    return cards.reduce((sum,c)=>sum+c.number,0)===2*Math.max(...cards.map(c=>c.number));
   }
   function tradeGroups(rack) {
     const nums=rack.filter(c=>c.number),groups=new Map();

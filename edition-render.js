@@ -224,7 +224,7 @@ function direct(panel,t,s,v){
   groups.forEach((map,src)=>{
     map.forEach((ix,to)=>{if(ix.length===1){handled.add(ix[0]);targets.add(to);}});
     if(![...map.values()].some(ix=>ix.length===1))return;
-    FGDrag.bind(src,el=>{for(const [to,ix] of map)if(ix.length===1&&el&&to.contains(el))return to;return null;},to=>submit(map.get(to)[0]));
+    FGDrag.bind(src,el=>{for(const [to,ix] of map)if(ix.length===1&&el&&to.contains(el))return to;return null;},to=>submit(map.get(to)[0]),()=>[src],id==="azul"?clear:null);
     src.tabIndex=0;src.setAttribute("role","button");
     src.addEventListener("click",e=>{e.stopPropagation();const ix=groups.get(selected)?.get(src);if(ix?.length===1){submit(ix[0]);return;}select(src);});
     src.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();src.click();}});

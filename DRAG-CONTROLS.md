@@ -31,3 +31,11 @@ Any irreversible turn action is not a draft and cannot be dragged back. The host
 Second-pass Chromium fixture: verified actual legal drops in Azul, Catan (initial settlement), Clue, Labyrinth, Sorry, Kings in the Corners, Sequence, Rat-a-Tat Cat, Old Maid, War and Slapjack; Pinochle two-card staging and individual return; Qwirkle two-tile placement and last-tile return; and Ticket to Ride payment-card group claim. Tests use controlled legal game states; they are not full-game or independent WAN tests. First Pinochle/Old Maid return/draw attempts during the card-dealing animation failed; the settled-card retests passed.
 
 Further card-table cases: Golf stock/discard pickup and direct card-to-own-slot placement; five-card draw private selected replacement-card draft and individual return before confirming Draw selected cards. The fixture verified Golf card-to-slot and poker two-card draft and return after card animation settled.
+
+## Group selection
+Click or tap each item to select it. Tap again to remove it. Hold a highlighted item for half a second and drag it to a legal destination. Release a stationary hold to clear the selection. Each turn, draft, pass and exchange keeps its own restrictions.
+
+- Select a legal hand play, crib discard, pass or replacement group. Pinochle and five-card draw also support group returns from their private staging areas.
+- Return selected Scrabble draft letters before Play. Return the newest Qwirkle draft tiles together, including every tile placed after the oldest one selected.
+- Use an entire legal Solitaire sequence or Kings in the Corners pile. Azul takes one color from one source. Ticket to Ride requires the exact route payment.
+- Select Yahtzee dice and use Hold selected or Release selected between rolls. Sleeping Queens accepts equal pairs and number equations. Sushi Go! permits a second dish when exchanging chopsticks already on your plate.

@@ -17,6 +17,15 @@
   }
   // Existing click selectors implement legal multi-card selection. A drop
   // commits the selected group, or selects the dragged card first.
+  function clearPressed(scope){
+    // Native selectors can redraw the hand after each toggle.
+    for(let i=0;i<53;i++){
+      const card=scope()?.querySelector('button[aria-pressed="true"]');
+      if(!card)return;
+      card.click();
+      if(card.isConnected&&card.getAttribute('aria-pressed')==='true')return;
+    }
+  }
   function staged(scope,target,re){
     for(const b of buttons(scope)){
       const selected=()=>b.getAttribute('aria-pressed')==='true';
@@ -24,7 +33,7 @@
         if(!selected())b.click();
         const control=action(hand()||scope,re);
         if(control)control.click();
-      },()=>selected()?[...scope.querySelectorAll('[aria-pressed="true"]')].filter(n=>n.matches(cards)):[b]);
+      },()=>selected()?[...scope.querySelectorAll('[aria-pressed="true"]')].filter(n=>n.matches(cards)):[b],()=>clearPressed(hand));
     }
   }
   standard('renderCastleTable',()=>{
@@ -35,7 +44,7 @@
     const own=panels().find(p=>p.dataset.backOwner===me?.id);
     if(own){for(const b of buttons(own).filter(b=>b.classList.contains('back')))bindClick(b,dest);
       for(const b of buttons(own).filter(b=>!b.classList.contains('back')))FGDrag.bind(b,el=>within(el,dest),()=>{if(b.getAttribute('aria-pressed')!=='true')b.click();action(hand(),/^Play selected cards$/)?.click();},
-      ()=>b.getAttribute('aria-pressed')==='true'?[...own.querySelectorAll('[aria-pressed="true"]')]:[b]);}
+      ()=>b.getAttribute('aria-pressed')==='true'?[...own.querySelectorAll('[aria-pressed="true"]')]:[b],()=>clearPressed(()=>panels().find(p=>p.dataset.backOwner===me?.id)));}
   });
   standard('renderHeartsTable',()=>{if(gameState.hearts.passing)staged(hand(),table(),/^Pass /);else buttons(hand()).forEach(b=>bindClick(b,table()));});
   standard('renderSpadesTable',()=>buttons(hand()).forEach(b=>bindClick(b,table())));
@@ -89,13 +98,15 @@
     visible.forEach((old,i)=>{
       const c=rack[i];let b=old;if(old.tagName!=='BUTTON'){b=document.createElement('button');b.className=old.className;b.innerHTML=old.innerHTML;old.replaceWith(b);visible[i]=b;}
       b.type='button';b.onclick=()=>{if(picked.has(c.id))picked.delete(c.id);else if(picked.size+v.selectedPass.length<4)picked.add(c.id);refresh();};
-      FGDrag.bind(b,el=>within(el,draft),()=>send(picked.has(c.id)?[...picked]:[c.id],false),()=>picked.has(c.id)?visible.filter((_,j)=>picked.has(rack[j].id)):[b]);
+      FGDrag.bind(b,el=>within(el,draft),()=>send(picked.has(c.id)?[...picked]:[c.id],false),()=>picked.has(c.id)?visible.filter((_,j)=>picked.has(rack[j].id)):[b],()=>{picked.clear();refresh();});
     });
+    const returning=FGDrag.selection();
     v.selectedPass.forEach(c=>{
       const b=cardElement(draft,'button',fgName(c),'castle-card'+([1,2].includes(c.suit)?' red':''));
-      b.type='button';b.title='Return '+fgName(c)+' to hand';b.onclick=()=>send([c.id],true);
-      FGDrag.bind(b,el=>el&&!draft.contains(el)?(within(el,h)||within(el,$("card-hand-dock"))):null,()=>send([c.id],true));
+      b.type='button';b.title='Return '+fgName(c)+' to hand';b.onclick=()=>returning.toggle(c.id,b);
+      FGDrag.bind(b,el=>el&&!draft.contains(el)?(within(el,h)||within(el,$("card-hand-dock"))):null,()=>send(returning.keys(c.id),true),()=>returning.nodes(c.id,b),returning.clear);
     });
+    if(v.selectedPass.length){const back=cardElement(draft,'button','Return selected','castle-action');back.onclick=()=>send(returning.all(),true);}
     const stage=cardElement(draft,'button','Stage selected','castle-action');stage.onclick=()=>send([...picked],false);
     for(const p of h.querySelectorAll('p,small'))if(/^(Selected \d+ of 4|Select by selecting)/.test(text(p)))p.remove();
     action(h,/^Reset selection$/)?.remove();
@@ -123,17 +134,24 @@
     if(!cards.length)return;
     const tray=cardElement(table(),'div','','castle-row poker-draft');tray.style.cssText='min-height:3rem;padding:.35rem;border:1px dashed #e9d290;border-radius:8px';
     cardElement(tray,'strong','Your replacement draft');
-    const staged=new Map();
+    const staged=new Map(),returning=FGDrag.selection();
     function stage(card){
       if(staged.has(card))return;
       if(card.getAttribute('aria-pressed')!=='true')card.click();
       const copy=cardElement(tray,'button',fgName(me.rack[cards.indexOf(card)]),'castle-card'+(card.classList.contains('red')?' red':''));
-      copy.type='button';copy.title='Return card to hand';card.style.visibility='hidden';staged.set(card,copy);
+      copy.type='button';copy.title='Return card to hand';card.style.visibility='hidden';
       function back(){card.style.visibility='';copy.remove();staged.delete(card);if(card.getAttribute('aria-pressed')==='true')card.click();}
-      copy.onclick=back;FGDrag.bind(copy,hit=>within(hit,h)||within(hit,$('card-hand-dock')),back);
+      staged.set(card,{copy,back});
+      copy.onclick=()=>returning.toggle(card,copy);
+      FGDrag.bind(copy,hit=>within(hit,h)||within(hit,$('card-hand-dock')),()=>{
+        const keys=returning.keys(card);returning.clear();for(const k of keys)staged.get(k)?.back();
+      },()=>returning.nodes(card,copy),returning.clear);
     }
+    cardElement(tray,'button','Return selected','castle-action').onclick=()=>{
+      const keys=returning.all();returning.clear();for(const k of keys)staged.get(k)?.back();
+    };
     const selected=()=>cards.filter(b=>b.getAttribute('aria-pressed')==='true'&&!staged.has(b));
-    cards.forEach(card=>FGDrag.bind(card,hit=>within(hit,tray),()=>{const group=selected();(group.includes(card)?group:[card]).forEach(stage);},()=>selected().includes(card)?selected():[card]));
+    cards.forEach(card=>FGDrag.bind(card,hit=>within(hit,tray),()=>{const group=selected();(group.includes(card)?group:[card]).forEach(stage);},()=>selected().includes(card)?selected():[card],()=>{for(const b of selected())b.click();}));
   }
   let key='',chosen=[];
   const groupModes=new Set(['president','yaniv','rummy500','canasta']);
@@ -189,7 +207,7 @@
           if(t===hand()){chosen=chosen.filter(id=>id!==c.id);refresh();return;}
           const ids=chosen.includes(c.id)?chosen:[c.id],matches=choicesFor(ids);
           if(matches.length===1){chosen=[];sendAction({type:'familyMove',round:view.id,turn:view.turn,choice:matches[0]});}
-        },()=>chosen.includes(c.id)?visible.filter((n,j)=>chosen.includes(sorted[j].id)):[b]);
+        },()=>chosen.includes(c.id)?visible.filter((n,j)=>chosen.includes(sorted[j].id)):[b],()=>{chosen=[];refresh();});
       });
       refresh();
       const confirm=cardElement(hand(),'button','Play selected cards','castle-action');
