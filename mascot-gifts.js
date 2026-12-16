@@ -1,10 +1,11 @@
 // A seat-side reaction. The normal reaction queue owns and removes its layer.
-function handGiftVisit({layer,visitor,balloon},badge,still,phrase){
-  const rect=badge?.firstElementChild?.getBoundingClientRect()||badge?.getBoundingClientRect();
-  const size=Math.min(100,Math.max(42,rect?.width||64));
+function handGiftVisit({layer,visitor,balloon},portrait,still,phrase){
+  const anchor=portrait?.classList.contains('studio-pet')?portrait.lastElementChild:portrait;
+  const rect=anchor?.getBoundingClientRect();
+  const size=rect?.width||64;
   const x=rect?rect.left+rect.width/2:innerWidth/2;
   const y=rect?rect.top+rect.height/2:innerHeight*.55;
-  const side=x<innerWidth/2?1:-1;
+  const side=x+size*1.65<=innerWidth?1:-1;
   const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
   const beside=clamp(x+side*size*1.12,size/2,innerWidth-size/2);
   const from=clamp(beside+side*size*.65,size/2,innerWidth-size/2);

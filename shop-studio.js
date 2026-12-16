@@ -200,6 +200,9 @@
   function decorate(){
     if(!gameState)return;
     const lobby=gameState.status==='lobby';
+    const maxPets=Math.max(1,...gameState.players.map(p=>equippedPets(p).length));
+    $('screen-game').style.setProperty('--roster-pet-count',String(maxPets));
+    $('screen-game').toggleAttribute('data-wide-mascots',maxPets>1);
     const seatsByOwner=new Map();
     if(!lobby){
       const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat,.disc-player,.at-seats > [data-back-owner],.candy-seat,.word-side > [data-back-owner],.y-paper th[data-back-owner]';
@@ -218,7 +221,9 @@
       for(const el of containers){
         if(!el)continue;
         let badge=el.querySelector(':scope > .studio-pet');
-        if(!pets.length){badge?.remove();continue;}
+        if(!pets.length){badge?.remove();el.classList.remove('studio-seat');el.style.removeProperty('--seat-pet-count');delete el.dataset.seatPets;continue;}
+        el.style.setProperty('--seat-pet-count',String(pets.length));
+        el.dataset.seatPets=String(pets.length);
         if(!badge){badge=node('span',null,'studio-pet');el.classList.add('studio-seat');el.append(badge);}
         badge.toggleAttribute('data-local-pet',p.id===myPlayerId);
         if(badge.dataset.team!==pets.join(' ')){
@@ -309,6 +314,12 @@
       return r.width && r.height && r.bottom>0 && r.right>0 && r.left<innerWidth && r.top<innerHeight;
     });
   }
+  function rightmostPortrait(){return localBadge()?.lastElementChild;}
+  function portraitBounds(portrait){
+    if(!portrait)return;
+    const row=portrait.parentElement.getBoundingClientRect(),size=row.height;
+    return {left:row.right-size,right:row.right,top:row.top,bottom:row.bottom,width:size,height:size};
+  }
   function createVisit(name,id,caption,seated=false,still=false){
     const layer=node('div',null,'poke-layer');
     const visitor=node('span',null,'poke-visitor');
@@ -346,8 +357,29 @@
     const gift=item.phrase==='For You!!!'||item.phrase==='HUG';
     const visit=createVisit(item.name,item.pet,item.phrase,!gift,item.still);
     const {layer}=visit;
-    if(gift)handGiftVisit(visit,localBadge(),item.still||wallet.stillMascot,item.phrase);
-    else layer.classList.add('mascot-reaction');
+    if(gift)handGiftVisit(visit,rightmostPortrait(),item.still||wallet.stillMascot,item.phrase);
+    else {
+      layer.classList.add('mascot-reaction');
+      const portrait=rightmostPortrait(),rect=portraitBounds(portrait);
+      if(rect){
+        // Place the reaction immediately to the right of the last mascot,
+        // or above/below it when the right edge is too close.
+        const size=rect.width;
+        const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+        const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
+        const fitsRight=rect.right+size+8<=innerWidth;
+        const cx=fitsRight?rect.right+size/2+5:x;
+        const cy=fitsRight?y:(rect.bottom+size+8<=innerHeight?rect.bottom+size/2+5:rect.top-size/2-5);
+        layer.classList.add('seat-reaction');
+        layer.style.setProperty('--reaction-x',bound(cx,size/2,innerWidth-size/2)+'px');
+        layer.style.setProperty('--reaction-y',bound(cy,size/2,innerHeight-size/2)+'px');
+        layer.style.setProperty('--portrait',size+'px');
+        const bx=bound(cx-visit.balloon.offsetWidth/2,4,innerWidth-visit.balloon.offsetWidth-4);
+        const by=bound(cy-size/2-visit.balloon.offsetHeight-6>=4?cy-size/2-visit.balloon.offsetHeight-6:cy+size/2+6,4,innerHeight-visit.balloon.offsetHeight-4);
+        layer.style.setProperty('--reaction-balloon-x',bx+'px');
+        layer.style.setProperty('--reaction-balloon-y',by+'px');
+      }
+    }
     layer.dataset.sender=item.sender;
     if(!item.pet)layer.classList.add('words-only');
     reactionLayer=layer;
@@ -374,9 +406,9 @@
     activePoke?.stop();
     const effect=mascotPokes.get(effectId);
     const {layer,visitor,balloon}=createVisit(name,id,effect.caption);
-    const width=innerWidth,height=innerHeight,badge=localBadge(),anchor=badge?.getBoundingClientRect();
+    const width=innerWidth,height=innerHeight,portrait=rightmostPortrait(),anchor=portraitBounds(portrait);
     const x=anchor?anchor.left+anchor.width/2:width/2,y=anchor?anchor.top+anchor.height/2:height*.48;
-    // The entire badge is the footprint of one full-size seated mascot.
+    // Only the rightmost seated mascot is the target.
     if(anchor)visitor.style.width=anchor.width+'px';
     const visitorsize=visitor.offsetWidth;
     const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -406,16 +438,14 @@
       after(effect.stillDuration||5000,stop);return;
     }
     balloon.hidden=true;
-    const pets=myPets();
-    const targets=pets.map((pet,i)=>{
-      const rect=badge?.children[i]?.getBoundingClientRect();
-      const size=rect?.width||30;
-      const cx=rect?rect.left+rect.width/2:x+(pets.length<2?0:(i%2-.5)*size);
-      const cy=rect?rect.top+rect.height/2:y+(pets.length<3?0:(Math.floor(i/2)-.5)*size);
-      const sprite=node('span',null,'poke-roller');paintMascot(sprite,pet);
-      sprite.style.width=size+'px';move(sprite,cx,cy);sprite.hidden=true;
-      layer.prepend(sprite);return {sprite,cx,cy,size};
-    });
+    const pet=portrait?.dataset.pet;
+    const targets=pet&&anchor?[(()=>{
+      const sprite=node('span',null,'poke-roller');
+      paintMascot(sprite,pet);
+      sprite.style.width=anchor.width+'px';move(sprite,x,y);sprite.hidden=true;
+      layer.prepend(sprite);
+      return {sprite,cx:x,cy:y,size:anchor.width};
+    })()]:[];
     function impact(){
       balloon.hidden=false;
       document.body.classList.add('poke-rolling');
