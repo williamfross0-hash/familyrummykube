@@ -2,7 +2,7 @@
 
 Direct drag is a gesture alternative to an existing legal action, not an override of the game rules. Invalid or out-of-turn drops do not commit moves. A committed trick, discard, chess/checkers move or domino placement cannot be taken back. Existing click/keyboard controls remain as accessible alternatives.
 
-- Click or tap a tile in a sorted run or group to select it alone. Hold it for half a second to highlight the whole set, then drag any highlighted tile onto the table. To take tiles back, drag one tile you played this turn to your rack, or hold it to highlight all the tiles you played in that table set and drag them back together. Tiles from earlier turns stay on the table.
+- Click or tap tiles one at a time to highlight them. Click a highlighted tile again to remove it from the selection. Hold any highlighted tile for half a second and drag to move all selected tiles together. Hold and release without dragging to clear the selection. To return tiles to your rack, select tiles you played this turn, even across different table sets.
 - Chess/checkers: drag one legal piece onto a legal square; pawn promotion still prompts for the promotion piece.
 - Solitaire: drag a legal card or ordered run to a column or foundation; undo remains available.
 - Go, Connect Four and Reversi: drag a stone/disc from your own supply to a legal intersection, column or square.
