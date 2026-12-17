@@ -90,3 +90,8 @@ For multiplayer, check seat-private views, duplicate delivery, rejoining during 
 | War | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | Yahtzee | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | Yaniv | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+
+## Shop and birthday checks
+
+- Open the same category with two profiles that own different items. Confirm each sees its owned and equipped items first, then the remaining catalog. Buy an item and check its new position, preview and filters. Check adopted mascots in Seat mascots.
+- Check the birthday and the first visit on days seven and eight. The birthday and day-seven visits qualify, day eight is too late, and returning again never repeats the greeting for that birthday.

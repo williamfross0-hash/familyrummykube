@@ -177,10 +177,12 @@
     panel('Seat mascots');
     const pets=myPets();
     dlg.append(node('p',pets.length+' of 4 equipped. Select an equipped mascot to remove it.'));
-    for(const id of mascotIds){
-      if(id===mascotIds[0])dlg.append(node('h3','Troll dolls'));
-      if(id===cartoonCollections[0].id)dlg.append(node('h3','Cartoon characters'));
-      if(id==='fox')dlg.append(node('h3','Animals'));
+    const ownsMascot=id=>!!owned(catalog.get('Mascot/'+id));
+    const sortedIds=[...mascotIds].sort((a,b)=>Number(ownsMascot(b))-Number(ownsMascot(a)));
+    let lastGroup;
+    for(const id of sortedIds){
+      const group=ownsMascot(id)?'Owned mascots':Object.hasOwn(dolls,id)?'Troll dolls':cartoonById.has(id)?'Cartoon characters':'Animals';
+      if(group!==lastGroup){dlg.append(node('h3',group));lastGroup=group;}
       const item=catalog.get('Mascot/'+id);
       const equipped=pets.includes(id);
       const full=pets.length===4;
