@@ -16,7 +16,9 @@
     let year=now.getFullYear();
     if(anniversary(year)>today)year--;
     const date=anniversary(year);
-    if(date<birth)return null;
+    const lastDay=new Date(date+'T12:00:00');
+    lastDay.setDate(lastDay.getDate()+7);
+    if(date<birth || today>localDate(lastDay))return null;
     return {year:String(year),date,today};
   }
   // Original two-bar elephant march: clipped bass steps and a bouncing reed melody.
@@ -52,11 +54,11 @@
     else {layer.append(button);ctx.resume().then(play).catch(()=>{});}
     setTimeout(()=>ctx.close().catch(()=>{}),9000);
   }
-  function greeting(){
+  function greeting(visit){
     const layer=document.createElement('div');
     layer.className='birthday-hello';
     layer.setAttribute('role','status');
-    const words=document.createElement('strong');words.textContent='Happy Birthday';
+    const words=document.createElement('strong');words.textContent=visit.today===visit.date?'Happy Birthday':'Happy Belated Birthday';
     layer.append(words);document.body.append(layer);
     const colors=['#ff7189','#ffd058','#70dbc8','#ba9aff','#80bdff'];
     setTimeout(()=>{
@@ -88,7 +90,7 @@
         if(!visit || db.read('birthdayGreetingYear')===visit.year)return;
         if(db.read('birthdayAwardYear')===visit.year && visit.today!==visit.date)return;
         db.writeFields({birthdayGreetingYear:visit.year,birthdayVisitDay:visit.today});
-        try{await db.flush();greeting();}catch{/* Profile save recovery is shown by the profile service. */}
+        try{await db.flush();greeting(visit);}catch{/* Profile save recovery is shown by the profile service. */}
       }));
     }
     function watch(){
@@ -116,7 +118,7 @@
 
     const panel=document.querySelector('[data-shop-section="profile"]');
     const form=document.createElement('form');form.className='birthday-profile';
-    form.innerHTML='<label>Birthdate (optional) <input type="date" autocomplete="bday"></label><button type="submit">Save birthdate</button><small>On your birthday or your first visit afterward, your first win with a winner celebration earns 500,000 Family Coins and a cake for the table. Your birthdate stays in your profile. Clear the date and save to remove it.</small><p role="status"></p>';
+    form.innerHTML='<label>Birthdate (optional) <input type="date" autocomplete="bday"></label><button type="submit">Save birthdate</button><small>On your birthday or your first visit within the next seven days, your first win with a winner celebration earns 500,000 Family Coins and a cake for the table. Your birthdate stays in your profile. Clear the date and save to remove it.</small><p role="status"></p>';
     panel.append(form);
     const field=form.querySelector('input'),status=form.querySelector('p'),btn=form.querySelector('button');
     field.max=localDate(new Date());field.value=profile()?.read('birthdate')||'';
