@@ -150,6 +150,76 @@
     }
     return originalValidateSet(tiles,modeId);
   };
+  // The set validator also accepts permutations. Bots must lay out the actual
+  // sequence, including the slot represented by a joker.
+  function botExtension(tiles, tile) {
+    const cfg = GAME_MODES[gameState.mode];
+    const end = [...tiles, tile];
+    const result = validateSet(end, gameState.mode);
+    if (result.valid && (result.type === 'group' || result.type === 'mirror')) return end;
+    if (validateRunSequence(end, cfg).valid) return end;
+    const front = [tile, ...tiles];
+    if (validateRunSequence(front, cfg).valid || validateSet(front, gameState.mode).type === 'mirror') return front;
+    if (!result.valid || end.some(t => t.jokerType && t.jokerType !== 'classic')) return null;
+    const numbered = new Map(end.filter(t => !t.jokerType).map(t => [t.number,t]));
+    const jokers = end.filter(t => t.jokerType);
+    if (numbered.size + jokers.length !== end.length) return null;
+    for (let start = 1; start <= (cfg.wrapAround ? 13 : 14 - end.length); start++) {
+      let j = 0;
+      const sequence = Array.from({length:end.length}, (_,i) =>
+        numbered.get((start + i - 1) % 13 + 1) || jokers[j++]);
+      if (j === jokers.length && validateRunSequence(sequence, cfg).valid) return sequence;
+    }
+    return null;
+  }
+  window.extendBotTileSets = function(bot) {
+    let played = false;
+    for (let i = 0; i < bot.rack.length;) {
+      const tile = bot.rack[i];
+      let sequence;
+      const target = !tile.jokerType && gameState.board.find(set =>
+        (sequence = botExtension(set.tiles, tile)));
+      if (!target) { i++; continue; }
+      target.tiles = sequence;
+      bot.rack.splice(i, 1);
+      gameState.turnPlacedTileIds.push(tile.id);
+      played = true;
+      i = 0; // An extension can make an earlier rack tile playable.
+    }
+    return played;
+  };
+
+  // Partnership Gin tables have independent clocks. Re-scheduling after a
+  // move on the other table must not restart a bot's ten seconds.
+  const ginClocks = new WeakMap();
+  window.scheduleTimedGinBots = function() {
+    const g = gameState.gin;
+    const now = performance.now();
+    let next = Infinity;
+    for (const table of g.tables) {
+      const player = gameState.players[table.actor];
+      if (table.phase === 'done' || !player?.isBot) { ginClocks.delete(table); continue; }
+      let clock = ginClocks.get(table);
+      if (!clock || clock.actor !== table.actor) {
+        clock = {actor:table.actor, due:now + 10000};
+        ginClocks.set(table, clock);
+      }
+      next = Math.min(next, clock.due);
+    }
+    if (!Number.isFinite(next)) return;
+    botTimeout = setTimeout(() => {
+      if (!isHost || gameState?.gin !== g || gameState.status !== 'playing' || gameState.tableWait) return;
+      const i = g.tables.findIndex(t => {
+        const clock = ginClocks.get(t);
+        return clock && t.actor === clock.actor && clock.due <= performance.now();
+      });
+      if (i < 0) { scheduleBotIfNeeded(); return; }
+      const table = g.tables[i], player = gameState.players[table.actor];
+      if (player.isBot && table.phase !== 'done')
+        applyGinAction(player.id, {...ginBotAction(player.rack,table), round:g.id, table:i, turn:table.turn});
+    }, Math.max(0, next - now));
+  };
+
   // Pick the first player by drawing numbered tiles, with tied high draws
   // settled randomly. The actual shuffled pool is unchanged.
   window.chooseTileStarter=function(deck,playerCount){

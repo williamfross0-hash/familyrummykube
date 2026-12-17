@@ -26,7 +26,68 @@
       if(card.isConnected&&card.getAttribute('aria-pressed')==='true')return;
     }
   }
+  let nativeTurn='',nativeStaged=new Set(),nativeReturning=new Set();
+  function nativeDraft(scope,target){
+    const mode=gameState.mode, state=gameState[mode];
+    const turn=[gameState.code,mode,gameState.roundNumber,gameState.turnIndex,state?.id,state?.turn,state?.phase,state?.passing].join('/');
+    if(nativeTurn!==turn){nativeTurn=turn;nativeStaged.clear();nativeReturning.clear();}
+    const entries=buttons(scope).map((button,i)=>({
+      button, home:button.parentElement, id:button.dataset.piece || [button.title,text(button),i].join('/')
+    }));
+    const tray=cardElement(table(),'div','','castle-row');
+    tray.setAttribute('aria-label','Staged cards');
+    const selected=e=>e.button.getAttribute('aria-pressed')==='true';
+    for(const id of nativeStaged){
+      if(!entries.some(e=>e.id===id && selected(e))){nativeStaged.delete(id);nativeReturning.delete(id);}
+    }
+    function refresh(){
+      for(const {button,home,id} of entries){
+        const parent=nativeStaged.has(id)?tray:home;
+        if(button.parentElement!==parent)parent.append(button);
+        button.toggleAttribute('data-fg-selected',nativeReturning.has(id));
+      }
+      tray.hidden=!nativeStaged.size;
+    }
+    for(const entry of entries){
+      const {button,id}=entry;
+      button.dataset.fgDraftKey=id;
+      button.addEventListener('click',event=>{
+        if(!nativeStaged.has(id))return;
+        event.stopImmediatePropagation();event.preventDefault();
+        if(nativeReturning.has(id))nativeReturning.delete(id);else nativeReturning.add(id);
+        refresh();
+      },true);
+      const group=()=>nativeStaged.has(id)
+        ? (nativeReturning.has(id)?entries.filter(e=>nativeReturning.has(e.id)):[entry])
+        : (selected(entry)?entries.filter(e=>selected(e)&&!nativeStaged.has(e.id)):[entry]);
+      FGDrag.bind(button,hit=>nativeStaged.has(id)?within(hit,scope)||within(hit,$('card-hand-dock')):within(hit,tray)||within(hit,target),()=>{
+        const moving=group();
+        if(nativeStaged.has(id)){
+          for(const e of moving){nativeStaged.delete(e.id);nativeReturning.delete(e.id);}
+          refresh();
+          for(const e of moving){
+            const current=hand()?.querySelector('[data-fg-draft-key="'+CSS.escape(e.id)+'"]');
+            if(current?.getAttribute('aria-pressed')==='true')current.click();
+          }
+        }else{
+          if(!selected(entry)){
+            button.click();
+            const fresh=hand()?.querySelector('[data-fg-draft-key="'+CSS.escape(id)+'"]');
+            if(fresh?.getAttribute('aria-pressed')!=='true')return;
+            nativeStaged.add(id);
+            if(fresh!==button){renderGameTable();return;}
+          }else for(const e of moving)nativeStaged.add(e.id);
+          refresh();
+        }
+      },()=>group().map(e=>e.button),()=>{
+        if(nativeStaged.has(id)){nativeReturning.clear();refresh();}
+        else clearPressed(hand);
+      });
+    }
+    refresh();
+  }
   function staged(scope,target,re){
+    if(target && gameState.mode!=='gin')return nativeDraft(scope,target);
     for(const b of buttons(scope)){
       const selected=()=>b.getAttribute('aria-pressed')==='true';
       FGDrag.bind(b,el=>within(el,target),()=>{
@@ -153,7 +214,7 @@
     const selected=()=>cards.filter(b=>b.getAttribute('aria-pressed')==='true'&&!staged.has(b));
     cards.forEach(card=>FGDrag.bind(card,hit=>within(hit,tray),()=>{const group=selected();(group.includes(card)?group:[card]).forEach(stage);},()=>selected().includes(card)?selected():[card],()=>{for(const b of selected())b.click();}));
   }
-  let key='',chosen=[];
+  let key='',chosen=[],draftIds=[];
   const groupModes=new Set(['president','yaniv','rummy500','canasta']);
   const original=renderFamily;
   renderFamily=function(me){
@@ -175,7 +236,7 @@
     }
     if(groupModes.has(mode)&&view.choices.some(m=>/^(?:Play|Discard|Meld|Open ·) /.test(m.label))){
       const k=[gameState.code,mode,view.id,view.turn].join('/');
-      if(key!==k){key=k;chosen=[];}
+      if(key!==k){key=k;chosen=[];draftIds=[];}
       const row=hand().querySelector('.castle-row');
       const visible=Array.from(row?.querySelectorAll('.castle-card:not(.back)')||[]);
       const sorted=me.rack.slice().sort((a,b)=>a.suit-b.suit||a.rank-b.rank);
@@ -192,26 +253,47 @@
           return body.trim().split(/\s+/).sort().join('|')===wanted?[i]:[];
         });
       }
-      const refresh=()=>visible.forEach((b,i)=>{b.toggleAttribute('data-fg-selected',chosen.includes(sorted[i].id));b.setAttribute('aria-pressed',String(chosen.includes(sorted[i].id)));});
+      const draft=cardElement(table(),'div','','castle-row');
+      draft.setAttribute('aria-label','Cards staged for play');
+      const confirm=cardElement(hand(),'button','Play selected cards','castle-action');
+      const ids=sorted.map(card=>card.id);
+      chosen=chosen.filter(id=>ids.includes(id));
+      draftIds=draftIds.filter(id=>ids.includes(id));
+      function refresh(){
+        visible.forEach((button,i)=>{
+          const id=ids[i], parent=draftIds.includes(id)?draft:row;
+          if(button.parentElement!==parent)parent.append(button);
+          button.toggleAttribute('data-fg-selected',chosen.includes(id));
+          button.setAttribute('aria-pressed',String(chosen.includes(id)));
+        });
+        draft.hidden=!draftIds.length;
+        confirm.textContent=draftIds.length?'Play staged cards':'Play selected cards';
+      }
       visible.forEach((old,i)=>{
-        const c=sorted[i],eligible=view.choices.some(m=>m.card===c.id||m.label.includes(fgName(c)));
-        if(!eligible)return;
-        let b=old;
-        if(b.tagName!=='BUTTON'){b=document.createElement('button');b.className=old.className;b.innerHTML=old.innerHTML;old.replaceWith(b);visible[i]=b;}
-        b.type='button';b.onclick=()=>{chosen=chosen.includes(c.id)?chosen.filter(id=>id!==c.id):[...chosen,c.id];refresh();};
-        FGDrag.bind(b,el=>{
-          if(within(el,hand()))return hand();
-          if(!within(el,table()))return null;
-          const ids=chosen.includes(c.id)?chosen:[c.id];return choicesFor(ids).length===1?table():null;
-        },t=>{
-          if(t===hand()){chosen=chosen.filter(id=>id!==c.id);refresh();return;}
-          const ids=chosen.includes(c.id)?chosen:[c.id],matches=choicesFor(ids);
-          if(matches.length===1){chosen=[];sendAction({type:'familyMove',round:view.id,turn:view.turn,choice:matches[0]});}
-        },()=>chosen.includes(c.id)?visible.filter((n,j)=>chosen.includes(sorted[j].id)):[b],()=>{chosen=[];refresh();});
+        const id=ids[i], button=document.createElement('button');
+        button.type='button';button.className=old.className;
+        button.innerHTML=old.innerHTML;button.title=old.title;button.dataset.piece=id;
+        old.replaceWith(button);visible[i]=button;
+        const group=()=>chosen.includes(id)?chosen:[id];
+        button.onclick=()=>{
+          if(chosen.length && draftIds.includes(chosen[0])!==draftIds.includes(id))chosen=[];
+          chosen=chosen.includes(id)?chosen.filter(k=>k!==id):[...chosen,id];
+          refresh();
+        };
+        FGDrag.bind(button,hit=>draftIds.includes(id)
+          ? within(hit,hand())||within(hit,$('card-hand-dock'))
+          : within(hit,table()),()=>{
+          const moved=group();
+          draftIds=draftIds.includes(id)?draftIds.filter(k=>!moved.includes(k)):[...draftIds,...moved];
+          chosen=[];refresh();
+        },()=>group().map(k=>visible[ids.indexOf(k)]),()=>{chosen=[];refresh();});
       });
       refresh();
-      const confirm=cardElement(hand(),'button','Play selected cards','castle-action');
-      confirm.onclick=()=>{const matches=choicesFor(chosen);if(matches.length!==1)return showToast('Select a legal group or one legal card.','warn');chosen=[];sendAction({type:'familyMove',round:view.id,turn:view.turn,choice:matches[0]});};
+      confirm.onclick=()=>{
+        const matches=choicesFor(draftIds.length?draftIds:chosen);
+        if(matches.length!==1)return showToast('Select a legal play before confirming.','warn');
+        sendAction({type:'familyMove',round:view.id,turn:view.turn,choice:matches[0]});
+      };
       return result;
     }
     // Card actions with a single unambiguous source. Target-only/deck

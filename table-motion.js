@@ -121,7 +121,7 @@
     const frames=tile ? [pose(1,0,0,0,1),pose(0,0,0,0,1)] :
       [pose(1,0,32,-78,.86),pose(.64,arc*.9,-13,-38,1.06),
        pose(.31,arc,-16,14,1.1),pose(.08,arc*.42,4,7,1.04),pose(0,0,0,0,1)];
-    const animation=flight.animate(frames,{duration:queue.length>7?115:queue.length>1?153:245,
+    const animation=flight.animate(frames,{duration:queue.length>7?230:queue.length>1?306:490,
       easing:tile?'cubic-bezier(.18,.65,.28,1)':'cubic-bezier(.22,.44,.36,1)',fill:'forwards'});
     return {flight,animation};
   }

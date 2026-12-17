@@ -7,9 +7,9 @@ Direct drag is a gesture alternative to an existing legal action, not an overrid
 - Solitaire: drag a legal card or ordered run to a column or foundation; undo remains available.
 - Go, Connect Four and Reversi: drag a stone/disc from your own supply to a legal intersection, column or square.
 - Domino variants: drop a playable domino on a legal end, branch or train; the host recomputes legal choices.
-- Hearts/Castle/Cribbage: use the existing legal multi-card selection and drag to commit the group. Trick and pegging phases use single-card play.
+- Hearts/Castle/Cribbage: click individual cards, drag the selection onto the table, and use the game's play, pass, or crib button to confirm. Before confirmation, select staged cards and drag them back to the hand. Trick and pegging phases use single-card play.
 - UNO, Spades, Gin, Skip-Bo and eligible card-based Family table renderers: drag playable cards onto the table or pile; some staged actions still require a destination choice.
-- President, Yaniv, Rummy 500 and Canasta: select multiple eligible cards and drag to submit an exact, unambiguous legal group choice. The original controls still handle other move types or ambiguous choices.
+- President, Yaniv, Rummy 500 and Canasta: click any cards in the hand and drag them together to the table. Select staged cards and drag them back to revise the play. Choose Play staged cards to submit a legal group. The original controls still handle other move types or ambiguous choices.
 - Scrabble: select tiles in order and drag onto a row/column. Draft tiles can move or return to the rack before Play. The original typed-word control remains for blanks and accessibility.
 - Qwirkle: drag the selected legal tile into the grid; return the most recent uncommitted tile to the rack/side panel. Blokus and Carcassonne: drag the selected piece/orientation preview to a legal origin.
 - Automatic movement, hidden-card picking, bidding, dice, voting, memory matching, and adventure interactions retain their existing rule-specific controls.

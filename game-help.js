@@ -71,7 +71,7 @@ for (const [id, opening, special] of [
   'Empty your rack. Make groups of three or four equal numbers in different colors, or runs of at least three consecutive numbers in one color.',
   'For your first play, use only your own tiles and put down at least '+opening+' points in valid sets. After that you may add tiles or rearrange sets. Leave every set valid when you end your turn.',
   'Select rack tiles in playing order; tap or click again to deselect. Drag any selected tile to the open table to create a set, or to an existing set to add the selection. Click or tap tiles one at a time to highlight them. Click a highlighted tile again to remove it from the selection. Hold any highlighted tile for half a second and drag to move all selected tiles together. Hold and release without dragging to clear the selection. To return tiles to your rack, select tiles you played this turn, even across different table sets.',
-  special+' If you cannot play, choose Draw Tile. Draw one and your turn ends.',
+  special+' Choose End Turn after a valid play. If you play no tiles, End Turn draws one and passes. An empty pool means you pass without drawing.',
   'At timeout, completed legal independent sets stay. Unfinished moves return or are restored. The opening points still apply. If no legal play remains, '+(id==='tournament'?'draw three tiles.':'draw one tile, or three for an unfinished or insufficient meld.'),
   'When nobody can play and the pool is empty, the lowest rack value wins. Each opponent loses only the difference from the winner’s rack value.'
 ];

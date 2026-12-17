@@ -29,8 +29,6 @@ const FGDrag=(()=>{
     if(!valid(g)){clear();return;}
     if(!g.ghost&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8)return;
     if(!g.ghost){
-      if(g.skipped)return;
-      if(g.config.cancel&&g.config.group().length>1&&performance.now()-g.started<500){g.skipped=true;return;}
       const ghost=document.createElement('div');ghost.className='fg-drag-ghost';ghost.setAttribute('aria-hidden','true');
       for(const node of g.config.group()){
         const clone=node.cloneNode(true),r=node.getBoundingClientRect();clone.removeAttribute('id');clone.removeAttribute('data-incoming');
@@ -45,8 +43,8 @@ const FGDrag=(()=>{
   document.addEventListener('pointerup',e=>{
     const g=gesture;if(!g||g.id!==e.pointerId)return;
     const moved=!!g.ghost,t=moved&&valid(g)?g.config.resolve(targetAt(e.clientX,e.clientY)):null;
-    const cancel=!moved&&!g.skipped&&g.config.cancel&&valid(g)&&performance.now()-g.started>=500;
-    clear();if(!moved&&!cancel&&!g.skipped)return;e.preventDefault();block={until:performance.now()+400,x:e.clientX,y:e.clientY};
+    const cancel=!moved&&g.config.cancel&&valid(g)&&performance.now()-g.started>=500;
+    clear();if(!moved&&!cancel)return;e.preventDefault();block={until:performance.now()+400,x:e.clientX,y:e.clientY};
     if(cancel)g.config.cancel();else if(t)g.config.commit(t);
   },true);
   document.addEventListener('contextmenu',e=>{if(gesture?.config.cancel&&gesture.el.contains(e.target))e.preventDefault();},true);

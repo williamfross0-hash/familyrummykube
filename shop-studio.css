@@ -100,6 +100,13 @@
   background:inherit;border:solid #f2be58;border-width:3px 3px 0 0;
   transform:translateY(-50%) rotate(45deg);border-radius:0 4px 0 0;
 }
+.mascot-cheer[data-trigger="timed"] .cheer-words {
+  font-size:clamp(13px,1.05vw,19.5px);
+}
+@media(max-width:600px),(max-height:500px){
+  .mascot-cheer[data-trigger="timed"] .cheer-words {font-size:13px}
+}
+.mascot-cheer[data-trigger="timed"] .cheer-pet {width:calc(var(--cheer-size) / 2)}
 .cheer-pet {width:var(--cheer-size);aspect-ratio:1;flex:none;display:block}
 .cheer-pet img {display:block;width:100%;height:100%;object-fit:contain}
 @media(prefers-reduced-motion:no-preference){
@@ -374,3 +381,18 @@
 .poke-smiley-standin{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);width:clamp(44px,7vmin,72px);aspect-ratio:1;pointer-events:none;z-index:40}
 .poke-smiley-standin img{display:block;width:100%;height:100%}
 .poke-rolling .poke-smiley-standin{visibility:hidden}
+
+/* Keep status displays compact when either dimension limits table space. */
+@media (max-width:1440px), (max-height:900px) {
+  #screen-game { --compact-status-zoom:.92; }
+}
+@media (max-width:1024px), (max-height:700px) {
+  #screen-game { --compact-status-zoom:.85; }
+}
+@media (max-width:600px), (max-height:500px) {
+  #screen-game { --compact-status-zoom:.78; }
+}
+#screen-game :is(.hearts-seats,.extra-seats,.at-seats,.disc-player,.candy-seat,.word-side > [data-back-owner],.estate-player-name),
+#screen-game:not([data-piece-type="tile"]) .table-seats {
+  zoom:var(--compact-status-zoom,1);
+}

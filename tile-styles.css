@@ -13,15 +13,19 @@ body.tile-texture .tile-deck .counted-deck:not(.empty) {
 .rummy-tile > span {
   -webkit-text-stroke-width:0.20em;
 }
-body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .tile-red,
-body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile.tile-red,
-:is([data-tile-preview="illustrated"],[data-tile-preview="static-gradient"]) {color:#a31727!important}
-body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .tile-blue,
-body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile.tile-blue {color:#1547a0}
-body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .tile-black,
-body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile.tile-black {color:#191922}
-body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .tile-orange,
-body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile.tile-orange {color:#9a4200}
+body .rummy-tile.tile-red, body .rummy-tile .tile-red {
+  color:#c00045 !important;
+}
+body .rummy-tile.tile-blue, body .rummy-tile .tile-blue {
+  color:#064ccc !important;
+}
+body .rummy-tile.tile-black, body .rummy-tile .tile-black {
+  color:#101014 !important;
+}
+body .rummy-tile.tile-orange, body .rummy-tile .tile-orange {
+  color:#a95000 !important;
+}
+:is([data-tile-preview="illustrated"],[data-tile-preview="static-gradient"]) {color:#c00045!important}
 body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .joker-mirror {color:#006387}
 body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile .joker-color-change {color:#7d277c;-webkit-text-fill-color:currentColor;background:none}
 body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .rummy-tile [class*="text-stone"] {color:#494039}

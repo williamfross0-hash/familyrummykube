@@ -22,8 +22,48 @@
     }
     return state;
   };
+  function splitDuplicateRun(target, tileId) {
+    const added = target.tiles.find(tile => tile.id === tileId);
+    if (!added || added.jokerType || target.tiles.length < 6) return;
+    const original = target.tiles.filter(tile => tile.id !== tileId);
+    const index = original.findIndex(tile => !tile.jokerType &&
+      tile.color === added.color && tile.number === added.number);
+    if (index < 2 || original.length - index < 3) return;
+    const isRun = tiles => {
+      const result = validateSet(tiles, gameState.mode);
+      return result.valid && result.type === 'run';
+    };
+    const left = original.slice(0, index + 1);
+    const right = [added, ...original.slice(index + 1)];
+    if (!isRun(original) || !isRun(left) || !isRun(right)) return;
+    target.tiles = left;
+    gameState.board.splice(gameState.board.indexOf(target) + 1, 0,
+      {uid:gameState.nextSetUid++, tiles:right});
+  }
+
+  // Ordinary single-tile moves retain the core game's checks and joker rules.
+  // Resolve an accepted addition before its first state broadcast.
+  let pendingRunDrop = null;
+  const broadcast = broadcastState;
+  broadcastState = function(...args) {
+    const drop = pendingRunDrop;
+    pendingRunDrop = null;
+    if (drop && gameState.board.includes(drop.target) &&
+        drop.target.tiles.length === drop.count + 1) {
+      splitDuplicateRun(drop.target, drop.tileId);
+    }
+    return broadcast.apply(this, args);
+  };
   const apply=applyMoveAction;
   applyMoveAction=function(playerId,action){
+    if (action?.type === 'move_to_set' && isHost && tileGame()) {
+      const target = gameState.board.find(set => set.uid === action.targetSetUid);
+      if (target?.tiles.length && !target.tiles.some(tile => tile.id === action.tileId)) {
+        pendingRunDrop = {target, count:target.tiles.length, tileId:action.tileId};
+        try { return apply.apply(this, arguments); }
+        finally { pendingRunDrop = null; }
+      }
+    }
     const returning=action?.type==='return_board_group';
     if(!returning&&action?.type!=='place_rack_group')return apply.apply(this,arguments);
     if(!isHost||!tileGame()||gameState.status!=='playing'||gameState.tableWait)return;
@@ -286,7 +326,7 @@
     reconcile();
     const tile=e.target.closest('.rummy-tile[data-piece]'),p=payloadFrom(tile);
     if(!p)return;
-    const payload=gesture?.held?gesture.payload:p;
+    const payload=gesture?.held ? gesture.payload : selectionPayload(p);
     cleanTouch();cleanDrag();
     drag={payload,key:turnKey(),ghost:null};
     e.dataTransfer.setData('text/plain',p.tileId);e.dataTransfer.effectAllowed='move';
@@ -367,7 +407,7 @@
     const manual=selectedTile?.source===p.source&&(chosen.includes(p.tileId)||selectedTile.tileIds?.includes(p.tileId)||selectedTile.tileId===p.tileId);
     const set=manual?(selected.tileIds||[p.tileId]):holdSet(p);
     if(e.pointerType==='mouse'&&!set)return;
-    gesture={native:e.pointerType==='mouse',held:false,id:e.pointerId,x:e.clientX,y:e.clientY,tile,payload:p,single:p,key:turnKey(),ghost:null};
+    gesture={native:e.pointerType==='mouse',held:false,id:e.pointerId,x:e.clientX,y:e.clientY,tile,payload:selected,single:p,key:turnKey(),ghost:null};
     if(set){
       const press=gesture;
       press.holdTimer=setTimeout(()=>{
