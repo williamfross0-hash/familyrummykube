@@ -269,10 +269,10 @@
       resultButton.textContent = saved ? 'View saved moment' : 'Save this moment';
       resultButton.onclick = () => {
         if (history.postcards.some(card => card.receipt === receipt)) return scrapbook();
-        const ids = [...new Set([...(Array.isArray(wallet.mascots) ? wallet.mascots : []), wallet.mascot].filter(Boolean))];
+        const ids = window.mascotVisits.equipped();
         const pets = ids.map(id => {
           const cartoon = cartoonById.get(id);
-          return {name: cartoon?.name || id, src: cartoon ? cartoon.dir + 'face-1.webp' :
+          return {name: id==='poke-smiley'?'Smiley':cartoon?.name || id, src: id==='poke-smiley'?'poke-smiley.webp':cartoon ? cartoon.dir + 'face-1.webp' :
             id.startsWith('troll-') ? 'mascot-art/' + id.slice(6) + '.webp' : 'mascot-art/animals/' + encodeURIComponent(id) + '.webp'};
         });
         const card = {receipt, date: Date.now(), game: GAME_MODES[gameState.mode].name, title: $('round-end-title').textContent,
