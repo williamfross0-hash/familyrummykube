@@ -10,6 +10,8 @@ For multiplayer, check seat-private views, duplicate delivery, rejoining during 
 
 ### Mascot visits and reactions
 
+Latest production acceptance: [December 18 free Smiley and two-human multiplayer verification](smiley-2026-12-18.md).
+
 - Send React and Poke from a guest with one, then four equipped mascots to two other human seats. Check the same visitor ID on both screens and compare each with its single-mascot dimensions. With no purchased mascot equipped, Smiley must be visible before, during and after both types of visits. Test Smiley-to-Smiley, Smiley-to-purchased and purchased-to-Smiley in both directions. Check that first adoption replaces Smiley without consuming an equipment slot and unequipping all purchased mascots restores Smiley.
 - Exercise the 13 reaction choices and 12 Poke choices. Check the sender name, three-second compact reaction beside the recipient, selected recipients, interruptions, phone layout and reduced motion. Verify the individual timings documented in the player guide. Test the registered Poke demos from a paused start, Stop, replay and seat restoration. Verify For You!!! hands over a drink and HUG delivers roses.
 - In Block Popups, block each type separately, then both. Confirm an active incoming visit ends, queued incoming reactions are discarded, the other type still works, and sending remains available and React appears only on the receiving seats. Reload, rejoin, and re-enable the preferences.
