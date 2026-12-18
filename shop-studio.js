@@ -19,14 +19,18 @@
   function seatPets(ids,legacy){
     return [...new Set(Array.isArray(ids)?ids:[legacy])].filter(knownPet).slice(0,4);
   }
-  const myPets=()=>seatPets(wallet.mascots,wallet.mascot);
-  const equippedPets=player=>player.id===myPlayerId?myPets():seatPets(player.studio?.pets,player.studio?.pet);
+  // Smiley is a free, implicit default, not a purchased or stored mascot.
+  const defaultPet='poke-smiley';
+  const withDefault=pets=>pets.length?pets:[defaultPet];
+  const paidPets=()=>seatPets(wallet.mascots,wallet.mascot);
+  const myPets=()=>withDefault(paidPets());
+  const equippedPets=player=>{
+    const pets=player.id===myPlayerId?paidPets():seatPets(player.studio?.pets,player.studio?.pet);
+    return player.isBot?pets:withDefault(pets);
+  };
   const onePet=pets=>pets.length?pets[Math.floor(Math.random()*pets.length)]:null;
 
-  // A visitor is transient. Never put the smiley in the catalog or saved equipment.
-  const temporaryPet='poke-smiley';
-  const visitorFor=pets=>onePet(pets)||temporaryPet;
-  function mascotName(id){if(id===temporaryPet)return 'Smiley';return cartoonById.get(id)?.name || dolls[id] || id[0].toUpperCase()+id.slice(1);}
+  function mascotName(id){if(id===defaultPet)return 'Smiley';return cartoonById.get(id)?.name || dolls[id] || id[0].toUpperCase()+id.slice(1);}
   function paintMascot(el,id){
     if(el.dataset.pet===id)return;
     el.dataset.pet=id;
@@ -35,7 +39,7 @@
     const cartoon=cartoonById.get(id);
     if(cartoon) el.style.setProperty('--mascot-animation',cartoon.motion);
     else el.style.removeProperty('--mascot-animation');
-    image.src=id===temporaryPet?'poke-smiley.webp':cartoon ? cartoon.dir+'face-1.webp' : Object.hasOwn(dolls,id) ? 'mascot-art/'+id.slice(6)+'.webp' : 'mascot-art/animals/'+id+'.webp';
+    image.src=id===defaultPet?'poke-smiley.webp':cartoon ? cartoon.dir+'face-1.webp' : Object.hasOwn(dolls,id) ? 'mascot-art/'+id.slice(6)+'.webp' : 'mascot-art/animals/'+id+'.webp';
     if(animals.includes(id)) el.style.setProperty('--animal-motion-image','url("mascot-art/motion/'+id+'.webp")');
     else el.style.removeProperty('--animal-motion-image');
     el.replaceChildren(image);
@@ -79,7 +83,7 @@
       owned:Array.from(catalog).filter(([,item])=>owned(item)).map(([key])=>key)};
   }
   function clean(s){
-    const pets=seatPets(s?.pets,s?.pet);
+    const pets=withDefault(seatPets(s?.pets,s?.pet));
     return {design:design(s?.design),pets,pet:pets[0]||'',still:!!s?.still,
       owned:Array.from(new Set(Array.isArray(s?.owned)?s.owned.filter(k=>catalog.has(k)):[])).sort()};
   }
@@ -120,8 +124,10 @@
       const sender=seat(from);
       if(p.mode!==gameState.mode || p.round!==gameState.roundNumber || from===myPlayerId)return;
       const pets=equippedPets(sender);
-      if(pets.length ? pets.includes(p.pet) : p.pet===temporaryPet)
-        showPoke(sender.name,p.pet,p.effect,from);
+      // Snapshot updates may arrive just before or after a visit. Use the
+      // current seat's mascot if the packet refers to an outdated selection.
+      if(p.pet===defaultPet||knownPet(p.pet))
+        showPoke(sender.name,pets.includes(p.pet)?p.pet:pets[0],p.effect,from);
       return;
     }
     const item=catalog.get(p.key);if(!item)return;
@@ -179,8 +185,14 @@
   }
   function mascots(){
     panel('Seat mascots');
-    const pets=myPets();
-    dlg.append(node('p',pets.length+' of 4 equipped. Select an equipped mascot to remove it.'));
+    const pets=paidPets();
+    dlg.append(node('p',pets.length+' of 4 purchased mascots equipped. Select an equipped mascot to remove it.'));
+    if(!pets.length){
+      const preview=node('p','Smiley · Free default (equipped)');
+      const sample=node('span',null,'mascot-sample');
+      paintMascot(sample,defaultPet);preview.prepend(sample);dlg.append(preview);
+      dlg.append(node('p','Your first adopted mascot replaces Smiley automatically.'));
+    }
     const ownsMascot=id=>!!owned(catalog.get('Mascot/'+id));
     const sortedIds=[...mascotIds].sort((a,b)=>Number(ownsMascot(b))-Number(ownsMascot(a)));
     let lastGroup;
@@ -209,7 +221,6 @@
   const frontPet=(pets,selected)=>pets.includes(selected)?[selected,...pets.filter(pet=>pet!==selected)]:pets;
   function displayedPets(pets,playerId){
     const local=playerId===myPlayerId;
-    if(local&&!pets.length&&(incomingPokeFocus?.target===temporaryPet||reactionLayer))return [temporaryPet];
     const selected=local?(incomingPokeFocus?.target??outgoingPokeFocus?.pet):
       incomingPokeFocus?.sender===playerId?incomingPokeFocus.visitor:null;
     return frontPet(pets,selected);
@@ -247,7 +258,7 @@
     }
     for(const [i,p] of gameState.players.entries()){
       const s=p.id===myPlayerId?{pets:myPets(),still:wallet.stillMascot}:p.studio;
-      const pets=displayedPets(seatPets(s?.pets,s?.pet),p.id);
+      const pets=displayedPets(equippedPets(p),p.id);
       const containers=lobby?[$('lobby-players-list').children[i]]:seatsByOwner.get(String(p.id)) || [];
       for(const el of containers){
         if(!el)continue;
@@ -335,9 +346,9 @@
     if(gameState?.status!=='playing'||poke.disabled)return;
     const players=opponents().filter(p=>!target.value||p.id===target.value);
     if(!players.length)return;
-    const pet=visitorFor(myPets());
+    const pet=onePet(myPets());
     const effect=animation.value;
-    if(pet!==temporaryPet)focusOutgoingPoke(pet,effect);
+    focusOutgoingPoke(pet,effect);
     const packet={kind:'poke',id:crypto.randomUUID(),pet,effect,round:gameState.roundNumber,mode:gameState.mode};
     for(const player of players)route(myPlayerId,player.id,packet);
     showToast('Poke sent to '+(target.value?players[0].name:'all opponents')+'.','info');
@@ -355,13 +366,6 @@
     const row=portrait.parentElement.getBoundingClientRect(),size=row.height;
     const left=portrait===portrait.parentElement.firstElementChild?row.left:row.right-size;
     return {left,right:left+size,top:row.top,bottom:row.bottom,width:size,height:size};
-  }
-  function smileyStandIn(parent){
-    const face=node('span',null,'poke-smiley-standin');
-    paintMascot(face,temporaryPet);
-    face.setAttribute('aria-label','Temporary smiley mascot');
-    parent.append(face);
-    return face;
   }
   function createVisit(name,id,caption,seated=false,still=false){
     const layer=node('div',null,'poke-layer');
@@ -390,7 +394,6 @@
     if(!reactionLayer)return;
     reactionLayer.remove();reactionLayer=null;
     if(reactions.length)nextReaction();
-    else if(!myPets().length)decorate();
   }
   function nextReaction(){
     const item=reactions.shift();
@@ -400,12 +403,10 @@
     const {layer}=visit;
     layer.classList.add('compact-reaction');
     reactionLayer=layer;
-    const temporary=!myPets().length;
-    if(temporary)decorate();
     const badge=localBadge();
     const tileSeat=badge?.closest('.table-seat[data-local-seat]');
     const portrait=tileSeat?badge.firstElementChild:rightmostPortrait();
-    const bounds=portraitBounds(portrait) || (temporary ? smileyStandIn(layer).getBoundingClientRect() : null);
+    const bounds=portraitBounds(portrait);
     const placement=reactionPlacement(bounds,innerWidth,innerHeight,tileSeat?.getBoundingClientRect());
     if(gift)handGiftVisit(visit,portrait,item.still||wallet.stillMascot,item.phrase,placement);
     else {
@@ -419,7 +420,8 @@
   }
   window.mascotVisits={
     clearReactions,
-    pick(player){return visitorFor(equippedPets(player));},
+    pick(player){return onePet(equippedPets(player));},
+    equipped(){return myPets();},
     react(player,phrase,selected){
       if(document.hidden || gameState?.status!=='playing')return;
       if(player.id===myPlayerId || wallet.receiveReactions===false)return;
@@ -427,7 +429,8 @@
       reactionRoom=gameState.code;
       // Older hosts may omit the portrait. Use a stable fallback across recipients.
       const pets=equippedPets(player);
-      const pet=pets.includes(selected)?selected:(pets[0]||temporaryPet);
+      const pet=pets.includes(selected)?selected:pets[0];
+      if(!pet)return;
       reactions.push({name:player.name,pet,phrase,still:!!player.studio?.still});
       if(!reactionLayer)nextReaction();
     }
@@ -436,26 +439,20 @@
     if(wallet.receivePokes===false||document.hidden||gameState?.status!=='playing')return;
     activePoke?.stop();
     // Draw independently on every new incoming poke; do not change the wallet.
-    incomingPokeFocus={target:visitorFor(myPets()),sender:senderId,visitor:id,room:gameState.code,round:gameState.roundNumber};
+    incomingPokeFocus={target:onePet(myPets()),sender:senderId,visitor:id,room:gameState.code,round:gameState.roundNumber};
     decorate();
-    let layer=null,fallback=null;
+    let layer=null;
     const timers=[];
     const after=(ms,fn)=>timers.push(setTimeout(fn,ms));
     function stop(){
       timers.forEach(clearTimeout);
       window.removeEventListener('resize',stop);
       document.body.classList.remove('poke-rolling','poke-scene');
-      layer?.remove();fallback?.remove();activePoke=null;incomingPokeFocus=null;decorate();
+      layer?.remove();activePoke=null;incomingPokeFocus=null;decorate();
     }
     activePoke={stop};
     window.addEventListener('resize',stop);
-    const temporary=incomingPokeFocus.target===temporaryPet;
-    if(temporary&&!leftmostPortrait())fallback=smileyStandIn($('screen-game'));
-    if(temporary){
-      const face=leftmostPortrait()?.querySelector('img')||fallback?.querySelector('img');
-      const beginWait=()=>{if(activePoke?.stop===stop)after(2000,play);};
-      if(face&&!face.complete)face.decode().then(beginWait,beginWait);else beginWait();
-    }else play();
+    play();
     function play(){
       if(gameState?.status!=='playing'||gameState.code!==incomingPokeFocus?.room||
          gameState.roundNumber!==incomingPokeFocus.round||wallet.receivePokes===false||document.hidden){stop();return;}
@@ -463,7 +460,7 @@
       const effect=mascotPokes.get(effectId);
       const visit=createVisit(name,id,effect.caption);
       layer=visit.layer;const {visitor,balloon}=visit;
-      const width=innerWidth,height=innerHeight,portrait=leftmostPortrait(),anchor=portraitBounds(portrait)||fallback?.getBoundingClientRect();
+      const width=innerWidth,height=innerHeight,portrait=leftmostPortrait(),anchor=portraitBounds(portrait);
       const x=anchor?anchor.left+anchor.width/2:width/2,y=anchor?anchor.top+anchor.height/2:height*.48;
       // Only the leftmost seated mascot is the target.
       if(anchor)visitor.style.width=anchor.width+'px';
@@ -485,7 +482,7 @@
         after(effect.stillDuration||5000,stop);return;
       }
       balloon.hidden=true;
-      const pet=portrait?.dataset.pet||(temporary?temporaryPet:null);
+      const pet=portrait?.dataset.pet;
       const targets=pet&&anchor?[(()=>{
         const sprite=node('span',null,'poke-roller');
         paintMascot(sprite,pet);
@@ -519,7 +516,7 @@
   let nextCheer, endCheer, popup;
   let unusedCheers=[],lastTimedLine;
   function playing(){
-    if(!gameState || document.hidden || !myPets().length)return false;
+    if(!gameState || document.hidden)return false;
     if(gameState.mode==='solitaire')return $('screen-solitaire')?.hidden===false;
     return gameState.status==='playing' && !$('screen-game').classList.contains('hidden');
   }
@@ -688,7 +685,7 @@
     const g=gameState;
     const prior=previousPlay;
     previousPlay=null;
-    if(!g || document.hidden || !myPets().length)return;
+    if(!g || document.hidden)return;
     const me=g.players.find(p=>p.id===myPlayerId);
     if(!me)return;
     const count=me.rack?.length;
