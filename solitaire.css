@@ -9,7 +9,7 @@
 .sol-piles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--gap);align-items:start;container-type:inline-size}
 .sol-card{width:100%;min-width:0;height:auto;aspect-ratio:5/7;box-sizing:border-box}
 .sol-card.castle-card{width:100%;min-width:0;height:auto;aspect-ratio:5/7;position:relative}
-.sol-card .rank-creature,.sol-card .court-portrait,.sol-card .wonderland-scene{width:80%;height:auto;max-height:85%;object-fit:contain}
+.sol-card .rank-creature{width:80%;height:auto;max-height:85%;object-fit:contain}
 .sol-card .standard-card-center{width:100%;height:100%;font-size:clamp(1rem,4.8cqw,2.65rem)}
 .sol-card.castle-card[data-rank]::before,.sol-card.castle-card[data-rank]::after{font-size:clamp(.64rem,2.1cqw,1.2rem)}
 .sol-card.castle-card.red{color:#a41d29}

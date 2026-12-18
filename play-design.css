@@ -28,8 +28,8 @@
 }
 .preview-felt .castle-card:nth-child(n+4) {display:none}
 .preview-felt .standard-card-center {width:100%;font-size:calc(var(--piece-width) * .26)}
-.preview-felt :is(.rank-creature,.wonderland-scene,.court-portrait) {width:84%;height:auto;aspect-ratio:1;object-fit:contain}
-.preview-felt :is(.face-art,.classic-suit) {font-size:inherit}
+.preview-felt .rank-creature {width:84%;height:auto;aspect-ratio:1;object-fit:contain}
+.preview-felt .classic-suit {font-size:inherit}
 .preview-felt .castle-card[data-rank]::before,.preview-felt .castle-card[data-rank]::after {font-size:clamp(.7rem,calc(var(--piece-width)*.105),2.5rem)}
 .preview-felt .rummy-tile {display:grid;align-content:center;justify-items:center;border-radius:.5rem}
 .preview-felt .rummy-tile > span:first-child {font-size:calc(var(--piece-width)*.34)}
@@ -186,9 +186,6 @@
   #screen-game[data-piece-type=tile] #table-seats .studio-seat > .studio-pet {position:static;display:block;width:1.25rem;height:1.25rem;margin:auto}
 }
 @media (orientation:landscape) and (max-height:500px) {
-  #screen-game[data-piece-type=tile] #new-set-dropzone {
-    min-height:2rem;padding:.28rem .5rem;line-height:1.2
-  }
   #screen-game[data-piece-type=tile] #meld-status-banner {padding-block:.15rem}
   #screen-game[data-piece-type=tile] #tabletop-area {min-height:0}
 }
@@ -197,14 +194,13 @@
 }
 @media (orientation:landscape) and (min-width:680px) and (max-height:500px) {
   #screen-game[data-piece-type=tile] #tabletop-area {
-    display:grid;grid-template:"seats sets" minmax(0,1fr) "seats add" auto / minmax(13rem,32%) minmax(0,1fr)
+    display:grid;grid-template:"seats sets" minmax(0,1fr) / minmax(13rem,32%) minmax(0,1fr)
   }
   #screen-game[data-piece-type=tile] #table-seats {
     grid-area:seats;grid-template-columns:repeat(4,minmax(0,1fr));align-self:start
   }
   #screen-game[data-piece-type=tile] #table-seats .counted-deck {max-height:2.3rem;max-width:1.9rem}
   #screen-game[data-piece-type=tile] #board-sets-container {grid-area:sets;min-height:0}
-  #screen-game[data-piece-type=tile] #new-set-dropzone {grid-area:add;margin:0}
 }
 @media (orientation:landscape) and (min-width:680px) and (max-height:500px) {
   #screen-game > header {gap:.18rem;padding:.18rem .35rem}

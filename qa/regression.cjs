@@ -65,3 +65,21 @@ assert.equal(wallet.statement.length, 1);
 assert.equal(wallet.statement[0].delta, -100);
 assert.equal(wallet.statement[0].balance, 400);
 console.log('Wallet debit and equip passed');
+
+// Validate the startup manifest without needing the family access code in CI.
+const {createHash} = require('node:crypto');
+const loader = read('unlock.js');
+const pack = loader.match(/fetch\('(game-core-([a-f0-9]+)\.bin)'[^\n]+integrity:'sha256-([^']+)'/);
+assert(pack, 'Compact game pack missing from loader');
+const body = fs.readFileSync(path.join(root, pack[1]));
+const digest = createHash('sha256').update(body).digest();
+assert.equal(digest.toString('base64'),pack[3], 'Game pack integrity mismatch');
+assert.equal(digest.toString('hex').slice(0,pack[2].length),pack[2], 'Stale game pack filename');
+const resources = new Set();
+for (const [, file] of (read('index.html') + loader).matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))\?/g)) {
+  assert(!resources.has(file), 'Duplicate startup dependency ' + file);
+  assert(fs.statSync(path.join(root,file)).isFile(), 'Missing startup dependency ' + file);
+  resources.add(file);
+}
+assert(resources.has('tile-placement.js') && resources.has('deck-collections.js'));
+console.log('Startup integrity passed,',body.length,'bytes and',resources.size,'local scripts and styles');

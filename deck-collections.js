@@ -6,7 +6,7 @@ const collectionBackAliases = new Map();
   const atlas = theme => scenes(i => 'deck-art/collections/'+theme+'.svg?v=clear#r'+(i+1));
   function back(id, name, pictures, aliases=[]) {
     const item = SHOP_CARD_BACKS.find(b=>b.id===id);
-    Object.assign(item,{name,picture:pictures[0],sunrises:pictures,sceneCount:pictures.length,animalMotion:false,motion:null});
+    Object.assign(item,{name,picture:pictures[0],sunrises:pictures,sceneCount:pictures.length});
     for (const alias of aliases) collectionBackAliases.set(alias,id);
   }
   back('rocky-coast-light','Coastal Lighthouses',atlas('lighthouses'),
@@ -47,9 +47,6 @@ const collectionBackAliases = new Map();
   syncSunriseMotion();
   sunriseMotion.addEventListener('change',syncSunriseMotion);
   sunrise.paintScene = (card,i) => card.style.setProperty('--card-back','var(--glowing-sunrise-'+i+')');
-  for (let i=SHOP_CARD_BACKS.length-1;i>=0;i--) {
-    if (collectionBackAliases.has(SHOP_CARD_BACKS[i].id)) SHOP_CARD_BACKS.splice(i,1);
-  }
   const illusions = [
     'guilloche','ripple-interference','cafe-wall','reversible-cubes','twisted-corridor',
     'false-spiral','twin-moons','glass-lens','moire-silk','bending-rails',

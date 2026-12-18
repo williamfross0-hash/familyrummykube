@@ -37,10 +37,6 @@
 #screen-game[data-piece-type="tile"] #board-sets-container.direct-placement-ready {outline:2px dashed #ffd88a;outline-offset:-2px;border-radius:.6rem}
 #screen-game[data-piece-type="tile"] #board-sets-container .direct-placement-target {outline:3px solid #ffda82;outline-offset:-2px}
 #screen-game[data-piece-type="tile"] :is(#board-sets-container,#player-rack) .rummy-tile[draggable="true"] {touch-action:none}
-.tile-drag-ghost {position:fixed!important;z-index:99999!important;pointer-events:none!important;transform:translate(-50%,-70%)!important;opacity:.92;box-shadow:0 5px 12px #0007!important}
-/* The entire board is the placement surface; hide the legacy drop target.
-   Retain the node for older shared game-engine bindings. */
-#screen-game #new-set-dropzone {display:none!important}
 #screen-game[data-piece-type="tile"] #board-sets-container:focus-visible {
   outline:3px solid #ffd88a;outline-offset:-3px;border-radius:.6rem;
 }
@@ -502,8 +498,8 @@
   #screen-game[data-piece-type="tile"] #tabletop-area:has(#table-seats:not([hidden]) .table-seat) {
     display:grid !important;
     grid-template-columns:max-content minmax(0,1fr) !important;
-    grid-template-areas:"seats sets" "seats add";
-    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"seats sets";
+    grid-template-rows:minmax(0,1fr);
   }
   #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not([hidden]) {
     grid-area:seats;

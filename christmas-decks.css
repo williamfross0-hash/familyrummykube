@@ -1,5 +1,4 @@
 /* Keep the face art upright in both the shop and the playing hand. */
-.standard-card-center :is(.face-art,.still-portrait,.classic-suit),
 .rank-creature[data-motion="rock"],
 .rank-creature[data-motion="hover"] {
   animation: none;

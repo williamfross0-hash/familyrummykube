@@ -7,7 +7,6 @@
     'btn-sort-runs':['Sort runs','Arrange by color, then number (7, 8, 9).'],
     'btn-sort-groups':['Sort groups','Arrange by number, then color (7, 7, 7).'],
     'btn-reset-turn':['Undo turn','Return all uncommitted moves to the start of this turn.'],
-    'btn-draw-tile':['+ Draw Tile','Draw a tile using the current game rules.'],
     'btn-end-turn':['End Turn ✓','Confirm your move and finish your turn.'],
     'btn-show-rules-game':['Help','Open the rules and how to play.'],
     'btn-leave-game':['Leave','Leave the current table.']
@@ -29,13 +28,8 @@
   }
   const rack=$id('player-rack');
   const board=$id('board-sets-container');
-  const add=$id('new-set-dropzone');
   if (rack) rack.setAttribute('aria-label','Your tile rack');
   if (board) board.setAttribute('aria-label','Sets on the table');
-  if (add) {
-    add.textContent='+ New Set';
-    add.title='Select a tile in your rack, then choose New Set. You can also drag a tile here.';
-  }
   const status=$id('turn-status-text');
   status?.setAttribute('role','status');
   status?.setAttribute('aria-live','polite');

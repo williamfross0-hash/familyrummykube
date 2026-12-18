@@ -7,8 +7,8 @@
   const active=()=>tileGame()&&gameState.status==='playing'&&!gameState.tableWait&&
     !isHostDisconnected&&gameState.players[gameState.turnIndex]?.id===myPlayerId;
   const tabletop=$('tabletop-area'),board=$('board-sets-container'),rack=$('player-rack'),
-    rackArea=$('rack-area'),newSet=$('new-set-dropzone');
-  if(!tabletop||!board||!rack||!newSet)return;
+    rackArea=$('rack-area');
+  if(!tabletop||!board||!rack)return;
   // A token protects a delayed group message from applying in a later turn.
   const save=saveTurnSnapshot,restore=restoreTurnSnapshot,sanitize=sanitizeStateForPlayer;
   function renewToken(){if(isHost&&tileGame())gameState.tilePlacementToken=crypto.randomUUID();}
@@ -113,13 +113,12 @@
     broadcastState();
   };
 
-  newSet.hidden=true;newSet.tabIndex=-1;newSet.setAttribute('aria-hidden','true');
   board.setAttribute('role','region');
   board.setAttribute('aria-description','Drag any unselected table tile to reposition its set. Select a tile first to move it individually. Select one or more rack tiles, then press Enter or Space here to start a set.');
   rack.setAttribute('aria-description','Click or tap each tile you want to move. Hold a highlighted tile for half a second, then drag the selection. Release the hold without dragging to clear all highlights. Only tiles played this turn may return to the rack.');
   let chosen=[], key=null, drag=null, gesture=null, blocked=null, blockUntil=0;
   const turnKey=()=>active() ? [gameState.code,gameState.tileRoundId,gameState.tilePlacementToken,gameState.turnIndex].join('|') : null;
-  function clearSelection(){chosen=[];selectedTile=null;dragPayload=null;}
+  function clearSelection(){chosen=[];selectedTile=null;}
   function reconcile(){
     const now=turnKey();
     if(!now||now!==key){clearSelection();key=now;}
@@ -150,8 +149,6 @@
     $(id)?.addEventListener('click',()=>{
       sortKind=kind;
       clearSelection();
-      // Run after the ordinary sort handler, including when a guest awaits a state update.
-      queueMicrotask(()=>{if(tileGame())renderGameTable();});
     },true);
   }
   function layoutSortedRack(){
@@ -261,7 +258,7 @@
         if(ids.length>1)Object.assign(selectedTile,{tileIds:ids,sourceSetUids:owners});
       }
     }
-    renderGameTable();
+    paintSelection();
   }
   function destination(el,x,p){
     if(!el||!p)return null;
@@ -292,8 +289,8 @@
       sendAction({type:'place_rack_group',tileIds:p.tileIds,turnToken:token,
         destination:target.type,targetSetUid:target.targetSetUid,position:target.position});
     }else sendAction({...target,source:p.source,tileId:p.tileId,fromSetUid:p.setUid});
-    // Clear UI selection immediately for guests awaiting host confirmation.
-    renderGameTable();
+    // Host broadcasts redraw the table. Guests and rejected moves only need to clear highlights.
+    paintSelection();
   }
   function clearHighlight(){
     board.classList.remove('direct-placement-ready');
@@ -309,18 +306,19 @@
   function ghostFor(tile,p){
     const group=document.createElement('div');group.className='tile-group-ghost';
     const ids=p.tileIds||[p.tileId],r=tile.getBoundingClientRect();
-    for(const id of ids){
-      const area=p.source==='rack'?rack:board;
-      const uid=p.sourceSetUids?.[ids.indexOf(id)]??p.setUid;
+    const area=p.source==='rack'?rack:board;
+    const nodes=new Map([...area.querySelectorAll('.rummy-tile[data-piece]')].map(tile=>[tile.dataset.piece,tile]));
+    for(const [i,id] of ids.entries()){
+      const uid=p.sourceSetUids?.[i]??p.setUid;
       const piece=p.source==='rack'?id:uid+'/'+id;
-      const node=[...area.querySelectorAll('.rummy-tile')].find(t=>t.dataset.piece===piece);
+      const node=nodes.get(piece);
       if(!node)continue;
       const clone=node.cloneNode(true);clone.classList.remove('selected');clone.style.width=r.width+'px';
       clone.style.height=r.height+'px';group.appendChild(clone);
     }
     return group;
   }
-  function cleanDrag(){drag?.ghost?.remove();drag=null;dragPayload=null;clearHighlight();}
+  function cleanDrag(){drag?.ghost?.remove();drag=null;clearHighlight();}
   document.addEventListener('dragstart',e=>{
     if(!active())return;
     reconcile();
@@ -360,11 +358,11 @@
     const sel=selectionPayload(selectedTile);
     // Existing accessible plus buttons place the full selection as well.
     const plus=e.target.closest('button');
-    if(plus&&board.contains(plus)&&plus.title.startsWith('Place selected tile')){
+    if(plus&&board.contains(plus)&&plus.dataset.insert){
       if(sel.source==='board'&&sel.tileIds?.length>1){e.preventDefault();e.stopImmediatePropagation();return;}
       const box=plus.closest('#board-sets-container > div'),d=destination(box,e.clientX,sel);
       if(d?.type==='move_to_set'){
-        e.preventDefault();e.stopImmediatePropagation();place(sel,{...d,position:plus.title.includes('start')?'start':'end'});
+        e.preventDefault();e.stopImmediatePropagation();place(sel,{...d,position:plus.dataset.insert});
       }
       return;
     }
@@ -377,26 +375,43 @@
     if(e.target!==board||e.repeat||!['Enter',' '].includes(e.key)||!active()||!selectedTile)return;
     e.preventDefault();place(selectionPayload(selectedTile),{type:'new_set'});
   });
+  // Selection is local. Keep the tiles, scroll position and focused controls in place.
   function paintSelection(){
-    if(active()){
-      for(const tile of rack.querySelectorAll('.rummy-tile')){
-        const i=chosen.indexOf(tile.dataset.piece);
-        tile.classList.toggle('selected',i>=0);
-        tile.setAttribute('aria-pressed',String(i>=0));
-        if(i>=0)tile.dataset.selectionOrder=String(i+1);
-        else delete tile.dataset.selectionOrder;
-      }
-      const tableSelection=selectedTile?.source==='board'?selectedTile:null;
-      const tableIds=new Set(tableSelection?.tileIds||[tableSelection?.tileId]);
-      for(const tile of board.querySelectorAll('.rummy-tile[data-piece]')){
-        const p=payloadFrom(tile);
-        const picked=!!p&&tableIds.has(p.tileId);
-        tile.classList.toggle('selected',picked);
-        tile.setAttribute('aria-pressed',String(picked));
-      }
-      if(tableSelection?.tileIds)$('turn-status-text').textContent=tableIds.size+' tiles selected — hold and drag them back to your rack.';
-      if(chosen.length>1)$('turn-status-text').textContent=chosen.length+' tiles selected — hold and drag any selected tile onto the table, or use a set’s + button.';
+    const mine=active();
+    board.classList.toggle('direct-placement-select',!!(mine&&selectedTile));
+    if(!mine)return;
+    const tableSelection=selectedTile?.source==='board'?selectedTile:null;
+    const tableIds=new Set(tableSelection?.tileIds||(tableSelection?[tableSelection.tileId]:[]));
+    const order=new Map(chosen.map((id,i)=>[id,String(i+1)]));
+    for(const tile of rack.querySelectorAll('.rummy-tile[data-piece]')){
+      const number=order.get(tile.dataset.piece);
+      if(tile.dataset.selectionOrder===number && tile.classList.contains('selected')===!!number)continue;
+      tile.classList.toggle('selected',!!number);
+      tile.setAttribute('aria-pressed',String(!!number));
+      if(number)tile.dataset.selectionOrder=number;
+      else delete tile.dataset.selectionOrder;
     }
+    for(const tile of board.querySelectorAll('.rummy-tile[data-piece]')){
+      const picked=tableIds.size>0 && tableIds.has(payloadFrom(tile)?.tileId);
+      if(tile.classList.contains('selected')===picked)continue;
+      tile.classList.toggle('selected',picked);
+      tile.setAttribute('aria-pressed',String(picked));
+    }
+    const show=!!selectedTile;
+    for(const button of board.querySelectorAll('button[data-insert]')){
+      if(button.disabled===!show)continue;
+      button.disabled=!show;
+      button.style.visibility=show?'':'hidden';
+    }
+    const status=$('turn-status-text');
+    let hint=status.dataset.turnHint;
+    if(tableIds.size>1)hint=tableIds.size+' tiles selected — hold and drag them back to your rack.';
+    else if(chosen.length>1)hint=chosen.length+' tiles selected — hold and drag any selected tile onto the table, or use a set’s + button.';
+    else if(show)hint='Tap open table space to start a set, or a set’s "+" to place your selection.';
+    if(hint && status.lastChild?.nodeType===Node.TEXT_NODE && status.lastChild.data!==' '+hint)
+      status.lastChild.data=' '+hint;
+    const note=rackArea.querySelector(':scope > .action-prompt');
+    if(note && note.textContent!==status.textContent)note.textContent=status.textContent;
   }
   function cleanTouch(){clearTimeout(gesture?.holdTimer);gesture?.ghost?.remove();gesture=null;clearHighlight();}
   // Personal layout only. Set membership and scoring stay with the host.
@@ -509,8 +524,7 @@
     if (tileGame() && rack.childElementCount > 14) rack.dataset.measuring = '';
     fitBeforePositioning();
     delete rack.dataset.measuring;
-    locateSets();
-    if (tileGame() && rack.childElementCount > 14) { arrangeRack(top); alignLocalSeat(); }
+    if (tileGame() && rack.childElementCount > 14) { locateSets(); arrangeRack(top); alignLocalSeat(); }
     locateSets();
   };
   new ResizeObserver(locateSets).observe(board);
@@ -584,7 +598,7 @@
   document.addEventListener('pointerup',e=>{
     if(!gesture||gesture.id!==e.pointerId)return;
     if(gesture.native){
-      if(gesture.held){blocked=gesture.tile.dataset.piece;blockUntil=performance.now()+350;clearSelection();renderGameTable();}
+      if(gesture.held){blocked=gesture.tile.dataset.piece;blockUntil=performance.now()+350;clearSelection();paintSelection();}
       cleanTouch();return;
     }
     const {ghost,payload,tile,single,held,key:gkey}=gesture,el=document.elementFromPoint(e.clientX,e.clientY);
@@ -594,13 +608,13 @@
     cleanTouch();blocked=tile.dataset.piece;blockUntil=performance.now()+350;e.preventDefault();
     if (reposition) return;
     if(ghost){if(d)place(payload,d);}
-    else if(valid&&held){clearSelection();renderGameTable();}
+    else if(valid&&held){clearSelection();paintSelection();}
     else if(valid)select(single);
   },true);
   document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)cleanTouch();},true);
   window.addEventListener('blur',cleanTouch);
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&active()&&selectedTile){clearSelection();renderGameTable();}
+    if(e.key==='Escape'&&active()&&selectedTile){clearSelection();paintSelection();}
   },true);
   const roster=$('table-seats');
   let dockedSeat=null;
@@ -685,12 +699,10 @@
       positions.clear();
       positionRound = gameState?.tileRoundId;
     }
-    if (positions.size) requestAnimationFrame(locateSets);
     layoutSortedRack();
     updateTurnLabel();
     dockLocalSeat();
     board.tabIndex=active()?0:-1;
-    board.classList.toggle('direct-placement-select',!!(active()&&selectedTile));
     paintSelection();
     return result;
   };

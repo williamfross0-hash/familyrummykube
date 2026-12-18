@@ -273,16 +273,4 @@
     const value=p=>p.rack.reduce((n,t)=>n+getTilePenalty(t,modeId),0);
     return Math.max(0,value(player)-(isStalemate?value(winner):0));
   };
-  // A selection from the expired turn must never carry over to the next one.
-  let turnKey = null;
-  const render = renderGameTable;
-  renderGameTable = function(...args) {
-    const key = tileTurn() ? [gameState.code,gameState.tileRoundId,gameState.turnIndex,gameState.status].join('/') : null;
-    if (key !== turnKey) {
-      selectedTile = null;
-      dragPayload = null;
-      turnKey = key;
-    }
-    return render.apply(this,args);
-  };
 })();

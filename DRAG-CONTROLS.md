@@ -24,7 +24,7 @@ Local Chromium fixture using current development extension scripts: actual succe
 - Azul, Clue, Labyrinth, Sorry and Catan use generated legal moves at actual board destinations; former text-only choices are removed when represented by unambiguous direct moves. Multi-part or ambiguous moves retain an explicit selector.
 - Ticket to Ride uses selectable payment cards and route targets. The route selector remains an accessible alternative; train-card draws can be dragged to the hand.
 - War and Slapjack use a face-down deck gesture to flip; timed slap remains an explicit response.
-- The hidden Lantern Chronicles is unchanged.
+- The Lantern Chronicles uses scene and puzzle interactions. See the [field guide](https://lantern-chronicles-family-games.precision-co-1669.chatgpt.site/guide.html#truth).
 
 Any irreversible turn action is not a draft and cannot be dragged back. The host checks every new group action for current round, turn, actor, piece ownership, count and legal placement before mutating state.
 
@@ -39,3 +39,10 @@ Click or tap each item to select it. Tap again to remove it. Hold a highlighted 
 - Return selected Scrabble draft letters before Play. Return the newest Qwirkle draft tiles together, including every tile placed after the oldest one selected.
 - Use an entire legal Solitaire sequence or Kings in the Corners pile. Azul takes one color from one source. Ticket to Ride requires the exact route payment.
 - Select Yahtzee dice and use Hold selected or Release selected between rolls. Sleeping Queens accepts equal pairs and number equations. Sushi Go! permits a second dish when exchanging chopsticks already on your plate.
+
+
+## Table layout and overflow
+
+On your turn, drag an unselected tile in a table set to move that set in your own view. Select individual tiles first to edit a set. Only tiles played this turn can go back to your rack. Displayed card groups, domino chains and dice groups can also move on supported tables. Legal destinations take priority.
+
+When your tiles need another row, the rack rises into clear space. If a set blocks it, use the gold arrows or drag the gold scrollbar on the right. Play tiles to free space. On phones, rack and table tiles share the smaller size.

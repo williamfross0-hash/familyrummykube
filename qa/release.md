@@ -95,3 +95,12 @@ For multiplayer, check seat-private views, duplicate delivery, rejoining during 
 
 - Open the same category with two profiles that own different items. Confirm each sees its owned and equipped items first, then the remaining catalog. Buy an item and check its new position, preview and filters. Check adopted mascots in Seat mascots.
 - Check the birthday and the first visit on days seven and eight. The birthday and day-seven visits qualify, day eight is too late, and returning again never repeats the greeting for that birthday.
+
+
+## Layout and player guide checks
+
+- Compare desktop layouts down to 1024 × 768. Check the play area without page scrolling, full player stats, Shop previews and theme changes. Rotate a phone and compare rack and table tile sizes.
+- Overflow a rack with free space and again with a low set. Verify aligned rows, the gold scrollbar when blocked and recovery when tiles leave the rack.
+- Compare two seats during an edit, return and bot turn. Check public plays appear in order, personal positioning stays local and hidden choices stay private.
+- Check Help topics, PDF preview, open and download. Follow the index to pages 90–92 and the [Lantern guide](https://lantern-chronicles-family-games.precision-co-1669.chatgpt.site/guide.html#truth).
+- In The Lantern Chronicles, check Truth against a correct finding and a witness conversation. Compare a solo party with two human players for voice. Test all Leave race options and a host restore across seats.
