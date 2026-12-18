@@ -113,13 +113,20 @@
   let lastFit;
   const previous = fitTabletopCards;
   const cache = new WeakMap();
-  function fit(region, property, signature, scaleOwner = region, fitsSeats = () => true) {
+  function fit(region, property, signature, scaleOwner = region, fitsSeats = () => true, linkedBoard = null) {
     if (!region.clientWidth || !region.clientHeight) return;
-    const key = [region.clientWidth, region.clientHeight, signature].join('/');
-    const fits = () => region.scrollWidth <= region.clientWidth + 1 &&
-      region.scrollHeight <= region.clientHeight + 1 && fitsSeats();
-    if (cache.get(region) === key && fits()) return;
-    const set = value => scaleOwner.style.setProperty(property, value);
+    const key = () => [region.clientWidth, region.clientHeight, signature,
+      linkedBoard?.clientWidth, linkedBoard?.clientHeight].join('/');
+    const tolerance = linkedBoard ? 0 : 1;
+    const fits = () => region.scrollWidth <= region.clientWidth + tolerance &&
+      region.scrollHeight <= region.clientHeight + tolerance && fitsSeats() &&
+      (!linkedBoard || (linkedBoard.scrollWidth <= linkedBoard.clientWidth &&
+        linkedBoard.scrollHeight <= linkedBoard.clientHeight));
+    if (cache.get(region) === key() && fits()) return;
+    const set = value => {
+      scaleOwner.style.setProperty(property, value);
+      linkedBoard?.style.setProperty('--set-fit', value);
+    };
     set(1);
     if (!fits()) {
       let lower = 0, upper = 1;
@@ -131,7 +138,7 @@
       }
       set(lower || 1 / 256);
     }
-    cache.set(region, [region.clientWidth, region.clientHeight, signature].join('/'));
+    cache.set(region, key());
   }
   fitTabletopCards = function() {
     const area = $('tabletop-area');
@@ -176,8 +183,16 @@
       screen.style.getPropertyValue('--layout-zoom');
     if (screen.dataset.pieceType === 'tile') {
       const rack = $('player-rack'), board = $('board-sets-container');
-      fit(rack, '--rack-fit', scale + '/' + rack.childElementCount);
-      fit(board, '--set-fit', scale + '/' + gameState.board.map(set => set.tiles.length).join(','));
+      const hand = scale + '/' + rack.childElementCount;
+      const sets = scale + '/' + gameState.board.map(set => set.tiles.length).join(',');
+      // Fit both phone regions in one pass, including gaps and set markers.
+      if (matchMedia('(max-width:600px), (max-height:600px) and (max-width:1023px)').matches) {
+        fit(rack, '--rack-fit', hand + '/shared/' + sets, rack, undefined, board);
+        cache.delete(board);
+      } else {
+        fit(rack, '--rack-fit', hand);
+        fit(board, '--set-fit', sets);
+      }
     } else if (tableGames.get(gameState.mode)?.domino) {
       const rack = $('card-hand-dock');
       const counter = screen.querySelector('.domino-count');
