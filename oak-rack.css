@@ -533,3 +533,54 @@
 @media (max-height:500px) and (max-width:1023px) and (orientation:landscape) {
   #screen-game[data-piece-type="tile"] #tabletop-area #board-sets-container {grid-area:sets;min-width:0;min-height:0}
 }
+
+/* Measure the opening hand before laying out extra rows. */
+#screen-game[data-piece-type="tile"] #player-rack[data-measuring] > :nth-child(n+15) { display:none }
+#screen-game[data-piece-type="tile"] #rack-area[data-rows] {
+  position:relative;
+  box-sizing:border-box;
+  height:var(--tray-height);
+  max-height:none;
+  overflow:visible;
+  flex:none;
+}
+#screen-game[data-piece-type="tile"] #rack-area[data-rows] #player-rack {
+  display:flex;
+  flex:none;
+  flex-wrap:wrap;
+  align-content:flex-start;
+  row-gap:2px;
+  height:var(--row-window);
+  min-height:0;
+  box-sizing:border-box;
+  overflow:hidden auto;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+  scroll-snap-type:y proximity;
+  scroll-padding-top:4px;
+}
+#screen-game[data-piece-type="tile"] #rack-area[data-rows] #player-rack::-webkit-scrollbar {display:none}
+#screen-game[data-piece-type="tile"] #rack-area[data-rows] #player-rack > .rummy-tile {scroll-snap-align:start}
+#screen-game[data-piece-type="tile"] #rack-area[data-rows="scroll"] #player-rack {padding-right:32px}
+#rack-area .rack-scroll {
+  position:absolute;right:5px;bottom:5px;z-index:3;
+  box-sizing:border-box;width:27px;height:var(--rail-height);
+  background:#101c25;border:2px solid #ffdf78;border-radius:10px;
+  box-shadow:0 0 0 2px #241604,0 0 8px #ffcf47;
+  display:flex;flex-direction:column;align-items:center;
+}
+#rack-area .rack-scroll[hidden] {display:none}
+#rack-area .rack-scroll button {
+  background:none;color:#fff6cf;border:none;padding:0;
+  width:100%;height:23%;font:bold 12px/1 sans-serif;touch-action:manipulation;
+}
+#rack-area .rack-scroll input {
+  writing-mode:vertical-lr;direction:ltr;appearance:none;min-height:0;
+  width:20px;flex:1;margin:0;background:#40566a;border-radius:6px;cursor:pointer;touch-action:none;
+}
+#rack-area .rack-scroll input::-webkit-slider-thumb {
+  appearance:none;width:20px;height:16px;background:#ffcd32;border:2px solid #fff5bc;border-radius:5px;
+}
+#rack-area .rack-scroll input::-moz-range-thumb {
+  width:16px;height:13px;background:#ffcd32;border:2px solid #fff5bc;border-radius:5px;
+}

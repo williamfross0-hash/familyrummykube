@@ -444,9 +444,73 @@
         (best.top - rect.top) / zoom + 'px';
     });
   }
+  // Keep a persistent thumb even on platforms that auto-hide native scrollbars.
+  const rail = document.createElement('div');
+  rail.className = 'rack-scroll';
+  rail.hidden = true;
+  rail.innerHTML = '<button type="button" aria-label="Previous rack row">▲</button>' +
+    '<input type="range" min="0" value="0" aria-label="Scroll tile rack" aria-orientation="vertical" aria-controls="player-rack">' +
+    '<button type="button" aria-label="Next rack row">▼</button>';
+  rackArea.append(rail);
+  const thumb = rail.querySelector('input');
+  thumb.oninput = () => { rack.scrollTop = Number(thumb.value); };
+  rack.addEventListener('scroll', () => { thumb.value = rack.scrollTop; }, {passive:true});
+  let rowStep = 0;
+  rail.firstElementChild.onclick = () => rack.scrollBy(0,-rowStep);
+  rail.lastElementChild.onclick = () => rack.scrollBy(0,rowStep);
+
+  function arrangeRack(oldTop) {
+    const tile = rack.querySelector('.rummy-tile');
+    if (!tile || !rack.clientWidth) return;
+    const bounds = el => el.getBoundingClientRect();
+    const base = bounds(rackArea).height;
+    const windowHeight = bounds(rack).height;
+    const zoom = rack.currentCSSZoom || bounds(rack).width / rack.offsetWidth;
+    const scale = rackArea.currentCSSZoom || bounds(rackArea).width / rackArea.offsetWidth;
+    const tileHeight = parseFloat(getComputedStyle(tile).height) *
+      (tile.currentCSSZoom || bounds(tile).width / parseFloat(getComputedStyle(tile).width));
+    rowStep = tileHeight / zoom + 2;
+    const size = extra => {
+      rackArea.style.setProperty('--tray-height', (base + extra) / scale + 'px');
+      rackArea.style.setProperty('--row-window', (windowHeight + extra) / zoom + 'px');
+    };
+    size(0);
+    rackArea.dataset.rows = 'fit';
+    if (rack.scrollHeight <= rack.clientHeight + 1) {
+      if (rack.lastElementChild.offsetTop === tile.offsetTop)
+        delete rackArea.dataset.rows;
+      return;
+    }
+    const extra = Math.ceil(rowStep * zoom);
+    const floor = bounds(board).bottom - extra - 4;
+    const space = bounds(board).height > extra + tileHeight + 8 &&
+      [...board.children].every(box => !box.querySelector('.rummy-tile') || bounds(box).bottom <= floor);
+    if (space) {
+      size(extra);
+      alignLocalSeat();
+      if (tabletop.scrollHeight > tabletop.clientHeight + 1 || board.scrollHeight > board.clientHeight + 1 ||
+          [...board.children].some(box => bounds(box).bottom > bounds(board).bottom + 1))
+        size(0);
+    }
+    if (rack.scrollHeight > rack.clientHeight + 1) {
+      rackArea.dataset.rows = 'scroll';
+      rackArea.style.setProperty('--rail-height', bounds(rack).height / scale + 'px');
+      rail.hidden = false;
+      thumb.max = rack.scrollHeight - rack.clientHeight;
+      rack.scrollTop = oldTop;
+      thumb.value = rack.scrollTop;
+    }
+  }
   const fitBeforePositioning = fitTabletopCards;
   fitTabletopCards = function() {
+    const top = rack.scrollTop;
+    rail.hidden = true;
+    delete rackArea.dataset.rows;
+    if (tileGame() && rack.childElementCount > 14) rack.dataset.measuring = '';
     fitBeforePositioning();
+    delete rack.dataset.measuring;
+    locateSets();
+    if (tileGame() && rack.childElementCount > 14) { arrangeRack(top); alignLocalSeat(); }
     locateSets();
   };
   new ResizeObserver(locateSets).observe(board);
@@ -459,6 +523,7 @@
       y: fraction(event.clientY - press.offsetY - bounds.top, bounds.height - rect.height)
     });
     locateSets();
+    requestTabletopFit();
   }
   document.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0||!active())return;
