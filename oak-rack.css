@@ -385,14 +385,14 @@
 
 /* Enlarge the local seat and its contents together. Reserve real grid space. */
 #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
-  zoom:1.3125;
+  zoom:1.75;
   width:var(--seat-side);
   max-width:none;
   justify-self:start;
 }
 @media(min-width:1024px) and (min-height:650px) {
   #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not(:has(.table-seat:nth-child(5))) {
-    min-width:calc((var(--seat-side) + 4px) * 1.3125 + 12px);
+    min-width:calc((var(--seat-side) + 4px) * 1.75 + 12px);
   }
   #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
     width:calc(var(--seat-side) + 4px);
