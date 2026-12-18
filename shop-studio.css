@@ -162,7 +162,6 @@
 .mascot-reaction{--portrait:36px}
 .mascot-reaction .poke-visitor{width:var(--portrait);left:50%;top:50%;transform:translate(-50%,-50%)}
 .mascot-reaction .poke-balloon{left:50%;bottom:calc(50% + var(--portrait)/2 + 6px);transform:translateX(-50%);width:max-content}
-.mascot-reaction.words-only .poke-balloon{bottom:50%;transform:translate(-50%,50%)}
 
 /* Short mascot visits. Props are attached to the sprite so the seat can
    move between desktop and mobile layouts without a second set of offsets. */
@@ -339,7 +338,6 @@
 .compact-reaction .poke-balloon strong {font-size:.66rem;margin-top:.12rem}
 .compact-reaction .poke-balloon::after {content:'';position:absolute;left:var(--reaction-tail-x,50%);bottom:-6px;width:8px;height:8px;background:#fff8dc;border:solid #efbc57;border-width:0 2px 2px 0;transform:translateX(-50%) rotate(45deg)}
 .compact-reaction .poke-balloon.bubble-below::after {bottom:auto;top:-6px;transform:translateX(-50%) rotate(225deg)}
-.compact-reaction.words-only .poke-balloon::after {display:none}
 #screen-game[data-wide-mascots][data-piece-type=tile] #table-seats .tile-seat-space {display:none}
 @media(max-width:800px){
   #screen-game[data-wide-mascots][data-piece-type=tile] #table-seats .player-status-header {
