@@ -439,7 +439,7 @@ dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); heigh
   #screen-game[data-piece-type="tile"] #rack-area {
     box-sizing: border-box;
     flex: none;
-    height: 17.7%;
+    height: 16%;
     display: flex;
     flex-direction: column;
   }
