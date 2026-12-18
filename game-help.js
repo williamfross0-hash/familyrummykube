@@ -136,12 +136,12 @@ window.addEventListener('DOMContentLoaded', () => {
   }
   function mascotHelp(parent) {
     for(const [heading,copy] of [
-  ["React at the table", "Choose React and a phrase during play. Opponents who receive Reacts see your words and name for three seconds. One randomly chosen equipped mascot appears in a compact size immediately beside the recipient’s rightmost mascot, with a small speech bubble pointing toward the visitor. If either player has no mascot equipped, a temporary smiley fills that role, including for drinks and roses. No purchase is needed."],
+  ["React at the table", "Choose React and a phrase during play. Opponents who receive Reacts see your words and name for three seconds. One randomly chosen equipped mascot appears in a compact size immediately beside the recipient’s rightmost mascot, with a small speech bubble pointing toward the visitor. Every human player starts with the free Smiley mascot, including for drinks and roses. The first adopted mascot replaces it."],
   ["For You!!!", "Your mascot brings the recipient a tropical drink with a paper umbrella. The handoff takes three seconds, then the balloon and drink stay for two seconds."],
   ["HUG", "Your mascot hands the recipient a bouquet of red roses. The HUG balloon and roses stay for two seconds after the handoff."],
   ["Reaction choices", "Nice play! · So close! · 👏 Applause · Good game! · I’m thrilled! · What a relief! · Oh no! · Plot twist! · I’m on the edge of my seat! · You got me laughing! · That made my day! · For You!!! · HUG"],
   ["Which mascot visits?", "Reacts pick one of your equipped mascots at random per press. Each new Poke randomly selects one of your equipped mascots and one of the recipient’s equipped mascots independently. Both selected mascots temporarily move to the leftmost position. All recipients see the same visitor at its usual single-mascot size. The recipient’s other mascots remain visible throughout the poke. All mascots return to their original places when the scene ends."],
-  ["Send a Poke", "Any human player can send a Poke. A temporary smiley performs the action if you have no mascot equipped. During online play, select an animation beside Poke, select All human opponents or one human opponent, then press Poke. Poke and React are unavailable with bots alone. A recipient without a mascot gets a temporary smiley two seconds before the visit. Only the chosen opponents who have incoming Pokes enabled see the visit. Only their randomly selected mascot is affected, after moving to the leftmost position. The other mascots remain visible throughout, and all return to their original positions when the scene ends."],
+  ["Send a Poke", "Any human player can send a Poke. Smiley performs the action if you have no purchased mascot equipped. During online play, select an animation beside Poke, select All human opponents or one human opponent, then press Poke. Poke and React are unavailable with bots alone. Smiley is already seated, so no extra pause is needed. Only the chosen opponents who have incoming Pokes enabled see the visit. Only their randomly selected mascot is affected, after moving to the leftmost position. The other mascots remain visible throughout, and all return to their original positions when the scene ends."],
   ["Boop · Booped by", "Enter from the nearer side, bump the opponent off the far edge, then fade as it rolls home."],
   ["Beep · Beeped by", "Launch from a cannon, knock the leftmost mascot away, then restore it directly to its seat."],
   ["Squish · Squished by", "Drop straight down, flatten the leftmost mascot and scatter flower petals."],
@@ -159,7 +159,7 @@ window.addEventListener('DOMContentLoaded', () => {
   ["Winner medals", "Open Scrapbook to replay an earned medal. In the seven-second winner scene the medal rises first. Confetti, petals or balloons in their themed scenes start at 0.65 seconds and clear before the scene closes."],
   [
     "Seat mascots",
-    "Adopt a mascot for 200,000 Family Coins. Choose Equip or Unequip to equip up to four in a horizontal row, each at full single-mascot size. Everyone sees the group. Only you see its encouragement. About every 90–150 seconds, one randomly chosen equipped mascot speaks for seven seconds."
+    "Everyone starts with free Smiley. Adopt a mascot for 200,000 Family Coins to replace it. Unequip all purchased mascots to restore Smiley. Choose Equip or Unequip to equip up to four in a horizontal row, each at full single-mascot size. Everyone sees the group. Only you see its encouragement. About every 90–150 seconds, one randomly chosen equipped mascot speaks for seven seconds."
   ],
   [
     "Achievement cheers",
