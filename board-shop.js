@@ -1,7 +1,12 @@
 // All game-set sections use the same desktop tabs and phone picker as the original shop.
-function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,token,preview}){
+function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,token,preview,previewToken,previewCount}){
   if(!['craps','clue','catan','sorry','azul','labyrinth'].includes(mode))for (const {id,name,light,dark} of cartoonCollections) themes.push([id,name,light,dark,name+' board and pieces.']);
   const currentTheme=()=>themes.find(t=>t[0]===wallet[selectedKey]&&(wallet[ownedKey]||[]).includes(t[0]))||themes[0];
+  if(token){(window.FGBoardShopSamples ||= new Map()).set(mode,(parent)=>{
+    const sample=cardElement(parent,'div','','board-piece-samples');const t=currentTheme();skin(sample,t);
+    for(let i=0;i<3;i++)token(sample,t,i);if(!sample.childElementCount)sample.remove();
+  });}
+  const sampleCount=previewCount||({monopoly:8,life:8,chutes:8,candyland:4,chess:12,checkers:4,battleship:5,connectfour:2,reversi:2,go:2,scrabble:8,yahtzee:5,clue:1,sorry:1,labyrinth:1,catan:1,azul:1}[mode]||3);
   const key='sets-'+mode;
   const tabs=$('desktop-shop-tabs');
   const tab=document.createElement('button');tab.textContent=title;
@@ -26,6 +31,17 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
       const theme=themes[index];stage.replaceChildren();skin(stage,theme);
       name.textContent=theme[1];status.textContent=title+' · '+(index+1)+' / '+themes.length;
       preview(stage,theme);
+      if(token||previewToken){
+        const board=stage.querySelector('.estate-board,.classic-display,.at-stage,.cp-mat,.y-layout')||stage.firstElementChild;
+        if(board){
+          board.classList.add('fg-preview-board');
+          const sample=cardElement(board,'div','','fg-preview-piece-row');
+          sample.setAttribute('aria-label','Matching playing pieces for '+theme[1]);
+          sample.style.setProperty('--preview-columns',sampleCount>8?Math.ceil(sampleCount/2):sampleCount);
+          for(let i=0;i<sampleCount;i++)(previewToken||token)(sample,theme,i);
+          if(!sample.childElementCount)sample.remove();
+        }
+      }
     }
     dialog.onclose=()=>dialog.remove();document.body.append(dialog);draw();dialog.showModal();
   }
@@ -51,12 +67,6 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
       }
     };
     box.append(img);img.src=src;
-    if(row.dataset.court){
-      box.style.position='relative';
-      const piece=cardElement(box,'span','','strategy-artwork');
-      const column=mode==='chess'?2:7;
-      piece.style.cssText='position:absolute;inset:2%;filter:drop-shadow(0 1px 2px #000);background:url("court-art/'+row.dataset.court+'.webp") '+(column*100/7)+'% 0 / 800% 200% no-repeat';
-    }
   }
   function paint(){
     grid.replaceChildren();

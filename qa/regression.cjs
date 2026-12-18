@@ -83,3 +83,15 @@ for (const [, file] of (read('index.html') + loader).matchAll(/(?:src|href)="([\
 }
 assert(resources.has('tile-placement.js') && resources.has('deck-collections.js'));
 console.log('Startup integrity passed,',body.length,'bytes and',resources.size,'local scripts and styles');
+
+require('./bot-pacing.cjs');
+
+require('./large-board-pieces.cjs');
+
+require('./shared-board-table.cjs');
+
+require('./stable-controls.cjs');
+
+require('./tile-undo-order.cjs');
+
+require('./board-roll-pause.cjs');

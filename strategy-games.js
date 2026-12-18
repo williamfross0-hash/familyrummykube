@@ -78,6 +78,7 @@
         icon.style.background='url("court-art/'+id+'.webp") '+(col*100/7)+'% '+(dark?100:0)+'% / 800% 200% no-repeat';
         icon.style.filter='drop-shadow(0 0 1px '+(dark?'#fff9dd':'#241400')+') drop-shadow(0 2px 1px #130a0599)';
         icon.style.animation='none';
+        FGBoardTable.token(icon,'court-art/'+id+'.webp',(dark?8:0)+col,8,2);
       }
       if(sea && index>=16){
         const id=el.closest('[data-fleet-style]')?.dataset.fleetStyle||'basic';
@@ -98,7 +99,7 @@
       }
       if(sea)for(const [i,len,ship] of [[23,5,16],[51,4,17],[65,3,18],[82,3,19],[7,2,20]]){const hull=cardElement(board,'div','','fleet-hull');hull.style.gridArea=(1+Math.floor(i/10))+' / '+(1+i%10)+' / span 1 / span '+len;artwork(hull,ship);}
     }
-    const current=registerBoardShop({mode,title:name+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300000,skin,token,preview});
+    const current=registerBoardShop({mode,title:name+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300000,skin,token,preview,previewToken:(el,t,i)=>artwork(el,sea?16+i:mode==='chess'?i:12+i)});
     let selected=-1,home=false,last='';
     registerTable(mode,{name,min:2,max:2,deck:0,description:guide[0],help:[...guide.map((x,i)=>[['Start','Play','Finish'][i],x]),['Themes and coins','Shop has fifteen optional sets for 300,000 coins each. Your theme changes only your screen. A winner earns 500,000 coins.']],
       start(g){g.stock=[];gameState.players.forEach(p=>p.rack=[]);gameState.turnIndex=0;g.phase=sea?'Fire':'Move';rules.start(g);},moves:(g,s,r,add)=>rules.moves(g,s,add),
@@ -162,6 +163,8 @@
             if(vertical){art.style.width=(cells.length*100)+'%';art.style.height=(100/cells.length)+'%';art.style.transform='rotate(90deg)';}
           }
         }
+        FGBoardTable.surround(stage,board,gameState.players,gameState.players.indexOf(me),gameState.turnIndex,null,null,null,{rows:Array.from(side.querySelectorAll('.disc-player'))});
+        FGBoardTable.tools(stage,side);
         $('turn-status-text').textContent=gameState.players[gameState.turnIndex].name+' · '+v.phase;
       }});
   }

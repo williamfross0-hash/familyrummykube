@@ -33,6 +33,8 @@
       status.textContent = 'Table theme · '+(position+1)+' / '+count;
       prev.disabled = next.disabled = count < 2;
       for (const card of ['A♠','Q♥','7♣']) cardElement(felt,'span',card,'castle-card');
+      const mode=gameState?.mode;const samples=window.FGBoardShopSamples;
+      (samples?.get(mode)||samples?.get('monopoly'))?.(felt);
       return;
     }
     const tiles = kind === 'tiles';

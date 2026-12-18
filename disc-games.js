@@ -87,6 +87,8 @@
           if(i===gameState.turnIndex)row.setAttribute('aria-current','true');
           if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(row,p);
         }
+        FGBoardTable.surround(stage,board,gameState.players,gameState.players.indexOf(me),gameState.turnIndex,null,null,null,{rows:Array.from(side.querySelectorAll('.disc-player'))});
+        FGBoardTable.tools(stage,side);
         const active=gameState.players[gameState.turnIndex].name;
         const controls=cardPanel(root,active+' · '+v.phase);
         cardElement(controls,'p',v.note||guide[0]);

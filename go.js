@@ -161,6 +161,8 @@
         if(i===gameState.turnIndex)row.setAttribute('aria-current','true');
         if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(row,p);
       });
+      FGBoardTable.surround(stage,stage.querySelector('.go-board'),gameState.players,gameState.players.indexOf(me),gameState.turnIndex,null,null,null,{rows:Array.from(side.querySelectorAll('.disc-player'))});
+      FGBoardTable.tools(stage,side);
       const active=gameState.players[gameState.turnIndex].name;
       const controls=cardPanel(root,active+' · Place or pass');cardElement(controls,'p',v.note||'Black starts. Select an empty intersection.');
       const pass=cardElement(controls,'button',t.passes?'Pass and score':'Pass','castle-action');

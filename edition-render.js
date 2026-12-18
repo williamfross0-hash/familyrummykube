@@ -13,7 +13,8 @@ const {current,skin}=editionLooks.get(id);
     }
     const colors = ["#f2bd81", "#77a4c5", "#bd8698", "#abc580"];
     function pawn(cell, s, mode) {
-      const token = A.el(cell, "i", String(s + 1));
+      const parent=mode==="sorry" ? (cell.querySelector(".classic-pawns") || A.el(cell,"div","","classic-pawns")) : cell;
+      const token = A.el(parent, "i", String(s + 1));
       token.style.backgroundColor = colors[s % 4];
       token.style.backgroundImage =
         'url("classics-art/' +
@@ -22,6 +23,7 @@ const {current,skin}=editionLooks.get(id);
         panel.dataset.finish +
         '.webp")';
       token.title = gameState.players[s].name;
+      return token;
     }
     if (id === "sorry") {
       const path = range(60).map((i) =>
@@ -39,7 +41,7 @@ const {current,skin}=editionLooks.get(id);
       cells.forEach((cell,i)=>cell.dataset.edTrack=i);
       t.pawns.forEach((row, s) => {
         row.forEach((v,k) => {
-          if (v >= 0 && v < 59) {pawn(cells[track(s, v)], s, id);cells[track(s,v)].lastChild.dataset.edPawn=s+":"+k;}
+          if (v >= 0 && v < 59) {pawn(cells[track(s, v)], s, id).dataset.edPawn=s+":"+k;}
         });
         const [x, y] = [
           [4, 4],
@@ -257,8 +259,8 @@ Object.assign(tableGames.get(id),{
         panel.classList.add("classic-panel");
         A.el(panel, "strong", gameState.players[active].name + " · " + v.phase);
         A.el(panel, "small", theme[1]);
-        boardMap(panel, id, t, s);
-        if (["clue","labyrinth"].includes(id)) show(panel, t, active);
+        let tableBoard=boardMap(panel, id, t, s);
+        if (["clue","labyrinth"].includes(id)) tableBoard=show(panel, t, active);
         if (t.totals)
           A.text(
             panel,
@@ -355,6 +357,18 @@ Object.assign(tableGames.get(id),{
               turn: v.turn,
               choice: Number(sel.value),
             });
+        }
+        if(tableBoard?.isConnected){
+          const stage=A.el(panel,"div","","classic-board-stage");
+          const tools=A.el(panel,"div","","classic-rail-controls");
+          for(const child of Array.from(panel.children)){
+            if(child!==stage&&child!==tools&&child!==tableBoard)tools.append(child);
+          }
+          FGBoardTable.surround(stage,tableBoard,gameState.players,s,active,(heading,i)=>{
+            const img=A.el(heading,"img");img.src="classics-art/"+id+"-piece-"+panel.dataset.finish+".webp";img.alt="";
+          },null,null,{detail:i=>t.totals?String(t.totals[i])+" points":id==="sorry"?t.pawns[i].filter(v=>v===64).length+" home":id==="labyrinth"?t.found[i]+"/3 treasures":id==="clue"?"Room "+(t.pos[i]+1):""});
+          const status=A.el(tools,'strong',gameState.players[active].name+' · '+v.phase);tools.prepend(status);
+          FGBoardTable.tools(stage,tools);
         }
         $("turn-status-text").textContent =
           gameState.players[active].name + " · " + v.phase;

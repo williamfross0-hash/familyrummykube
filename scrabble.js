@@ -123,6 +123,8 @@
     render(root,me,v){const key=v.id+'/'+v.turn;if(stamp!==key){stamp=key;word='';exchange.clear();draft.clear();start=v.table.opening?112:-1;}const mine=!!v.choices.length&&!isHostDisconnected,t=current(),panel=cardPanel(root,'Scrabble');panel.classList.add('estate-game');skin(panel,t);
       const layout=cardElement(panel,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage'),board=cardElement(stage,'div','','estate-board word-board');
       const side=cardElement(layout,'section','','estate-side word-side');cardElement(side,'b','Scrabble · '+t[1]);gameState.players.forEach((p,i)=>{const line=cardElement(side,'div',(i===gameState.turnIndex?'▸ ':'')+p.name+' · '+v.table.totals[i]);line.dataset.backOwner=p.id;});cardElement(side,'small',v.table.left+' tiles in bag · '+(v.note||'Cover the center star.'));
+      FGBoardTable.surround(stage,board,gameState.players,gameState.players.indexOf(me),gameState.turnIndex,null,null,null,{rows:Array.from(side.querySelectorAll('[data-back-owner]'))});
+      FGBoardTable.tools(stage,side);
       const redraw=()=>renderCurrentScreen();
       function shareDraft(){
         const items = [...draft].map(([at, tile]) => ({at,index:tile.index}));

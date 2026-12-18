@@ -21,3 +21,36 @@
 .chutes-traveled .chutes-slide {stroke:#872009}
 .chutes-board::before {content:"";position:absolute;inset:0;background:#fff4dc36;pointer-events:none}
 .chutes-label {font-size:clamp(9px,1.85cqw,19px);background:#fff9f1}
+
+/* The spinner occupies its own tabletop station; never expand inside a
+   status box. The number and needle remain visible throughout each spin. */
+.chutes-side {min-height:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:visible}
+.chutes-table-tools {display:grid;grid-template-columns:minmax(0,1fr);gap:5px;justify-items:center;min-height:0}
+.chutes-table-tools .chutes-note {width:100%;box-sizing:border-box;margin:0}
+.chutes-spin-station {display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;width:100%;overflow:visible}
+.chutes-spin-station .chutes-spinner {width:clamp(100px,min(20vw,27dvh),210px);max-width:100%;aspect-ratio:1;flex:none;margin:0;transform:none}
+.chutes-spin-station .castle-action {margin:0;min-width:6rem}
+.chutes-table-tools .chutes-start {width:100%;justify-content:center;gap:3px; flex-wrap:wrap}
+.chutes-table-tools .chutes-start .chutes-token {width:clamp(20px,3.4vmin,44px);height:clamp(20px,3.4vmin,44px);flex:none}
+.chutes-side .estate-stats>summary {display:block!important}
+.chutes-side .estate-stats {min-height:0;max-height:45%;overflow:auto}
+@media(max-width:650px) and (orientation:portrait){
+ .chutes-table-tools {grid-template-columns:minmax(0,1fr) auto;align-items:center;justify-items:stretch}
+ .chutes-spin-station {grid-column:2;grid-row:1 / span 2;width:auto}
+ .chutes-spin-station .chutes-spinner {width:clamp(84px,23vw,140px)}
+ .chutes-table-tools .chutes-start {grid-column:1}
+ .chutes-side .estate-stats {max-height:none}
+}
+@media(max-height:600px) and (orientation:landscape){
+ .chutes-table-tools {grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .chutes-spin-station {grid-column:2;grid-row:1 / span 2;width:auto}
+ .chutes-spin-station .chutes-spinner {width:clamp(76px,25dvh,150px)}
+ .chutes-side .estate-stats {max-height:none}
+}
+
+#screen-game:has(.estate-game) .chutes-side {overflow:visible}
+.chutes-side .estate-stats[open] .estate-ledger {position:static;transform:none;width:100%;box-shadow:none}
+
+/* Once the spin button has moved onto the tabletop, the legacy action panel
+   contains only a duplicated status line. Give its space back to the board. */
+#screen-game:has(.chutes-spin-station) #card-hand-dock {display:none!important}

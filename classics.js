@@ -58,7 +58,7 @@ const familyEditions={
 };
 
 function editionScript(path){
- return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path+(path==='edition-render.js'?'?v=group-controls1':'?v=drag2');script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load table'))};document.head.append(script)});
+ return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path+(path==='edition-render.js'?'?v=left-rail1':'?v=drag2');script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load table'))};document.head.append(script)});
 }
 function loadEdition(id){
  if(!familyEditions[id]||editionReady.has(id))return Promise.resolve();
@@ -124,7 +124,7 @@ for(const [id,cfg] of Object.entries(familyEditions)){
       cost: 300000,
       skin,
       preview,
-      token() {},
+      token(el,t,i) {if(i!==0)return;const img=A.el(el,'img');img.src='classics-art/'+id+'-piece-'+(t[0]==='basic'?0:Number(t[0].slice(6))-1)+'.webp';img.alt='Matching game piece';},
     });
 
 editionLooks.set(id,{current,skin});

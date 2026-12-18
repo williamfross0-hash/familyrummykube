@@ -249,7 +249,8 @@
     if(!lobby){
       const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat,.disc-player,.at-seats > [data-back-owner],.candy-seat,.word-side > [data-back-owner],.y-paper th[data-back-owner]';
       for(const marker of $('screen-game').querySelectorAll('[data-back-owner]')){
-        const container=marker.closest(seatSelector);
+        // Board status cards own the mascot, including cards that adopt a nested player row.
+        const container=marker.closest('.fg-table-seat')||marker.closest(seatSelector);
         if(!container)continue;
         const owner=marker.dataset.backOwner;
         if(!seatsByOwner.has(owner))seatsByOwner.set(owner,new Set());

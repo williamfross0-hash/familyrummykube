@@ -141,8 +141,20 @@ function paintDomino(el, tile, player) {
       }
 
     }
-    if(rules.summary) cardElement(table,'p',rules.summary(g));
-    if(g.note) cardElement(table,'p',g.note);
+    if(gameState.mode==='sequence'){
+      table.classList.add('fg-sequence-table');
+      const stage=cardElement(table,'div','','fg-sequence-stage');
+      FGBoardTable.surround(stage,board,gameState.players,gameState.players.indexOf(me),gameState.turnIndex,null,null,null,{rows:Array.from(seats.children)});
+      seats.remove();
+      const side=cardElement(table,'div','','fg-sequence-info');
+      const heading=table.querySelector(':scope > h3');if(heading)side.append(heading);
+      if(rules.summary)cardElement(side,'p',rules.summary(g));
+      if(g.note)cardElement(side,'p',g.note);
+      FGBoardTable.tools(stage,side);
+    }else{
+      if(rules.summary) cardElement(table,'p',rules.summary(g));
+      if(g.note) cardElement(table,'p',g.note);
+    }
     const hand=cardPanel(root,(rules.domino?'Your rack':'Your hand')+' · '+g.phase);
     const row=cardElement(hand,'div','','castle-row');
     if(rules.handInfo) cardElement(hand,'small',rules.handInfo(me.rack));

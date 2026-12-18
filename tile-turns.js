@@ -190,10 +190,44 @@
   // Publish one complete set or extension per step through the normal host
   // broadcast. The opening threshold applies to the entire planned meld.
   let plan;
-  window.botPlayDelay = function() {
-    if (tileTurn() && plan?.token && plan.token === gameState.tilePlacementToken)
-      return 1250 + Math.random() * 750;
-    return 1600 + Math.random() * 1400;
+  // Decisions take about as long as a person at the table, not the time
+  // needed by the computer to calculate a move. Faster reaction games and
+  // intermediate animation/selection steps have smaller, human-like pauses.
+  const quickGames = new Set(['war','slapjack','concentration','oldmaid','gofish','candyland','chutes','crazy8','crazy8s','crazyeights']);
+  const strategyGames = new Set(['chess','checkers','go','reversi','scrabble','blokus','carcassonne','catan','clue','labyrinth','ticket','tickettoride','qwirkle','azul','codenames']);
+  const randomDelay=(low,high)=>Math.round(low+Math.random()*(high-low));
+  window.botPlayDelay = function(context={}) {
+    const mode=context.mode??gameState?.mode;
+    const phase=String(context.phase??gameState?.family?.phase??'').toLowerCase();
+    let time;
+    if (mode==='gin') {
+      time=phase==='discard'?randomDelay(3500,5500):phase==='layoff'?randomDelay(6000,9000):randomDelay(4500,6500);
+    } else if (modes.has(mode)) {
+      const continuing=plan?.token!=null&&plan.token===gameState?.tilePlacementToken;
+      time=continuing?randomDelay(1500,2500):randomDelay(7500,9500);
+      // Never force a bot to miss a short custom turn timer.
+      if (gameState?.turnTimer>0&&gameState?.turnSecondsLeft>0&&gameState.turnSecondsLeft<20)
+        time=Math.min(time,Math.max(250,(gameState.turnSecondsLeft-1)*1000/(continuing?1:2)));
+    } else if(mode==='slapjack'&&phase==='slap the jack') {
+      time=randomDelay(700,1500);
+    } else if(mode==='war') {
+      time=randomDelay(2200,4000);
+    } else if(mode==='concentration'&&phase==='review the pair') {
+      time=randomDelay(2200,3800);
+    } else if(mode==='uno'&&(['color','challenge'].includes(gameState?.uno?.phase)||gameState?.uno?.drawn!=null)) {
+      time=randomDelay(2500,4500);
+    } else if(mode==='yahtzee'&&gameState?.family?.public?.rolls>0) {
+      time=randomDelay(3000,5000);
+    } else if(/buy or auction|settle debt|^auction$|choose.*(piece|vehicle|pawn|destination|train|branch|highlighted|left or right)|^discard$|use drawn card|end turn|flip a second card|remember card|choose their card|choose your swap card/.test(phase)) {
+      time=randomDelay(3000,5500);
+    } else if(strategyGames.has(mode)) {
+      time=randomDelay(8000,12000);
+    } else if(quickGames.has(mode)) {
+      time=randomDelay(3500,6000);
+    } else {
+      time=randomDelay(6500,10500);
+    }
+    return Math.round(time);
   };
   window.playBotTileStep = function(bot) {
     if (!isHost || !tileTurn() || gameState.status !== 'playing' || gameState.tableWait ||
@@ -239,8 +273,8 @@
       const player = gameState.players[table.actor];
       if (table.phase === 'done' || !player?.isBot) { ginClocks.delete(table); continue; }
       let clock = ginClocks.get(table);
-      if (!clock || clock.actor !== table.actor) {
-        clock = {actor:table.actor, due:now + window.botPlayDelay()};
+      if (!clock || clock.actor !== table.actor || clock.turn !== table.turn || clock.phase !== table.phase) {
+        clock = {actor:table.actor, turn:table.turn, phase:table.phase, due:now + window.botPlayDelay({mode:'gin',phase:table.phase})};
         ginClocks.set(table, clock);
       }
       next = Math.min(next, clock.due);
@@ -250,13 +284,40 @@
       if (!isHost || gameState?.gin !== g || gameState.status !== 'playing' || gameState.tableWait) return;
       const i = g.tables.findIndex(t => {
         const clock = ginClocks.get(t);
-        return clock && t.actor === clock.actor && clock.due <= performance.now();
+        return clock && t.actor === clock.actor && t.turn === clock.turn && t.phase === clock.phase && clock.due <= performance.now();
       });
       if (i < 0) { scheduleBotIfNeeded(); return; }
       const table = g.tables[i], player = gameState.players[table.actor];
       if (player.isBot && table.phase !== 'done')
         applyGinAction(player.id, {...ginBotAction(player.rack,table), round:g.id, table:i, turn:table.turn});
     }, Math.max(0, next - now));
+  };
+
+  // Hearts passing is simultaneous: each bot considers its three cards
+  // independently instead of confirming at the very instant of the deal.
+  const heartsClocks=new WeakMap();
+  function paceHeartsPasses() {
+    if(!isHost||gameState?.status!=='playing'||gameState.tableWait||!gameState.hearts?.passing)return;
+    const h=gameState.hearts;
+    let clocks=heartsClocks.get(h);
+    if(!clocks){clocks=new Map();heartsClocks.set(h,clocks);}
+    gameState.players.forEach((p,i)=>{
+      if(!p.isBot||!p.connected||h.confirmed[i]||clocks.has(i))return;
+      const timer=setTimeout(()=>{
+        clocks.delete(i);
+        if(!isHost||gameState?.hearts!==h||gameState.status!=='playing'||gameState.tableWait||!h.passing||h.confirmed[i]||gameState.players[i]!==p||!p.isBot||!p.connected)return;
+        const risk=c=>c.rank+(heartsPenalty(c)===13?15:0);
+        const ids=p.rack.slice().sort((a,b)=>risk(b)-risk(a)).slice(0,3).map(c=>c.id);
+        if(confirmHeartsPass(i,ids)){broadcastState();scheduleBotIfNeeded();}
+      },randomDelay(6500,10500));
+      clocks.set(i,timer);
+    });
+  }
+  fillHeartsBotPasses=paceHeartsPasses;
+  const originalBotScheduler=scheduleBotIfNeeded;
+  scheduleBotIfNeeded=function(){
+    originalBotScheduler();
+    if(gameState?.mode==='hearts'&&gameState.hearts?.passing)paceHeartsPasses();
   };
 
   // Pick the first player by drawing numbered tiles, with tied high draws

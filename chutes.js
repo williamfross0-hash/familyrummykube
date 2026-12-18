@@ -24,7 +24,7 @@
   function spin(g,s){
     const t=g.public,from=t.pos[s],roll=1+Math.floor(Math.random()*6),land=from+roll;
     const dest=land>100?from:(links.get(land)??land);
-    t.spin=roll;t.serial++;t.pos[s]=dest;
+    t.rollFrom=t.pos.slice();t.spin=roll;t.serial++;t.pos[s]=dest;
     t.lastLink=land<=100&&links.has(land)?land:null;
     let result='moved to '+dest;
     if(land>100)result='stayed on '+from+' (an exact spin is needed)';
@@ -71,6 +71,7 @@
   function token(el,theme,i){
     const icon=cardElement(el,'span','','estate-token chutes-token');
     icon.style.backgroundPosition=(i*100/7)+'% center';icon.title=pawns[i];icon.setAttribute('aria-label',pawns[i]);
+    FGBoardTable.token(icon,cartoonById.has(theme[0])?cartoonById.get(theme[0]).dir+'pawns.webp':'chutes-art/'+theme[0]+'-pawns.webp',i);
     return icon;
   }
   function preview(stage,theme){
@@ -104,37 +105,28 @@
   function render(root,me,v){
     const theme=currentTheme(),t=v.table,mine=gameState.players.indexOf(me),picking=v.phase==='Choose a piece';
     if(lastRound!==v.id){lastRound=v.id;expanded=false;}
+    const motion=FGBoardRoll.view('chutes',v,FGSpinner.duration),pos=motion.pos;
     const submit=i=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});
     const main=cardPanel(root,'Chutes and Ladders · '+theme[1]);main.classList.add('estate-game','chutes-game');skin(main,theme);
     const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage');
     const board=cardElement(stage,'div','','estate-board chutes-board');
-    routes(board,t.lastLink);
+    FGBoardTable.surround(stage,board,gameState.players,mine,picking?-1:gameState.turnIndex,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},null,null,{detail:s=>pos[s]?'Square '+pos[s]:'Start'});
+    routes(board,motion.pending?null:t.lastLink);
     const side=cardElement(layout,'div','','estate-side chutes-side');
-    const info=cardElement(side,'p',v.note||'Climb the ladders. Slide down the chutes. Finish on 100.','chutes-note');
+    const tools=cardElement(side,'div','','chutes-table-tools');
+    const info=cardElement(tools,'p',(!motion.pending&&v.note)||'Climb the ladders. Slide down the chutes. Finish on 100.','chutes-note');
     for(let n=1;n<=100;n++){
       const {x,y}=coords(n),dest=links.get(n);
       const cell=cardElement(board,'button','','chutes-cell');cell.style.gridArea=(y+1)+' / '+(x+1);
       const label=cardElement(cell,'span',String(n),'chutes-label');
       if(dest)cardElement(label,'b',(dest>n?'↑':'↓')+dest,dest>n?'chutes-up':'chutes-down');
       const markers=cardElement(cell,'div','','chutes-markers');
-      const present=gameState.players.filter((p,s)=>t.pos[s]===n);
-      t.pos.forEach((pos,s)=>{if(pos===n&&t.piece[s]!==null)token(markers,theme,t.piece[s]).title=gameState.players[s].name+' · '+pawns[t.piece[s]];});
+      const present=gameState.players.filter((p,s)=>pos[s]===n);
+      pos.forEach((square,s)=>{if(square===n&&t.piece[s]!==null)token(markers,theme,t.piece[s]).title=gameState.players[s].name+' · '+pawns[t.piece[s]];});
       if(present.length>4)markers.classList.add('crowded');
       cell.title=spot(n)+(dest?(dest>n?' · Ladder to ':' · Chute to ')+dest:n===100?' · Finish':'')+(present.length?' · '+present.map(p=>p.name).join(', '):'');
       cell.setAttribute('aria-label',cell.title);cell.onclick=()=>{info.textContent=cell.title;};
     }
-    const stats=cardElement(side,'details','','estate-stats chutes-stats');stats.open=!compact.matches||expanded;
-    stats.ontoggle=()=>{if(stats.isConnected&&compact.matches)expanded=stats.open;};cardElement(stats,'summary','Players · '+gameState.players.length);
-    const table=cardElement(stats,'table','','estate-ledger');cardElement(table,'caption',theme[1]);
-    const head=table.createTHead().insertRow();for(const name of ['Piece','Player','Square'])cardElement(head,'th',name).scope='col';
-    const body=table.createTBody();
-    gameState.players.forEach((p,s)=>{
-      const row=body.insertRow();if(!picking&&s===gameState.turnIndex)row.setAttribute('aria-current','true');
-      const cell=row.insertCell();if(t.piece[s]!==null)token(cell,theme,t.piece[s]);else cell.textContent='—';
-      const name=cardElement(row.insertCell(),'div','','extra-seat estate-player-name');name.dataset.backOwner=p.id;cardElement(name,'strong',p.name);
-      if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(name,p);
-      row.insertCell().textContent=t.pos[s]||'Start';
-    });
     const controls=cardPanel(root,picking?'Choose your piece':gameState.players[gameState.turnIndex].name+' · Spin');
     const actions=cardElement(controls,'div','','castle-row estate-actions');skin(actions,theme);
     if(picking){
@@ -146,12 +138,18 @@
       });
       cardElement(actions,'small',t.piece[mine]===null?'Tap an available animal.':'Your piece · '+pawns[t.piece[mine]]);
     }else{
-      const starts=t.pos.map((pos,s)=>pos===0?s:-1).filter(s=>s>=0);
-      if(starts.length){const strip=cardElement(actions,'div','','chutes-start');cardElement(strip,'small','Start');starts.forEach(s=>{token(strip,theme,t.piece[s]).title=gameState.players[s].name;});}
-      const dial=cardElement(actions,'div','','life-spinner chutes-spinner');
+      const starts=pos.map((square,s)=>square===0&&t.piece[s]!==null?s:-1).filter(s=>s>=0);
+      const station=cardElement(tools,'div','','chutes-spin-station');
+      const dial=cardElement(station,'div','','life-spinner chutes-spinner');
       FGSpinner.mount(dial,6,t.spin,v.id+'/'+t.serial,!!t.serial);
-      if(v.choices.length){const btn=cardElement(actions,'button','Spin','castle-action');btn.disabled=isHostDisconnected;btn.onclick=()=>submit(0);}
+      motion.arm();
+      if(motion.pending)cardElement(station,'small','Waiting to move…');
+      else if(v.choices.length){const btn=cardElement(station,'button','Spin','castle-action');btn.disabled=isHostDisconnected;btn.onclick=()=>submit(0);}
+      else cardElement(station,'small',t.spin?'Last spin: '+t.spin:'Waiting to spin');
+      if(starts.length){const strip=cardElement(tools,'div','','chutes-start');cardElement(strip,'small','Start');starts.forEach(s=>{token(strip,theme,t.piece[s]).title=gameState.players[s].name;});}
+      cardElement(actions,'small',motion.pending?'Waiting for the spinner and piece movement…':v.choices.length?'Use the tabletop spinner.':'Waiting for the current player.');
     }
-    $('turn-status-text').textContent=picking?'Choose your piece':gameState.players[gameState.turnIndex].name+' · Spin';
+    FGBoardTable.tools(stage,side);
+    $('turn-status-text').textContent=motion.pending?'Waiting for piece movement…':picking?'Choose your piece':gameState.players[gameState.turnIndex].name+' · Spin';
   }
 })();

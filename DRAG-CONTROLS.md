@@ -1,4 +1,4 @@
-# Family Games direct manipulation — production 5.9
+# Family Games direct manipulation — development
 
 Direct drag is a gesture alternative to an existing legal action, not an override of the game rules. Invalid or out-of-turn drops do not commit moves. A committed trick, discard, chess/checkers move or domino placement cannot be taken back. Existing click/keyboard controls remain as accessible alternatives.
 

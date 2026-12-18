@@ -45,7 +45,9 @@ window.FGDice=(()=>{
      const spin=(i%2?-1:1)*(25+j*3)*(1-t)**1.55;
      c.save();c.translate(x+r*(.08+.23*h),y+r*.23);c.scale(r*(1+h*.32),r*(.7+h*.17));
      let g=c.createRadialGradient(0,0,.04,0,0,.93);g.addColorStop(0,'#000d');g.addColorStop(1,'#0000');c.globalAlpha=1/(1+h);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
-     cube(c,x,y-h*r*.76,r*(1+h*.1),n,spin,.35*j+.12,color,ink);
+     // Keep the entire tumbling die within its visible tabletop canvas.
+     const pad=r*1.08;
+     cube(c,Math.max(pad,Math.min(W-pad,x)),Math.max(pad,Math.min(H-pad,y-h*r*.76)),r*(1+h*.1),n,spin,.35*j+.12,color,ink);
    });
  }
  function overlay(area,values,held,color,ink){
@@ -73,7 +75,7 @@ window.FGDice=(()=>{
      }requestAnimationFrame(frame);
    });
  }
- return {draw,overlay};
+ return {draw,overlay,duration:2250};
 })();
 window.FGSpinner=(()=>{
  const tau=Math.PI*2,states=new Map();
@@ -122,8 +124,42 @@ window.FGSpinner=(()=>{
   if(animate&&result&&elapsed<1550&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
    const motion=arm.animate([{transform:'rotate('+prev.start+'deg)'},{transform:'rotate('+prev.end+'deg)'}],{duration:1550,easing:'cubic-bezier(.17,.55,.22,1)'});
    motion.currentTime=elapsed;
-   if(count===6 && el.classList.contains('chutes-spinner')){el.style.zIndex='9';el.style.transformOrigin='center bottom';const zoom=el.animate([{transform:'scale(1)'},{transform:'scale(1.85)',offset:.14},{transform:'scale(1.85)',offset:.84},{transform:'scale(1)'}],{duration:1550});zoom.currentTime=elapsed;}
   }
  }
- return {mount}
+ return {mount,duration:1550}
+})();
+
+// Keep the board at its pre-roll position until the local animation finishes
+// plus one full second. Public rollFrom is sent to every seat by the host.
+// A repeated render cannot start a new timer or reveal the destination early.
+window.FGBoardRoll=(()=>{
+  const states=new Map();
+  function view(mode,v,duration){
+    const t=v.table,key=v.id+'/'+t.serial;
+    let state=states.get(mode);
+    if(!t.serial||!Array.isArray(t.rollFrom)){
+      states.delete(mode);
+      return {pos:t.pos,pending:false,arm(){}};
+    }
+    if(!state||state.key!==key){
+      state={key,pending:true,armed:false};
+      states.set(mode,state);
+    }
+    const pending=state.pending;
+    return {pos:pending?t.rollFrom:t.pos,pending,arm(){
+      if(!state.pending||state.armed)return;
+      state.armed=true;
+      // Dice overlay begins on the next frame. Start the wait on that frame
+      // too, rather than counting DOM construction as animation time.
+      requestAnimationFrame(()=>{
+        const wait=(matchMedia('(prefers-reduced-motion:reduce)').matches?0:duration)+1000;
+        setTimeout(()=>{
+          if(states.get(mode)!==state)return;
+          state.pending=false;
+          if(gameState?.mode===mode&&gameState.family?.id===v.id)renderGameTable();
+        },wait);
+      });
+    }};
+  }
+  return {view};
 })();

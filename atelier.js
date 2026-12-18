@@ -68,7 +68,9 @@ const atelier = (() => {
         if(v.note)text(side,v.note);
         const controls=el(side,'div','','at-controls');
         const move=i=>{if(i>=0&&!isHostDisconnected)sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});};
-        const choices=v.choices.map((c,i)=>({...c,i}));
+        const roll=mode==='catan'?FGBoardRoll.view(mode,{...v,table:{serial:v.table.rollNumber,rollFrom:[],pos:[]}},FGDice.duration):null;
+        const choices=roll?.pending?[]:v.choices.map((c,i)=>({...c,i}));
+        if(roll?.pending)text(controls,'Waiting for the dice…');
         const stampNow=v.id+'/'+v.turn;if(stamp!==stampNow){stamp=stampNow;selection='';}
         const located=choices.filter(c=>typeof c.target==='string'&&c.target.includes(','));
         const groups=[...new Set(located.map(c=>c.label))];
@@ -80,7 +82,8 @@ const atelier = (() => {
           sel.onchange=()=>{selection=sel.value;renderGameTable();};
         }else if(mode!=='qwirkle'&&groups.length)text(controls,selection);
         const active=located.filter(c=>c.label===selection),map=new Map(active.map(c=>[c.target,c.i]));
-        cfg.board(stage,side,v,[...map.keys()],k=>move(map.get(k)),selection);
+        cfg.board(stage,side,roll?.pending?{...v,choices:[]}:v,[...map.keys()],k=>move(map.get(k)),selection);
+        roll?.arm();
         if(['blokus','carcassonne','qwirkle'].includes(mode)&&map.size){
           const tile=side.querySelector(mode==='blokus'?'.at-shape':mode==='carcassonne'?'.at-land-sample':'.at-rack-preview');
           if(tile)FGDrag.bind(tile,el=>{
@@ -104,6 +107,11 @@ const atelier = (() => {
         const claims=ordinary.filter(c=>c.label.startsWith('Claim '));
         if(claims.length){const label=el(controls,'label','Available routes'),select=el(label,'select');claims.forEach(c=>select.add(new Option(c.label.slice(6),c.i)));const b=el(controls,'button','Claim selected route','castle-action');b.disabled=isHostDisconnected;b.onclick=()=>move(Number(select.value));}
         for(const c of ordinary.filter(c=>!c.label.startsWith('Claim ')&&!(mode==='ticket'&&c.target?.kind==='draw'))){const b=el(controls,'button',c.label,'castle-action');b.type='button';b.disabled=isHostDisconnected;b.onclick=()=>move(c.i);}
+        const board=stage.firstElementChild;
+        if(board){
+          FGBoardTable.surround(stage,board,gameState.players,gameState.players.indexOf(me),gameState.turnIndex,null,null,null,{rows:Array.from(seats.children)});
+          seats.remove();side.prepend(head);FGBoardTable.tools(stage,side);
+        }
         $('turn-status-text').textContent=actor.name+' · '+v.phase;
       }});
   }

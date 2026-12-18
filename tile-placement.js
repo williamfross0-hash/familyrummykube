@@ -145,9 +145,56 @@
   }
   let sortKind=null;
   const sortedSets=new Map();
+  // Undo Turn restores the host's turn-start rack, not the client's visual
+  // ordering. Save the complete rack as displayed before the first placement.
+  // The placement token changes on a host restore, including on guest screens.
+  let rackUndo=null;
+  function rackView(){
+    return [...rack.querySelectorAll('.rummy-tile[data-piece]')];
+  }
+  function saveRackOrder(nodes){
+    return {kind:sortKind, order:nodes.map(node=>({
+      id:node.dataset.piece, margin:node.style.marginInlineStart
+    })), sets:[...sortedSets.entries()].map(([id,ids])=>[id,[...ids]])};
+  }
+  function restoreRackOrder(snapshot,nodes){
+    if(!snapshot||snapshot.order.length!==nodes.length)return false;
+    const byId=new Map(nodes.map(node=>[node.dataset.piece,node]));
+    if(byId.size!==nodes.length||snapshot.order.some(({id})=>!byId.has(id)))return false;
+    sortKind=snapshot.kind;
+    sortedSets.clear();
+    for(const [id,ids] of snapshot.sets)sortedSets.set(id,[...ids]);
+    for(const {id,margin} of snapshot.order){
+      const node=byId.get(id);
+      node.style.marginInlineStart=margin;
+      rack.appendChild(node);
+    }
+    return true;
+  }
+  function maintainUndoRackOrder(){
+    if(!active()){rackUndo=null;return;}
+    const scope=JSON.stringify([gameState.code,gameState.tileRoundId,gameState.mode,myPlayerId,gameState.turnIndex]);
+    const token=gameState.tilePlacementToken;
+    if(!rackUndo||rackUndo.scope!==scope){
+      rackUndo={scope,token,before:null,pinned:null};
+    }
+    const nodes=rackView();
+    const complete=!gameState.turnPlacedTileIds?.length;
+    if(token!==rackUndo.token){
+      // A restored rack must contain precisely the original tile IDs.
+      // A new turn/draw or a different round cannot reuse this ordering.
+      rackUndo.pinned=complete&&restoreRackOrder(rackUndo.before,nodes)?rackUndo.before:null;
+      rackUndo.token=token;
+      rackUndo.before=null;
+    }else if(rackUndo.pinned&&!restoreRackOrder(rackUndo.pinned,nodes)){
+      rackUndo.pinned=null;
+    }
+    if(complete)rackUndo.before=saveRackOrder(rackView());
+  }
   for(const [id,kind] of [['btn-sort-runs','run'],['btn-sort-groups','group']]){
     $(id)?.addEventListener('click',()=>{
       sortKind=kind;
+      if(rackUndo)rackUndo.pinned=null;
       clearSelection();
     },true);
   }
@@ -700,6 +747,7 @@
       positionRound = gameState?.tileRoundId;
     }
     layoutSortedRack();
+    maintainUndoRackOrder();
     updateTurnLabel();
     dockLocalSeat();
     board.tabIndex=active()?0:-1;

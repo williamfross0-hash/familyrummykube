@@ -1,0 +1,133 @@
+/* Board-only tabletop. Never match the tile rack or other non-board screens. */
+.fg-board-table {
+  grid-template:"left board right" minmax(0,1fr) /
+    minmax(0,1fr) min(100cqh,calc(100cqw - 2 * clamp(118px,13cqw,240px))) minmax(0,1fr);
+  align-items:stretch;gap:4px;
+}
+.fg-board-table > .fg-seats-left {justify-content:stretch;overflow:hidden}
+.fg-board-table .fg-seat-list {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:repeat(var(--seat-count),minmax(0,1fr));
+  gap:4px;padding:3px;box-sizing:border-box;align-items:stretch;
+}
+.fg-board-table .fg-table-seat {
+  width:100%;height:100%;min-height:0;max-height:100%;box-sizing:border-box;
+  container-type:size;padding:clamp(3px,.55vmin,9px);gap:3px;scrollbar-width:thin;justify-content:safe center;
+}
+.fg-board-table .fg-table-seat[data-local-seat=true] {
+  border-color:#d5ba7c;background:linear-gradient(145deg,#315c4c,#13382b);
+}
+.fg-board-table .fg-table-seat[data-local-seat=true][aria-current=true] {border-color:#ffda79}
+.fg-board-table > .fg-seats-right {box-sizing:border-box;justify-content:flex-end;overflow:hidden;min-height:0;padding:3px}
+.fg-board-table > .fg-seats-right > .fg-rail-tools {
+  width:100%!important;min-height:0;max-height:100%!important;flex:0 1 auto;
+  align-self:stretch;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+}
+/* Cash and bill art fit into each of the eight fixed-height seat slots.
+   Keep the exact amount readable and keep denominations vertical. */
+@media(min-width:651px) and (min-height:551px) {
+  .fg-board-table .fg-table-seat:has(.fg-cash-total) {
+    display:grid;grid-template-areas:"name cash" "detail bills";
+    grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
+    grid-template-rows:minmax(0,auto) minmax(0,1fr);
+    align-content:center;align-items:center;justify-items:center;
+  }
+  .fg-board-table .fg-table-seat:has(.fg-cash-total) > .fg-seat-name {grid-area:name;min-width:0}
+  .fg-board-table .fg-table-seat:has(.fg-cash-total) > .fg-cash-total {grid-area:cash;font-size:clamp(11px,1.4vmin,19px)}
+  .fg-board-table .fg-table-seat:has(.fg-cash-total) > .fg-seat-detail {grid-area:detail}
+  .fg-board-table .fg-table-seat:has(.fg-cash-total) > .fg-bill-tray {grid-area:bills;align-self:center;gap:2px;padding:0 1px 4px}
+  .fg-board-table .fg-table-seat:has(.fg-cash-total) .fg-bill-stack {
+    max-width:min(48px,28cqh);min-width:0;min-height:0;aspect-ratio:5/8;
+    font-size:clamp(6px,2.6cqw,12px);gap:1px;padding:1px;
+  }
+  #screen-game .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total):has(>.studio-pet) {
+    grid-template-areas:"name cash pet" "detail bills pet";
+    grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,min(34%,calc(var(--seat-pet-size)*var(--seat-pet-count,1))));
+    grid-template-rows:minmax(0,auto) minmax(0,1fr);
+  }
+  #screen-game .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total)>.fg-seat-name {grid-area:name}
+  #screen-game .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total)>.fg-cash-total {grid-area:cash}
+  #screen-game .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total)>.fg-seat-detail {grid-area:detail}
+  #screen-game .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total)>.fg-bill-tray {grid-area:bills}
+  #screen-game .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total)>.studio-pet {grid-area:pet}
+  #screen-game .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total) {--fg-pet-height-cap:76cqh}
+  .fg-board-table[data-seat-count="7"] .fg-seat-name :is(.estate-token,.candy-pawn),
+  .fg-board-table[data-seat-count="8"] .fg-seat-name :is(.estate-token,.candy-pawn) {width:clamp(18px,3vmin,38px);height:clamp(18px,3vmin,38px)}
+}
+/* Reserve the entire height below the global header for the tabletop.
+   Place the existing dock over its blank right rail, not over the board. */
+#screen-game:not([data-piece-type="tile"]):not(.hidden):has(.estate-game .fg-board-table),
+#screen-game:not([data-piece-type="tile"]):not(.hidden):has(.fg-sequence-table .fg-board-table) {
+  grid-template:"header" auto "board" minmax(0,1fr) / minmax(0,1fr)!important;
+  --fg-board-dock-height:clamp(8.5rem,30dvh,20rem);
+  --fg-board-action-size:min(var(--fg-board-dock-height),var(--fg-rail-height,45dvh));
+}
+#screen-game:is([data-piece-type="scrabble"],[data-piece-type="sequence"]):has(.fg-board-table) {
+  --fg-board-dock-height:clamp(11rem,44dvh,25rem);
+}
+#screen-game:not([data-piece-type="tile"]):has(.estate-game .fg-board-table) #card-hand-dock:not([hidden]),
+#screen-game:not([data-piece-type="tile"]):has(.fg-sequence-table .fg-board-table) #card-hand-dock:not([hidden]) {
+  position:absolute!important;grid-area:auto!important;left:var(--fg-dock-left,75%);right:auto;
+  bottom:var(--fg-dock-bottom,4px);top:auto;width:var(--fg-dock-width,24%)!important;
+  height:var(--fg-board-action-size)!important;min-height:var(--fg-board-action-size)!important;max-height:var(--fg-board-action-size)!important;
+  border:1px solid #b49a68;border-radius:9px;box-sizing:border-box;z-index:5;
+  overflow:auto!important;overscroll-behavior:contain;scrollbar-gutter:stable;min-width:0;padding:.35rem!important;
+}
+#screen-game:has(.estate-game .fg-board-table):not(:has(.estate-picker,.chutes-spin-station)) .fg-seats-right,
+#screen-game:has(.fg-sequence-table .fg-board-table) .fg-seats-right {
+  padding-bottom:calc(var(--fg-board-action-size) + 7px);
+}
+#screen-game:has(.fg-board-table) #card-hand-dock .stable-card-panel {max-width:100%}
+#screen-game:has(.fg-board-table) #card-hand-dock .stable-card-panel > h3 {font-size:clamp(.82rem,1.2vmin,1.05rem);overflow:auto}
+#screen-game:has(.fg-board-table) #card-hand-dock .stable-card-panel .action-prompt {font-size:clamp(.78rem,1.2vmin,1rem)}
+#screen-game:has(.fg-board-table) #card-hand-dock .word-rack {justify-content:flex-start;flex-wrap:wrap}
+#screen-game:has(.fg-sequence-table .fg-board-table) #card-hand-dock .dock-cards {
+  flex-wrap:wrap;overflow:visible;justify-content:flex-start;
+}
+#screen-game:has(.fg-board-table) .fg-rail-tools :is(.at-controls,.classic-actions,.estate-actions) {max-width:100%;flex-wrap:wrap}
+#screen-game:has(.fg-board-table) .fg-rail-tools :is(button,select,input) {max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#screen-game:has(.fg-board-table) .fg-rail-tools .at-head {min-height:0!important;height:auto!important;max-height:none!important;flex:none!important;padding:.2rem!important}
+#screen-game:has(.fg-board-table) .fg-rail-tools h3 {margin:0 0 .25rem;font-size:clamp(.8rem,1.4vmin,1.2rem)}
+#screen-game:has(.fg-board-table) .fg-rail-tools .classic-actions {height:auto;min-height:0;flex-wrap:wrap}
+#screen-game:has(.fg-board-table) .fg-rail-tools .chutes-spin-station {max-width:100%;overflow:visible}
+#screen-game:has(.fg-board-table) .fg-rail-tools .chutes-spinner {width:min(100%,clamp(84px,19vmin,192px))}
+/* On phones, keep the eight-player list at left but use the area under
+   the board as the controls rail; a third side column would make it tiny. */
+@media(max-width:650px) and (orientation:portrait) {
+  .fg-board-table {
+    grid-template:"left board" minmax(0,1fr) "left right" minmax(0,40cqh) /
+      minmax(82px,28%) minmax(0,1fr);gap:2px;
+  }
+  .fg-board-table .fg-seat-list {gap:2px;padding:2px}
+  .fg-board-table .fg-table-seat {font-size:clamp(9px,2.6vw,13px);padding:2px;gap:1px;overflow:auto}
+  .fg-board-table .fg-table-seat .fg-seat-name {gap:1px}
+  .fg-board-table .fg-table-seat .fg-seat-name :is(.estate-token,.candy-pawn) {width:17px;height:17px}
+  .fg-board-table .fg-table-seat .fg-seat-detail {font-size:.8em}
+  #screen-game:has(.fg-board-table) .fg-board-field {place-items:center}
+  #screen-game:not([data-piece-type="tile"]):has(.estate-game .fg-board-table),
+  #screen-game:not([data-piece-type="tile"]):has(.fg-sequence-table .fg-board-table) {
+    --fg-board-dock-height:clamp(6rem,23dvh,12rem);
+  }
+  #screen-game:is([data-piece-type="scrabble"],[data-piece-type="sequence"]):has(.fg-board-table) {--fg-board-dock-height:clamp(8rem,28dvh,15rem)}
+}
+@media(max-height:550px) and (orientation:landscape) {
+  .fg-board-table .fg-table-seat {font-size:clamp(8px,2.3vmin,13px);padding:1px;gap:1px}
+  .fg-board-table .fg-table-seat .fg-seat-name :is(.estate-token,.candy-pawn) {width:16px;height:16px}
+  .fg-board-table .fg-seat-list {gap:2px;padding:2px}
+  #screen-game:not([data-piece-type="tile"]):has(.estate-game .fg-board-table),
+  #screen-game:not([data-piece-type="tile"]):has(.fg-sequence-table .fg-board-table) {--fg-board-dock-height:clamp(5.5rem,40dvh,12rem)}
+}
+
+/* The older fixed bottom-dock rule has one additional selector condition;
+   explicitly override its row reservation so the board reaches the bottom. */
+#screen-game:not([data-piece-type="tile"]):not(.hidden):has(.estate-game .fg-board-table):not(:has(.chutes-spin-station)),
+#screen-game:not([data-piece-type="tile"]):not(.hidden):has(.fg-sequence-table .fg-board-table) {
+  grid-template-rows:auto minmax(0,1fr)!important;
+}
+#screen-game:has(.at-table .fg-board-table) .at-side.fg-rail-tools,
+#screen-game:has(.classic-panel .fg-board-table) .classic-rail-controls.fg-rail-tools {
+  height:min(78%,36rem);flex:0 0 auto;
+}
+#screen-game:has(.chutes-spin-station) .fg-seats-right .fg-rail-tools {
+  height:min(80%,25rem);flex:0 0 auto;
+}

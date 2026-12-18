@@ -1,2 +1,17 @@
 .board-offer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.55rem;border:1px solid #24654e;border-radius:.85rem;background:#103d31;padding:.55rem;color:#fff}.board-offer small{display:block;color:#acd9c5}.board-offer .estate-swatch{width:2.4rem;height:2.4rem;background:var(--estate-scene) center/cover;border:2px solid var(--estate-dark);border-radius:.45rem}
 .board-look{width:min(94vw,40rem);max-height:96dvh;overflow:auto;margin:auto;background:#12372b;color:#fff9df;border:1px solid #739a80;border-radius:.8rem;padding:.6rem}.board-look::backdrop{background:#06120ed9}.board-look header,.board-look footer{display:flex;align-items:center;justify-content:space-between;gap:.4rem}.board-look h2{font:bold 1.2rem Georgia,serif}.board-look button{background:#22634b;color:white;padding:.35rem .6rem;border-radius:.4rem}.board-look footer{font-size:.8rem}.board-look-stage{margin:.45rem auto;max-width:min(100%,69dvh);color:#18211c}.board-look-stage .estate-board{width:100%;height:auto;aspect-ratio:1;margin:0}.board-look-stage .disc-drop{aspect-ratio:7/6}.board-look-stage .disc-piece{font-size:clamp(.65rem,2.6vmin,1.6rem)}.board-look-stage .word-cell{display:grid;place-items:center}.board-look-stage .word-board{display:grid;grid-template:repeat(15,1fr)/repeat(15,1fr);gap:1px;padding:1%;background:var(--estate-scene) center/cover}.board-look-stage .word-rack{justify-content:center}.board-look-stage .word-rack .word-tile{width:2rem;height:2rem}.board-look-stage .y-layout{grid-template-columns:1fr}.board-look-stage .y-rack .y-die{width:15%}.board-look-stage .estate-center{grid-area:2/2/-2/-2}
+
+/* Display the actual equipped artwork across the center of the full preview,
+   rather than filling each scrolling theme-list entry with miniatures. */
+.board-look-stage .fg-preview-board {position:relative}
+.fg-preview-piece-row {position:absolute;z-index:9;left:3%;right:3%;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(var(--preview-columns),minmax(0,1fr));align-items:center;justify-items:center;gap:4px;padding:6px;
+ background:#19372bdf;border:1px solid #d9c99f;border-radius:8px;box-shadow:0 2px 8px #0007;pointer-events:none}
+.fg-preview-piece-row:has(>:only-child){left:38%;right:38%}
+.board-look-stage .fg-preview-piece-row > :is(span,img,i,div) {position:relative;inset:auto;box-sizing:border-box;width:100%;max-width:70px;height:auto;aspect-ratio:1;min-width:0;min-height:0;max-height:none;object-fit:contain;margin:0;filter:none}
+.board-look-stage .fg-preview-piece-row > img {background:white;border:1.5px solid #111;border-radius:50%;padding:2px}
+.board-look-stage .fg-preview-piece-row > .strategy-artwork {height:auto;aspect-ratio:1}
+.board-look-stage .fg-preview-piece-row > .y-die {max-width:48px;padding:12%;font-size:inherit}
+.board-look-stage .fg-preview-piece-row > .word-tile {font-size:clamp(.65rem,3vmin,1.4rem)}
+.board-look-stage .life-board:has(.fg-preview-piece-row) .life-center {justify-content:flex-start;padding-top:6%}
+.board-look-stage .estate-board:has(.fg-preview-piece-row) .estate-deed {align-self:end}
+@media(max-width:650px){.fg-preview-piece-row{gap:2px;padding:3px;left:1%;right:1%}}
