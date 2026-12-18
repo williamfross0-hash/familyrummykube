@@ -385,14 +385,14 @@
 
 /* Enlarge the local seat and its contents together. Reserve real grid space. */
 #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
-  zoom:1.75;
+  zoom:1.3125;
   width:var(--seat-side);
   max-width:none;
   justify-self:start;
 }
 @media(min-width:1024px) and (min-height:650px) {
   #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not(:has(.table-seat:nth-child(5))) {
-    min-width:calc((var(--seat-side) + 4px) * 1.75 + 12px);
+    min-width:calc((var(--seat-side) + 4px) * 1.3125 + 12px);
   }
   #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
     width:calc(var(--seat-side) + 4px);
@@ -439,4 +439,97 @@
   #screen-game[data-piece-type="tile"] #tabletop-area #table-seats {
     --seat-side: 95px;
   }
+}
+
+/* Keep the phone roster tight to the occupied seats. */
+@media (max-width: 600px), (max-height: 500px) and (max-width: 1023px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not([hidden]) {
+    --seat-side: clamp(48px, 14vw, 56px);
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-start;
+    align-items:flex-start;
+    gap:3px;
+    padding:3px;
+    width:100%;
+    max-width:100%;
+    flex:none;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat {
+    --seat-name-size:10px;
+    --portrait-side:15px;
+    flex:0 0 var(--seat-side);
+    width:var(--seat-side);
+    min-block-size:42px;
+    padding:1px;
+    zoom:1;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
+    zoom:1;
+    grid-area:auto !important;
+    align-self:start;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat-name {
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    text-wrap:wrap;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .counted-pile {
+    font-size:9px;gap:1px;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .deck-count {font-size:12px}
+  #screen-game:not([data-piece-type="tile"]) #tabletop-area #table-seats:not([hidden]):has(.status-deck) {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,78px),max-content));
+    justify-content:start;
+    gap:3px;
+    padding:3px;
+  }
+  #screen-game:not([data-piece-type="tile"]) #tabletop-area #table-seats .table-seat:has(.status-deck) {
+    padding:2px;min-width:0;max-width:100%;
+  }
+  #screen-game #tabletop-area #table-seats .player-status-header:has(.status-deck:not(.tile-deck)) {
+    display:flex;flex-direction:column-reverse;align-items:center;gap:1px;
+    font-size:11px;
+  }
+  #screen-game #tabletop-area #table-seats .status-deck:not(.tile-deck) .counted-deck {
+    width:25px;height:33px;min-width:0;min-height:0;zoom:1 !important;
+  }
+  #screen-game #tabletop-area #table-seats .status-deck:not(.tile-deck) .deck-count {font-size:12px}
+}
+@media (max-height:500px) and (max-width:1023px) and (orientation:landscape) {
+  #screen-game[data-piece-type="tile"] #tabletop-area:has(#table-seats:not([hidden]) .table-seat) {
+    display:grid !important;
+    grid-template-columns:max-content minmax(0,1fr) !important;
+    grid-template-areas:"seats sets" "seats add";
+    grid-template-rows:minmax(0,1fr) auto;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not([hidden]) {
+    grid-area:seats;
+    display:grid;
+    grid-template-columns:none !important;
+    grid-auto-flow:column;
+    grid-auto-columns:var(--seat-side);
+    width:max-content;
+    --seat-side:50px;
+  }
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats:has(.table-seat:nth-child(2)) {
+    grid-template-rows:repeat(2,max-content);
+  }
+}
+@media (max-height:400px) and (max-width:679px) and (orientation:landscape) {
+  #screen-game[data-piece-type="tile"] > :first-child {zoom:.7}
+}
+@media (max-width:600px), (max-height:500px) and (max-width:1023px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .counted-pile > span:first-child {display:none}
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat-name {overflow-wrap:normal;word-break:normal}
+  #screen-game #tabletop-area #table-seats .player-status-header.gin-own-status:has(.status-deck) {
+    display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:6px;
+  }
+  #screen-game #tabletop-area #table-seats .gin-own-status .table-seat-name {grid-area:1 / 1 / 2 / -1}
+  #screen-game[data-piece-type="tile"] #meld-status-banner {min-height:0 !important}
+}
+@media (max-height:500px) and (max-width:1023px) and (orientation:landscape) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #board-sets-container {grid-area:sets;min-width:0;min-height:0}
 }
