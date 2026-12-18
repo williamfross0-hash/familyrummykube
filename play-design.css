@@ -217,6 +217,37 @@
   max-height: 100%;
   min-width: 0;
 }
+/* Keep native menus legible even when the closed field uses light text. */
+select option,
+.reaction-menu > select,
+#modal-shop .family-tool-link > select {
+  color-scheme: light;
+  background-color: #fff;
+  color: #12382b;
+}
+.reaction-menu > select,
+#modal-shop .family-tool-link > select {
+  min-width: 0;
+  max-width: 100%;
+  padding: .3rem .5rem;
+  border: 1px solid #0d392c;
+  border-radius: .35rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+#modal-shop .family-tool-link > select { margin-inline-start: .35rem; }
+#modal-shop .phone-picker select {
+  background: #064e3b;
+  color: white;
+}
+#screen-home input::placeholder, #chat-input::placeholder {
+  color: #cee3db;
+  opacity: 1;
+}
+.word-form input::placeholder {
+  color: #485951;
+  opacity: 1;
+}
 #modal-shop #shop-content {
   min-height: 0;
   min-width: 0;
@@ -269,8 +300,6 @@ dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); heigh
     min-width: 0;
     flex: 1;
     min-height: 2.25rem;
-    background: #064e3b;
-    color: white;
   }
 }
 @media (max-height: 30rem) {
