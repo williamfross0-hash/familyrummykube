@@ -417,7 +417,7 @@
   }
 }
 
-/* Give the playing pieces more of the rack on every furniture finish. */
+/* Keep the deeper tray and slim controls across all furniture finishes. */
 #screen-game[data-piece-type="tile"] #rack-area {
   padding-block: .25rem .375rem;
 }
@@ -425,24 +425,14 @@
   zoom: .85 !important;
   margin-block-end: .25rem;
 }
-#screen-game[data-piece-type="tile"] #rack-area #player-rack {
-  --rack-piece-scale: calc(2.4 * var(--table-card-scale, 1) * var(--rack-fit, 1));
-}
-#screen-game[data-piece-type="tile"] #rack-area #player-rack .rummy-tile {
-  zoom: var(--rack-piece-scale);
-}
-@media (max-width:1023px) and (min-height:501px) {
-  #screen-game[data-piece-type="tile"] #rack-area #player-rack {
-    grid-auto-columns: calc(var(--piece-width) * var(--rack-piece-scale));
-    grid-template-rows: repeat(2, calc(var(--piece-height) * var(--rack-piece-scale)));
-  }
-}
 .tile-theme-rack-preview {
   min-height: 8rem;
   flex-wrap: wrap;
 }
-.tile-theme-rack-preview .rummy-tile {
-  zoom: 1.2;
+@media (min-width: 1024px) and (min-height: 768px) {
+  #screen-game[data-piece-type="tile"] #rack-area #player-rack {
+    align-content: center;
+  }
 }
 
 @media (min-width: 1024px) and (min-height: 768px) and (max-height: 1023px) {
