@@ -14,9 +14,10 @@ function roundRewardText() {
 (() => {
   function instruction(me) {
     if (isHostDisconnected) return 'Host disconnected. Waiting to reconnect.';
-    if (gameState.status !== 'playing') return 'Hand complete.';
     const mode = gameState.mode, seat = gameState.players.indexOf(me);
     const status = $('turn-status-text').textContent;
+    if (window.FGBoardRoll?.pending(mode,gameState.family?.id)) return status;
+    if (gameState.status !== 'playing') return 'Hand complete.';
     if (mode === 'hearts' && gameState.hearts.passing && !gameState.hearts.confirmed[seat]) {
       return passSelection.length === 3 ? 'Confirm your three cards to pass.' : status + ' · ' + passSelection.length + ' of 3 selected.';
     }

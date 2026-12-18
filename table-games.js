@@ -93,6 +93,7 @@ function paintDomino(el, tile, player) {
     for (const [i,p] of gameState.players.entries()) {
       const seat=cardElement(seats,'div','','extra-seat');
       seat.dataset.backOwner=p.id;
+      if(i===gameState.turnIndex)seat.setAttribute('aria-current','true');
       const count=isHost || p===me?p.rack.length:p.rackCount;
       cardElement(seat,'strong',p.name+(rules.seatLabel?' · '+rules.seatLabel(i):'')+(i===gameState.turnIndex?' ◀':''));
       if (rules.domino) {

@@ -106,7 +106,7 @@
     Community:[['Neighborhood dividend. Collect $100.',100],['Insurance rebate. Collect $50.',50],['Street repairs. Pay $100.',-100],['Planning fee. Pay $50.',-50],['Advance to GO. Collect $200.','go'],['Garden prize. Collect $25.',25]]
   };
   function roll(g,s){
-    const t=g.public;t.rollFrom=t.pos.slice();t.dice=[die(),die()];t.serial++;t.card=null;
+    const t=g.public;t.rollFrom=t.pos.slice();t.rollActor=s;t.rollPhase=g.phase;t.dice=[die(),die()];t.serial++;t.card=null;
     const [a,b]=t.dice;
     if(t.jail[s]){
       if(a===b)t.jail[s]=0;
@@ -247,10 +247,10 @@
   function render(root,me,v){
     const t=v.table,theme=currentTheme(),mine=gameState.players.indexOf(me);
     if(lastGame!==v.id){lastGame=v.id;inspectIndex=null;diceLane=null;statsExpanded=false;}
-    const motion=FGBoardRoll.view('monopoly',v,FGDice.duration),pos=motion.pos;
+    const motion=FGBoardRoll.view('monopoly',v,FGDice.duration),pos=motion.pos,actor=motion.actor,phase=motion.phase;
     const main=cardPanel(root,'Monopoly · '+theme[1]);main.classList.add('estate-game');skin(main,theme);
     const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage'),board=cardElement(stage,'div','','estate-board');
-    FGBoardTable.surround(stage,board,gameState.players,mine,v.phase==='Choose your piece'?-1:gameState.turnIndex,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},t.money,[500,100,50,20,10,5,1],{detail:s=>t.out[s]?'Bankrupt':t.jail[s]?'In jail':streets[pos[s]]});
+    FGBoardTable.surround(stage,board,gameState.players,mine,v.phase==='Choose your piece'?-1:actor,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},t.money,[500,100,50,20,10,5,1],{detail:s=>t.out[s]?'Bankrupt':t.jail[s]?'In jail':streets[pos[s]]});
     const center=cardElement(board,'div','','estate-center');
     const deed=cardElement(center,'div','','estate-deed');
     const occupants=i=>seats().filter(s=>pos[s]===i&&!t.out[s]&&t.piece[s]!==null);
@@ -267,7 +267,7 @@
         }
       }
     }
-    inspect(inspectIndex??pos[gameState.turnIndex]);
+    inspect(inspectIndex??pos[actor]);
     for(let i=0;i<40;i++){
       const col=i<=10?11-i:i<20?1:i<=30?i-19:11,row=i<=10?11:i<20?21-i:i<=30?1:i-29;
       const cell=cardElement(board,'button','','estate-space');cell.style.gridArea=row+' / '+col;
@@ -291,7 +291,7 @@
     if(!diceLane)diceLane=cardElement(center,'div','','estate-lane');else center.append(diceLane);
     showDice(diceLane,t,v.id);
     motion.arm();
-    const controls=cardPanel(root,v.phase==='Choose your piece'?'Choose your playing piece':v.phase+' · '+player(gameState.turnIndex).name);
+    const controls=cardPanel(root,v.phase==='Choose your piece'?'Choose your playing piece':phase+' · '+player(actor).name);
     skin(controls,theme);const actions=cardElement(controls,'div','','castle-row estate-actions');
     const submit=i=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});
     if(v.phase==='Choose your piece'){
@@ -306,6 +306,6 @@
       }
     }else if(motion.pending){cardElement(actions,'small','Waiting for the dice and piece movement…');}else for(const [i,m] of v.choices.entries()){const btn=cardElement(actions,'button',m.label,'castle-action');btn.disabled=isHostDisconnected;btn.onclick=()=>submit(i);}
     FGBoardTable.tools(stage,side);
-    $('turn-status-text').textContent=motion.pending?'Waiting for piece movement…':v.phase==='Choose your piece'?'Choose an available piece':player(gameState.turnIndex).name+' · '+v.phase;
+    $('turn-status-text').textContent=v.phase==='Choose your piece'?'Choose an available piece':player(actor).name+' · '+phase;
   }
 })();

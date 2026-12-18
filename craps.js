@@ -134,7 +134,7 @@
   pending=g;setTimeout(()=>{
    if(pending===g)pending=null;
    if(isHost&&gameState?.family===g&&gameState.status==='playing'&&g.phase==='Rolling'){resolve(g);publish(g)}
-  },2250);
+  },3250);
  }
  applyCasinoAction=function(pid,a){
   if(!active())return original.applyCasinoAction(pid,a);
@@ -196,7 +196,7 @@
   const i=gameState.players.indexOf(me),g=isHost?casinoView(i):gameState.family,c=g.chairs[i],theme=current();
   const panel=node(root,'cp-panel');skin(panel,theme);
   const actor=gameState.players[gameState.turnIndex],mine=actor===me;
-  const label=g.phase==='Rolling'?'Dice in motion':g.phase==='Settled'?'Round settled':(mine?'Your turn':actor.name)+' · '+g.phase;
+  const label=g.phase==='Rolling'?(mine?'Your turn':actor.name)+' · Rolling dice':g.phase==='Settled'?'Round settled':(mine?'Your turn':actor.name)+' · '+g.phase;
   $('turn-status-text').textContent=label;
   const header=node(panel,'cp-title');
   node(header,'','Craps  •  '+theme[1],'strong');node(header,'',label);

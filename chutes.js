@@ -24,7 +24,7 @@
   function spin(g,s){
     const t=g.public,from=t.pos[s],roll=1+Math.floor(Math.random()*6),land=from+roll;
     const dest=land>100?from:(links.get(land)??land);
-    t.rollFrom=t.pos.slice();t.spin=roll;t.serial++;t.pos[s]=dest;
+    t.rollFrom=t.pos.slice();t.rollActor=s;t.rollPhase=g.phase;t.spin=roll;t.serial++;t.pos[s]=dest;
     t.lastLink=land<=100&&links.has(land)?land:null;
     let result='moved to '+dest;
     if(land>100)result='stayed on '+from+' (an exact spin is needed)';
@@ -105,12 +105,12 @@
   function render(root,me,v){
     const theme=currentTheme(),t=v.table,mine=gameState.players.indexOf(me),picking=v.phase==='Choose a piece';
     if(lastRound!==v.id){lastRound=v.id;expanded=false;}
-    const motion=FGBoardRoll.view('chutes',v,FGSpinner.duration),pos=motion.pos;
+    const motion=FGBoardRoll.view('chutes',v,FGSpinner.duration),pos=motion.pos,actor=motion.actor,phase=motion.phase;
     const submit=i=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});
     const main=cardPanel(root,'Chutes and Ladders · '+theme[1]);main.classList.add('estate-game','chutes-game');skin(main,theme);
     const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage');
     const board=cardElement(stage,'div','','estate-board chutes-board');
-    FGBoardTable.surround(stage,board,gameState.players,mine,picking?-1:gameState.turnIndex,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},null,null,{detail:s=>pos[s]?'Square '+pos[s]:'Start'});
+    FGBoardTable.surround(stage,board,gameState.players,mine,picking?-1:actor,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},null,null,{detail:s=>pos[s]?'Square '+pos[s]:'Start'});
     routes(board,motion.pending?null:t.lastLink);
     const side=cardElement(layout,'div','','estate-side chutes-side');
     const tools=cardElement(side,'div','','chutes-table-tools');
@@ -127,7 +127,7 @@
       cell.title=spot(n)+(dest?(dest>n?' · Ladder to ':' · Chute to ')+dest:n===100?' · Finish':'')+(present.length?' · '+present.map(p=>p.name).join(', '):'');
       cell.setAttribute('aria-label',cell.title);cell.onclick=()=>{info.textContent=cell.title;};
     }
-    const controls=cardPanel(root,picking?'Choose your piece':gameState.players[gameState.turnIndex].name+' · Spin');
+    const controls=cardPanel(root,picking?'Choose your piece':gameState.players[actor].name+' · '+phase);
     const actions=cardElement(controls,'div','','castle-row estate-actions');skin(actions,theme);
     if(picking){
       const panel=cardElement(board,'div','','estate-picker chutes-picker');cardElement(panel,'b','Choose your piece');
@@ -150,6 +150,6 @@
       cardElement(actions,'small',motion.pending?'Waiting for the spinner and piece movement…':v.choices.length?'Use the tabletop spinner.':'Waiting for the current player.');
     }
     FGBoardTable.tools(stage,side);
-    $('turn-status-text').textContent=motion.pending?'Waiting for piece movement…':picking?'Choose your piece':gameState.players[gameState.turnIndex].name+' · Spin';
+    $('turn-status-text').textContent=picking?'Choose your piece':gameState.players[actor].name+' · '+phase;
   }
 })();

@@ -58,7 +58,7 @@ const familyEditions={
 };
 
 function editionScript(path){
- return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path+(path==='edition-render.js'?'?v=left-rail1':'?v=drag2');script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load table'))};document.head.append(script)});
+ return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path+(path==='edition-render.js'?'?v=left-rail1':path==='edition-rules/catan.js'?'?v=turn-handoff1':'?v=drag2');script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load table'))};document.head.append(script)});
 }
 function loadEdition(id){
  if(!familyEditions[id]||editionReady.has(id))return Promise.resolve();

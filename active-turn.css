@@ -1,0 +1,39 @@
+/* Active turn: a vivid, stable frame around the existing player status box.
+   Insets keep the frame visible even when eight seats fill the side rail.
+   Never change box dimensions, tile sizes, rack geometry or turn ownership. */
+#screen-game :is(.fg-board-table .fg-table-seat[aria-current="true"],
+                 .table-seat.active,.table-seat[aria-current="true"],
+                 .skipbo-seat.active,.castle-panel.active,.hearts-seat.active,
+                 .uno-seat.active,.special-seat.active,.poker-seat.active,
+                 .extra-seats > .extra-seat[aria-current="true"],
+                 .cp-seat.cp-current,.y-paper th[aria-current="true"]) {
+  border-color:#fff33c !important;
+  outline:4px solid #fff33c !important;
+  outline-offset:-4px !important;
+  box-shadow:0 0 0 1px #211800,0 0 10px 2px #ffdb37,
+             inset 0 0 9px 1px #ffeb3866 !important;
+}
+/* Preserve a strong frame at compact sizes without consuming more room. */
+@media(max-width:700px), (max-height:550px) {
+  #screen-game :is(.fg-board-table .fg-table-seat[aria-current="true"],
+                   .table-seat.active,.table-seat[aria-current="true"],
+                   .skipbo-seat.active,.castle-panel.active,.hearts-seat.active,
+                   .uno-seat.active,.special-seat.active,.poker-seat.active,
+                   .extra-seats > .extra-seat[aria-current="true"],
+                   .cp-seat.cp-current,.y-paper th[aria-current="true"]) {
+    outline-width:3px !important;
+    outline-offset:-3px !important;
+    box-shadow:0 0 0 1px #211800,0 0 6px 1px #ffdb37,
+               inset 0 0 5px #ffeb3866 !important;
+  }
+}
+@media(forced-colors:active) {
+  #screen-game :is(.fg-board-table .fg-table-seat[aria-current="true"],
+                   .table-seat.active,.table-seat[aria-current="true"],
+                   .skipbo-seat.active,.castle-panel.active,.hearts-seat.active,
+                   .uno-seat.active,.special-seat.active,.poker-seat.active,
+                   .extra-seats > .extra-seat[aria-current="true"],
+                   .cp-seat.cp-current,.y-paper th[aria-current="true"]) {
+    outline-color:Highlight !important;box-shadow:none !important;
+  }
+}

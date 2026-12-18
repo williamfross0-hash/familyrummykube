@@ -90,6 +90,8 @@
         add(out, "Roll dice", () => {
           const a = 1 + rand(6),
             b = 1 + rand(6);
+          t.rollActor = s;
+          t.rollPhase = g.phase;
           t.roll = [a, b];
           t.rollNumber = (t.rollNumber || 0) + 1;
           g.phase = "Build or trade";

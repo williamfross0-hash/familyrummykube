@@ -53,7 +53,7 @@
   }
   function spin(g,s){
     const t=g.public,from=t.pos[s];
-    t.rollFrom=t.pos.slice();
+    t.rollFrom=t.pos.slice();t.rollActor=s;t.rollPhase=g.phase;
     t.spin=1+Math.floor(Math.random()*10);t.serial++;
     const nextStop=milestones.find(i=>i>from)??last;
     const dest=Math.min(from+t.spin,nextStop);
@@ -142,15 +142,15 @@
   function render(root,me,v){
     const t=v.table,theme=currentTheme(),mine=gameState.players.indexOf(me),picking=v.phase==='Choose a vehicle';
     if(roundId!==v.id){roundId=v.id;inspected=null;expanded=false;}
-    const motion=FGBoardRoll.view('life',v,FGSpinner.duration),pos=motion.pos;
+    const motion=FGBoardRoll.view('life',v,FGSpinner.duration),pos=motion.pos,actor=motion.actor,phase=motion.phase;
     const send=choice=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice});
     const main=cardPanel(root,'Life · '+theme[1]);main.classList.add('estate-game','life-game');skin(main,theme);
     const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage');
     const board=cardElement(stage,'div','','estate-board life-board'),center=cardElement(board,'div','','estate-center life-center');
-    FGBoardTable.surround(stage,board,gameState.players,mine,picking?-1:gameState.turnIndex,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},t.balance,[100000,50000,20000,10000,5000,1000,500,100,50,20,10,5,1],{detail:s=>stops[pos[s]][0]});
+    FGBoardTable.surround(stage,board,gameState.players,mine,picking?-1:actor,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},t.balance,[100000,50000,20000,10000,5000,1000,500,100,50,20,10,5,1],{detail:s=>stops[pos[s]][0]});
     const side=cardElement(layout,'div','','estate-side');
     if(!motion.pending&&v.note)cardElement(side,'p',v.note,'life-note');
-    const controls=cardPanel(root,picking?'Choose your vehicle':player(gameState.turnIndex).name+' · '+v.phase);
+    const controls=cardPanel(root,picking?'Choose your vehicle':player(actor).name+' · '+phase);
     const actions=cardElement(controls,'div','','castle-row estate-actions');
     const occupants=i=>gameState.players.map((p,s)=>({p,s})).filter(({s})=>pos[s]===i&&t.piece[s]!==null);
     let card;
@@ -185,13 +185,13 @@
       const dial=cardElement(center,'div','','life-spinner');
       FGSpinner.mount(dial,10,t.spin,v.id+'/'+t.serial,!!t.serial);
       motion.arm();
-      card=cardElement(center,'div','','estate-deed');inspect(inspected??pos[gameState.turnIndex]);
+      card=cardElement(center,'div','','estate-deed');inspect(inspected??pos[actor]);
       if(motion.pending)cardElement(actions,'small','Waiting for the spinner and piece movement…');
       else for(const [i,move] of v.choices.entries()){
         const btn=cardElement(actions,'button',move.label,'castle-action');btn.disabled=isHostDisconnected;btn.onclick=()=>send(i);
       }
     }
     FGBoardTable.tools(stage,side);
-    $('turn-status-text').textContent=motion.pending?'Waiting for piece movement…':picking?'Choose an available vehicle':player(gameState.turnIndex).name+' · '+v.phase;
+    $('turn-status-text').textContent=picking?'Choose an available vehicle':player(actor).name+' · '+phase;
   }
 })();

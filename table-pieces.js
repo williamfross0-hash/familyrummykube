@@ -139,14 +139,14 @@ window.FGBoardRoll=(()=>{
     let state=states.get(mode);
     if(!t.serial||!Array.isArray(t.rollFrom)){
       states.delete(mode);
-      return {pos:t.pos,pending:false,arm(){}};
+      return {pos:t.pos,actor:gameState.turnIndex,phase:v.phase,pending:false,arm(){}};
     }
     if(!state||state.key!==key){
-      state={key,pending:true,armed:false};
+      state={key,pending:true,armed:false,actor:Number.isInteger(t.rollActor)?t.rollActor:gameState.turnIndex,phase:t.rollPhase||v.phase};
       states.set(mode,state);
     }
     const pending=state.pending;
-    return {pos:pending?t.rollFrom:t.pos,pending,arm(){
+    return {pos:pending?t.rollFrom:t.pos,actor:pending?state.actor:gameState.turnIndex,phase:pending?state.phase:v.phase,pending,arm(){
       if(!state.pending||state.armed)return;
       state.armed=true;
       // Dice overlay begins on the next frame. Start the wait on that frame
@@ -161,5 +161,6 @@ window.FGBoardRoll=(()=>{
       });
     }};
   }
-  return {view};
+  const pending=(mode,id)=>{const state=states.get(mode);return !!state?.pending&&state.key.startsWith(id+'/');};
+  return {view,pending};
 })();

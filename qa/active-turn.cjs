@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const css=read('active-turn.css');
+assert.match(css,/\.fg-table-seat\[aria-current="true"\]/);
+assert.match(css,/\.table-seat\.active/);
+assert.match(css,/\.extra-seat\[aria-current="true"\]/);
+assert.match(css,/\.cp-seat\.cp-current/);
+assert.match(css,/\.y-paper th\[aria-current="true"\]/);
+assert.match(css,/outline:4px solid #fff33c !important/);
+assert.match(css,/outline-width:3px !important/);
+assert.match(css,/outline-offset:-4px/);
+assert.match(css,/outline-offset:-3px/);
+assert.doesNotMatch(css,/^\s*(?:width|height|padding|margin|position|display|grid|flex|transform|animation)\s*:/m);
+assert.match(read('table-games.js'),/if\(i===gameState\.turnIndex\)seat\.setAttribute\('aria-current','true'\)/);
+assert.match(read('unlock.js'),/board-left-layout\.css\?v=2"><link rel="stylesheet" href="active-turn\.css\?v=1"/);
+console.log('High contrast turn highlight: board, tile/card, domino and dice seats; no box sizing changes');

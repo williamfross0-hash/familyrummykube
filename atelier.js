@@ -62,13 +62,14 @@ const atelier = (() => {
         const shell=el(root,'section','','at-table at-'+mode),theme=current();skin(shell,theme);
         const head=el(shell,'header','','at-head');el(head,'h3',cfg.name);el(head,'small',theme[1]);
         const layout=el(shell,'div','','at-layout'),stage=el(layout,'div','','at-stage'),side=el(layout,'aside','','at-side');
-        const actor=gameState.players[gameState.turnIndex];el(side,'strong',actor.name+' · '+v.phase);
+        const roll=mode==='catan'?FGBoardRoll.view(mode,{...v,table:{serial:v.table.rollNumber,rollFrom:[],pos:[],rollActor:v.table.rollActor,rollPhase:v.table.rollPhase}},FGDice.duration):null;
+        const activeSeat=roll?.actor??gameState.turnIndex,phase=roll?.phase??v.phase;
+        const actor=gameState.players[activeSeat];el(side,'strong',actor.name+' · '+phase);
         const seats=el(side,'div','','at-seats');
         gameState.players.forEach((p,i)=>{const seat=el(seats,'span',p.name+(v.table.totals?' '+v.table.totals[i]:''));seat.dataset.backOwner=p.id;if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(seat,p);});
         if(v.note)text(side,v.note);
         const controls=el(side,'div','','at-controls');
         const move=i=>{if(i>=0&&!isHostDisconnected)sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});};
-        const roll=mode==='catan'?FGBoardRoll.view(mode,{...v,table:{serial:v.table.rollNumber,rollFrom:[],pos:[]}},FGDice.duration):null;
         const choices=roll?.pending?[]:v.choices.map((c,i)=>({...c,i}));
         if(roll?.pending)text(controls,'Waiting for the dice…');
         const stampNow=v.id+'/'+v.turn;if(stamp!==stampNow){stamp=stampNow;selection='';}
@@ -109,10 +110,10 @@ const atelier = (() => {
         for(const c of ordinary.filter(c=>!c.label.startsWith('Claim ')&&!(mode==='ticket'&&c.target?.kind==='draw'))){const b=el(controls,'button',c.label,'castle-action');b.type='button';b.disabled=isHostDisconnected;b.onclick=()=>move(c.i);}
         const board=stage.firstElementChild;
         if(board){
-          FGBoardTable.surround(stage,board,gameState.players,gameState.players.indexOf(me),gameState.turnIndex,null,null,null,{rows:Array.from(seats.children)});
+          FGBoardTable.surround(stage,board,gameState.players,gameState.players.indexOf(me),activeSeat,null,null,null,{rows:Array.from(seats.children)});
           seats.remove();side.prepend(head);FGBoardTable.tools(stage,side);
         }
-        $('turn-status-text').textContent=actor.name+' · '+v.phase;
+        $('turn-status-text').textContent=actor.name+' · '+phase;
       }});
   }
   function cheer(g,seat){g.mascotMoments??=fgZeros();g.mascotMoments[seat]++;}

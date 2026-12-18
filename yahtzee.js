@@ -85,7 +85,7 @@
       const t=g.public,sheet=t.sheets[s],options=t.rolls?offers(t.dice,sheet):[];
       const counts=Array(7).fill(0);t.dice.forEach(v=>counts[v]++);let best=6;for(let i=5;i>=1;i--)if(counts[i]>counts[best])best=i;
       if(t.rolls<3){
-        if(!t.held.every(Boolean))add(t.rolls?'Roll again':'Roll five dice',()=>{t.rolls++;t.throwId=(t.throwId||0)+1;t.dice=t.dice.map((v,i)=>t.held[i]?v:1+Math.floor(Math.random()*6));},35,null,'roll');
+        if(!t.held.every(Boolean))add(t.rolls?'Roll again':'Roll five dice',()=>{t.rollActor=s;t.rollPhase=g.phase;t.rolls++;t.throwId=(t.throwId||0)+1;t.dice=t.dice.map((v,i)=>t.held[i]?v:1+Math.floor(Math.random()*6));},35,null,'roll');
         if(t.rolls)t.dice.forEach((v,i)=>add((t.held[i]?'Release ':'Hold ')+(i+1),()=>{t.held[i]=!t.held[i];},(v===best)!==t.held[i]?45:-100,null,'die'+i));
       }
       for(const {points,i,bonus} of options)add(names[i]+' · '+points,()=>{
@@ -96,7 +96,8 @@
     },
     render(root,me,v){const theme=current(),t=v.table,turn=gameState.turnIndex,main=cardPanel(root,'Yahtzee · '+theme[1]);main.classList.add('y-game');skin(main,theme);
       const layout=cardElement(main,'div','','y-layout'),left=cardElement(layout,'div','','y-tray'),sheet=cardElement(layout,'div','','y-paper');
-      const choices=new Map(v.choices.map((m,i)=>[m.target,i]));
+      const motion=FGBoardRoll.view('yahtzee',{...v,table:{serial:t.rolls?t.throwId:0,rollFrom:[],pos:[],rollActor:t.rollActor,rollPhase:t.rollPhase}},FGDice.duration);
+      const choices=new Map(motion.pending?[]:v.choices.map((m,i)=>[m.target,i]));
       function bind(b,key){b.disabled=!choices.has(key)||isHostDisconnected;b.onclick=()=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:choices.get(key)});}
       cardElement(left,'strong',gameState.players[turn].name+' · Roll '+t.rolls+' of 3','y-title');const rack=cardElement(left,'div','','y-rack');
       const picks=FGDrag.selection(5),targets=new Map();
@@ -123,13 +124,14 @@
         lastThrow=throwKey;
         FGDice.overlay(left,t.dice,t.held,theme[2],theme[3]);
       }
+      motion.arm();
       const roll=cardElement(left,'button',t.rolls?'Roll again':'Roll five dice','castle-action');bind(roll,'roll');
       const table=cardElement(sheet,'table'),header=table.createTHead().insertRow();cardElement(header,'th','Scorecard');
       gameState.players.forEach((p,i)=>{const th=cardElement(header,'th',p.name);th.dataset.backOwner=p.id;if(i===turn)th.setAttribute('aria-current','true');});
       const body=table.createTBody();names.forEach((name,i)=>{const row=body.insertRow();cardElement(row,'th',name);t.sheets.forEach((a,s)=>{const cell=row.insertCell(),key='box'+i;if(s===turn&&choices.has(key)){const label=v.choices[choices.get(key)].label;bind(cardElement(cell,'button',label.split(' · ').pop()),key);}else cell.textContent=a.boxes[i]??'—';});});
       for(const [label,fn] of [['Upper bonus',a=>a.boxes.slice(0,6).reduce((n,v)=>n+(v||0),0)>=63?35:0],['Extra Yahtzees',a=>a.bonus],['Total',total]]){const row=body.insertRow();cardElement(row,'th',label);t.sheets.forEach(a=>row.insertCell().textContent=fn(a));}
       compareScorecards(sheet,table,me.id,v.id);
-      const actions=cardPanel(root,v.choices.length?'Your turn':'Waiting for '+gameState.players[turn].name);cardElement(actions,'p',v.note||guide[0][1]);$('turn-status-text').textContent=gameState.players[turn].name+' · Roll or score';
+      const actions=cardPanel(root,motion.pending?gameState.players[motion.actor].name+' · Roll or score':v.choices.length?'Your turn':'Waiting for '+gameState.players[turn].name);cardElement(actions,'p',motion.pending?'Waiting for the dice to settle…':v.note||guide[0][1]);$('turn-status-text').textContent=gameState.players[turn].name+' · Roll or score';
     }
   });
 })();
