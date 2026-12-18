@@ -213,3 +213,71 @@
   }
   #screen-game > header button {min-width:2.25rem;padding:.24rem .38rem}
 }
+
+/* Size the catalog from the space inside the shop panel. */
+#modal-shop > div {
+  width: min(76rem, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+}
+#modal-shop #shop-content {
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+#modal-shop #shop-content > [data-shop-section] > .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+#shop-content [data-shop-section] > .grid > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#shop-content .grid .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#shop-content .shop-design-actions button,
+dialog.studio > button {
+  white-space: normal;
+  max-width: 100%;
+}
+#design-preview[open] {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+#design-preview .tile-theme-rack-preview {
+  min-height: 0;
+  max-height: 100%;
+  flex-wrap: nowrap;
+  padding: clamp(3px, 1vmin, 12px);
+  gap: clamp(2px, 1vmin, 8px);
+}
+#design-preview .tile-theme-rack-preview .rummy-tile {
+  --piece-width: min(30cqw, 65cqh);
+  zoom: 1;
+}
+dialog.board-look :is(header, footer) { flex-wrap: wrap; }
+dialog.studio { max-width: calc(100vw - .75rem); max-height: calc(100dvh - .75rem); }
+dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); height: auto; aspect-ratio: 1; }
+@media (max-width: 64rem), (max-height: 46rem) {
+  #modal-shop #desktop-shop-tabs { display: none; }
+  #modal-shop .phone-picker {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: .5rem;
+    padding: .25rem .75rem;
+  }
+  #modal-shop .phone-picker select {
+    min-width: 0;
+    flex: 1;
+    min-height: 2.25rem;
+    background: #064e3b;
+    color: white;
+  }
+}
+@media (max-height: 30rem) {
+  #modal-shop > div { overflow-y: auto; }
+  #modal-shop #shop-content { flex: none; overflow: visible; }
+}
