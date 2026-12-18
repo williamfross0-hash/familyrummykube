@@ -131,8 +131,8 @@
           <h3 id="guide-title" class="font-display text-xl font-bold text-amber-200">Illustrated Player Guide</h3>
           <p>Use the clickable index to find your game. Pages 86–87 cover React, all twelve Pokes and Block Popups. See pages 88–90 for selection and the expanding rack, and pages 91–92 for The Lantern Chronicles.</p><p><a style="text-decoration:underline" href="https://lantern-chronicles-family-games.precision-co-1669.chatgpt.site/guide.html#truth" target="_blank" rel="noopener">Open the Lantern field guide and first case</a></p>
           <div style="display:flex;gap:.65rem;flex-wrap:wrap">
-            <a id="guide-open" href="Family-Games-Illustrated-Player-Guide.pdf?v=guide92" target="_blank" rel="noopener" style="border-radius:.7rem;background:#f6d686;color:#14392f;padding:.6rem 1rem;font-weight:700">Open PDF in new tab ↗</a>
-            <a href="Family-Games-Illustrated-Player-Guide.pdf?v=guide92" download="Family-Games-Illustrated-Player-Guide.pdf" style="border-radius:.7rem;border:1px solid #b8d9cd;color:#f8f5df;padding:.6rem 1rem;font-weight:700">Download PDF</a>
+            <a id="guide-open" href="Family-Games-Illustrated-Player-Guide.pdf?v=guide92final" target="_blank" rel="noopener" style="border-radius:.7rem;background:#f6d686;color:#14392f;padding:.6rem 1rem;font-weight:700">Open PDF in new tab ↗</a>
+            <a href="Family-Games-Illustrated-Player-Guide.pdf?v=guide92final" download="Family-Games-Illustrated-Player-Guide.pdf" style="border-radius:.7rem;border:1px solid #b8d9cd;color:#f8f5df;padding:.6rem 1rem;font-weight:700">Download PDF</a>
           </div>
         </section>
         <div id="help-panel-howto"`)
