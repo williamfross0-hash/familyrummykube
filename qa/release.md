@@ -10,9 +10,9 @@ For multiplayer, check seat-private views, duplicate delivery, rejoining during 
 
 ### Mascot visits and reactions
 
-- Send React and Poke from a guest with one, then four equipped mascots to two other human seats. Check the same visitor ID on both screens and compare each with its single-mascot dimensions. React must also work without an equipped mascot.
-- Exercise the 11 reaction choices and 10 Poke choices. Check the sender name, three-second centered reaction, selected recipients, interruptions, phone layout and reduced motion. Verify the individual timings documented in the player guide. Test all 21 demos from a paused start, Stop, replay and seat restoration.
-- In Block incoming Pokes / Reacts, block each type separately, then both. Confirm an active incoming visit ends, queued incoming reactions are discarded, the other type still works, and sending remains available and React appears only on the receiving seats. Reload, rejoin, and re-enable the preferences.
+- Send React and Poke from a guest with one, then four equipped mascots to two other human seats. Check the same visitor ID on both screens and compare each with its single-mascot dimensions. With no purchased mascot equipped, Smiley must be visible before, during and after both types of visits. Test Smiley-to-Smiley, Smiley-to-purchased and purchased-to-Smiley in both directions. Check that first adoption replaces Smiley without consuming an equipment slot and unequipping all purchased mascots restores Smiley.
+- Exercise the 13 reaction choices and 12 Poke choices. Check the sender name, three-second compact reaction beside the recipient, selected recipients, interruptions, phone layout and reduced motion. Verify the individual timings documented in the player guide. Test the registered Poke demos from a paused start, Stop, replay and seat restoration. Verify For You!!! hands over a drink and HUG delivers roses.
+- In Block Popups, block each type separately, then both. Confirm an active incoming visit ends, queued incoming reactions are discarded, the other type still works, and sending remains available and React appears only on the receiving seats. Reload, rejoin, and re-enable the preferences.
 - Run `node qa/pokes.cjs` when modifying the effect registry. Verify Controls, Features, PDF links and the Qwirkle practice link against the deployed ADV build.
 
 | Game | Rules / edition | Solo bots | Min seats | Max seats | Phone | Shop | Help | WAN | Final scoring |
@@ -93,7 +93,7 @@ For multiplayer, check seat-private views, duplicate delivery, rejoining during 
 
 ## Shop and birthday checks
 
-- Open the same category with two profiles that own different items. Confirm each sees its owned and equipped items first, then the remaining catalog. Buy an item and check its new position, preview and filters. Check adopted mascots in Seat mascots.
+- Open the same category with two profiles that own different items. Confirm each sees its owned and equipped items first, then the remaining catalog. Buy an item and check its new position, preview and filters. Check free Smiley and adopted mascots in Seat mascots; ensure Smiley never costs coins.
 - Check the birthday and the first visit on days seven and eight. The birthday and day-seven visits qualify, day eight is too late, and returning again never repeats the greeting for that birthday.
 
 

@@ -8,6 +8,8 @@ Call scene.impact() at contact and schedule scene.stop() with scene.after(). Use
 
 The demo opens paused. Choose an individual visit or a playlist, then press Play. Run node qa/pokes.cjs and check reduced motion, interruptions, single and grouped seats, and the two independent Block incoming Pokes / Reacts switches with connected opponents.
 
-React uses a separate phrase menu. Append new strings to `phrases` in `table-social.js` so existing phrase indices keep their meaning. The host selects one equipped portrait per accepted reaction and transmits its ID to every recipient. Poke selects one on the sender before routing to the selected seats. Render the received ID at single-visitor size. Local players' targets may still include all four of their mascots.
+React uses a separate phrase menu. Append new strings to `phrases` in `table-social.js` so existing phrase indices keep their meaning. The host selects one equipped portrait per accepted reaction and transmits its ID to every recipient. Poke selects one on the sender before routing to the selected seats. Render the received ID at single-visitor size. Each Poke targets only the independently selected recipient mascot, which moves to the leftmost position; the other portraits stay visible.
+
+The free Smiley (`poke-smiley`) is the normal default portrait for each human player with no purchased mascot equipped. It is not a shop purchase or saved equipment slot. Adopt or equip a purchased mascot to replace Smiley; unequip all purchased mascots to restore it. Use the normal seated portrait for incoming and outgoing Pokes and Reacts, including the two gift Reacts; no temporary portrait or extra introduction delay is needed. Bots are excluded from social recipients.
 
 Keep the Controls and Features text in `game-help.js`, the illustrated guide and its in-app links synchronized. Use the shared multiplayer checks in [the release checklist](release.md).
