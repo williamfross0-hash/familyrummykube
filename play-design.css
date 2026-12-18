@@ -83,7 +83,7 @@
 
 /* Divide wide Castle tables between the occupied seats. The central piles
    span the whole grid and should not create spare columns beside players. */
-@media (min-width:1051px) {
+@media (min-width:1024px) {
   #screen-game.castle-game #castle-table:not([hidden]) {
     grid-template-columns:repeat(var(--round-seats,2),minmax(0,1fr));
   }
@@ -260,7 +260,7 @@ dialog.studio > button {
 dialog.board-look :is(header, footer) { flex-wrap: wrap; }
 dialog.studio { max-width: calc(100vw - .75rem); max-height: calc(100dvh - .75rem); }
 dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); height: auto; aspect-ratio: 1; }
-@media (max-width: 64rem), (max-height: 46rem) {
+@media (max-width: 1023px), (max-height: 46rem) {
   #modal-shop #desktop-shop-tabs { display: none; }
   #modal-shop .phone-picker {
     display: flex;
@@ -419,4 +419,44 @@ dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); heigh
   #screen-game .life-center .estate-picker > b { font-size: .83rem; margin: 0; }
   #screen-game[data-piece-type="scrabble"]:has(.estate-game) #card-hand-dock { max-height: 50dvh; }
   #screen-game #card-hand-dock .classic-panel:has(.map-catan) { padding: .25rem !important; }
+}
+
+@media (min-width: 1024px) and (min-height: 768px) {
+  :is(#screen-game, #screen-home, #screen-lobby, #screen-solitaire, #modal-shop, #modal-rules) {
+    zoom: var(--desktop-scale, 1);
+  }
+  #screen-game:not(.hidden) {
+    height: calc(100dvh / var(--desktop-scale, 1)) !important;
+  }
+  :is(#screen-home, #screen-lobby, #screen-solitaire) {
+    min-height: calc(100dvh / var(--desktop-scale, 1));
+  }
+  #screen-solitaire .sol-wrap { max-width: min(100%, calc(114dvh / var(--desktop-scale, 1))); }
+  :is(#modal-shop, #modal-rules) > div { height: min(48rem, calc(88dvh / var(--desktop-scale, 1))); }
+  #screen-game { --compact-status-zoom: 1; }
+}
+@media (min-width: 1024px) and (min-height: 768px) {
+  #screen-game[data-piece-type="tile"] #rack-area {
+    box-sizing: border-box;
+    flex: none;
+    height: 17.7%;
+    display: flex;
+    flex-direction: column;
+  }
+  #screen-game[data-piece-type="tile"] #player-rack {
+    flex: 1 1 0;
+    min-height: 0;
+    align-content: flex-start;
+  }
+
+  #screen-game:not(:has(.estate-game, .at-table, .classic-panel)) #card-hand-dock {
+    max-height: 38%;
+  }
+  #screen-game.skipbo-game #card-hand-dock { max-height: 34%; }
+}
+@media (min-width: 1024px) and (min-height: 768px) and (max-aspect-ratio: 149/100) {
+  #screen-game > header {
+    zoom: calc(100vw / 149dvh);
+    min-height: 5.6%;
+  }
 }

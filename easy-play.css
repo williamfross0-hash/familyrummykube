@@ -80,7 +80,7 @@
 /* On wide tile tables, player counts form a compact roster alongside the
    shared playing area. Portrait and low-height screens retain their fit
    layout, and other games keep their native board arrangements. */
-@media (min-width:1100px) and (min-height:650px) {
+@media (min-width:1024px) and (min-height:650px) {
   #screen-game[data-piece-type=tile] #tabletop-area {
     display:grid;
     grid-template:"roster sets" minmax(0,1fr) "roster new-set" auto /

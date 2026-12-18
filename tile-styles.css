@@ -54,13 +54,13 @@ body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .
   :is(.rummy-tile, .counted-deck, .table-seat-card, .table-pile-back) {
   zoom:calc(2 * var(--table-card-scale, 1));
 }
-@media (max-width:1050px) and (min-height:501px) {
+@media (max-width:1023px) and (min-height:501px) {
   #screen-game[data-piece-type="tile"] #player-rack {
     grid-auto-columns:calc(2 * var(--piece-width) * var(--table-card-scale, 1));
     grid-template-rows:repeat(2, calc(2 * var(--piece-height) * var(--table-card-scale, 1)));
   }
 }
-@media (min-width:1051px) {
+@media (min-width:1024px) {
   #screen-game[data-piece-type="tile"] #player-rack { flex-wrap:wrap; }
 }
 
@@ -74,7 +74,7 @@ body:is([data-tile-motion="illustrated"],[data-tile-motion="static-gradient"]) .
 #screen-game[data-piece-type="tile"] #rack-area #player-rack .rummy-tile {
   zoom:calc(2 * var(--table-card-scale, 1) * var(--rack-fit, 1));
 }
-@media (max-width:1050px) and (min-height:501px) {
+@media (max-width:1023px) and (min-height:501px) {
   #screen-game[data-piece-type="tile"] #player-rack {
     grid-auto-columns:calc(2 * var(--piece-width) * var(--table-card-scale, 1) * var(--rack-fit, 1));
     grid-template-rows:repeat(2, calc(2 * var(--piece-height) * var(--table-card-scale, 1) * var(--rack-fit, 1)));

@@ -96,6 +96,20 @@
 // Measure the actual scrollable region after the base layout sets its seat scale.
 // The nested rack and meld board can overflow even when the outer table fits.
 (() => {
+  // Match the reference desktop's vertical proportions. At 4:3 the rack
+  // can still use its normal fit pass to accommodate a narrower hand.
+  window.tableSizingArea = screen => {
+    if (innerWidth >= 1024 && innerHeight >= 768 && innerHeight <= 1023)
+      return 1529 * 1023;
+    return screen.clientWidth * screen.clientHeight;
+  };
+  function sizeDesktop() {
+    const scale = innerWidth >= 1024 && innerHeight >= 768
+      ? Math.min(1, innerHeight / 1023) : 1;
+    document.documentElement.style.setProperty('--desktop-scale', scale);
+  }
+  sizeDesktop();
+  window.addEventListener('resize', sizeDesktop);
   let lastFit;
   const previous = fitTabletopCards;
   const cache = new WeakMap();
@@ -141,7 +155,7 @@
       const fits = () => [area, dock].every(el => el.hidden ||
         (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1));
       const current = Number(screen.style.getPropertyValue('--layout-zoom')) || 1;
-      const limit = Math.min(1.4, Math.max(1, Math.sqrt(innerWidth * innerHeight / 1250000)));
+      const limit = Math.min(1.4, Math.max(1, Math.sqrt(window.tableSizingArea(screen) / 1250000)));
       const key = [gameState.mode, gameState.roundNumber, innerWidth, innerHeight,
         gameState.players.length, current].join('/');
       if (key !== lastFit || !fits()) {

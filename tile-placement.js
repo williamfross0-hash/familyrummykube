@@ -574,10 +574,10 @@
     outlineOpponents();
     const seat=dockedSeat;
     seat.style.top='0px';
-    seat.style.gridColumnStart=matchMedia('(min-width: 1100px) and (min-height: 650px)').matches?'1':'auto';
+    seat.style.gridColumnStart=matchMedia('(min-width: 1024px) and (min-height: 650px)').matches?'1':'auto';
     const bottom=seat.getBoundingClientRect().bottom;
     // Compact layouts keep every seat in the normal grid above the board.
-    if (!matchMedia('(min-width: 1100px) and (min-height: 650px)').matches) return;
+    if (!matchMedia('(min-width: 1024px) and (min-height: 650px)').matches) return;
     const available=rackArea.getBoundingClientRect().top-bottom-4;
     // Table zoom scales CSS offsets while DOM rectangles use viewport pixels.
     seat.style.top='100px';
