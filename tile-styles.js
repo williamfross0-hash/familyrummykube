@@ -96,6 +96,7 @@
 // Measure the actual scrollable region after the base layout sets its seat scale.
 // The nested rack and meld board can overflow even when the outer table fits.
 (() => {
+  let lastFit;
   const previous = fitTabletopCards;
   const cache = new WeakMap();
   function fit(region, property, signature, scaleOwner = region, fitsSeats = () => true) {
@@ -119,9 +120,44 @@
     cache.set(region, [region.clientWidth, region.clientHeight, signature].join('/'));
   }
   fitTabletopCards = function() {
+    const area = $('tabletop-area');
+    const dock = $('card-hand-dock');
     previous();
+    if (gameState && !area.clientHeight && dock.clientHeight) {
+      // Board layouts with display:contents use the full grid, without a card-hand reservation.
+      dock.style.removeProperty('min-height');
+      const screen = $('screen-game');
+      screen.style.removeProperty('--layout-zoom');
+      if (dock.querySelector('.classic-panel')) {
+        const ratio = Math.min(1, dock.clientHeight / dock.scrollHeight);
+        screen.style.setProperty('--layout-zoom', Math.max(.75, ratio));
+      }
+      return;
+    }
     const screen = $('screen-game');
     if (!screen.clientWidth || !gameState) return;
+    const board = $('castle-table');
+    if (!board.hidden && area.clientHeight && !tableGames.get(gameState.mode)?.domino) {
+      const fits = () => [area, dock].every(el => el.hidden ||
+        (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1));
+      const current = Number(screen.style.getPropertyValue('--layout-zoom')) || 1;
+      const limit = Math.min(1.4, Math.max(1, Math.sqrt(innerWidth * innerHeight / 1250000)));
+      const key = [gameState.mode, gameState.roundNumber, innerWidth, innerHeight,
+        gameState.players.length, current].join('/');
+      if (key !== lastFit || !fits()) {
+        dock.style.removeProperty('min-height');
+        let lower = 0.4, upper = limit;
+        for (let i = 0; i < 7; i++) {
+          const zoom = (lower + upper) / 2;
+          screen.style.setProperty('--layout-zoom', zoom);
+          if (fits()) lower = zoom;
+          else upper = zoom;
+        }
+        screen.style.setProperty('--layout-zoom', lower);
+        lastFit = [gameState.mode, gameState.roundNumber, innerWidth, innerHeight,
+          gameState.players.length, lower].join('/');
+      }
+    }
     const scale = screen.style.getPropertyValue('--table-card-scale') + '/' +
       screen.style.getPropertyValue('--layout-zoom');
     if (screen.dataset.pieceType === 'tile') {

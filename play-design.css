@@ -281,3 +281,142 @@ dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); heigh
   #modal-shop > div { overflow-y: auto; }
   #modal-shop #shop-content { flex: none; overflow: visible; }
 }
+
+#modal-shop #shop-content > [data-shop-section="profile"] {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#modal-shop [data-shop-section="profile"] :is(input, button, select, textarea) {
+  max-width: 100%;
+  white-space: normal;
+}
+#screen-game:has(.estate-game) #card-hand-dock,
+#screen-game:has(.at-table) #card-hand-dock { min-height: 0 !important; }
+#screen-game:has(.estate-game) .estate-side {
+  min-height: 0;
+  max-height: 100%;
+  overflow: auto;
+}
+#screen-game:has(.estate-game) #card-hand-dock > * { zoom: 1; }
+#screen-solitaire .sol-wrap { max-width: min(100%, 114dvh); }
+@media (max-height: 540px) {
+  #screen-solitaire .sol-wrap { max-width: min(100%, 106dvh); }
+  #screen-game #card-hand-dock .at-head { min-height: 0; padding: .2rem; }
+  #screen-game #card-hand-dock .at-side { padding: .35rem; overflow: auto; }
+}
+@media (max-width: 650px) {
+  #screen-game #card-hand-dock > .at-table {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    padding: .25rem;
+  }
+  #screen-game #card-hand-dock .at-layout { gap: .25rem; margin-top: .25rem; }
+  #screen-game #card-hand-dock .at-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    container-type: size;
+    overflow: auto;
+  }
+  #screen-game #card-hand-dock .at-stage .at-grid {
+    width: min(98cqw, calc(96cqh * var(--cols) / var(--rows)));
+  }
+  #screen-game #card-hand-dock .at-stage .at-map { height: 100%; }
+  #screen-game #card-hand-dock .at-side {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 42%;
+    overflow: auto;
+    padding: .35rem;
+  }
+  #screen-game #card-hand-dock .at-head { min-height: 0; padding: .25rem; }
+  #screen-game #card-hand-dock .at-word { min-height: min(2.5rem, 15cqh); }
+}
+@media (max-height: 500px) {
+  #screen-game:has(.estate-game) #card-hand-dock > * { zoom: .82; }
+  #screen-game:has(.estate-game) #card-hand-dock { max-height: 48dvh; overflow: auto; }
+}
+@media (max-width: 360px) and (max-height: 620px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat] {
+    zoom: 1.45;
+  }
+}
+
+#castle-table :is(.labeled-hand, .castle-pile-pair, .castle-panel > .live-play,
+  .castle-panel > .castle-row:has(> .castle-card), .domino-chain, .number-piles),
+#screen-game[data-piece-type="gin"] #castle-table .castle-pile-summary {
+  width: fit-content;
+  max-width: 100%;
+}
+@media (max-height: 500px), (max-width: 360px) {
+  #screen-game #card-hand-dock .classic-panel { zoom: .78; }
+  #screen-game #card-hand-dock .classic-map { max-width: min(100%,55dvh); }
+  #screen-game #card-hand-dock .at-layout { min-height: 0; }
+  #screen-game #card-hand-dock .at-head { flex: none; }
+  #screen-game #card-hand-dock .at-stage { min-height: 0; }
+  #screen-game #card-hand-dock .at-table { min-height: 0; }
+}
+
+@media (max-width: 650px), (max-height: 500px) {
+  #screen-game[data-piece-type] #card-hand-dock > .at-table {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  #screen-game #card-hand-dock .at-head {
+    max-height: 18dvh;
+    overflow: auto;
+    justify-content: start;
+    font-size: .8rem;
+  }
+  #screen-game #card-hand-dock .at-head h3 { font-size: 1rem; }
+  #screen-game #card-hand-dock .at-layout { overflow: auto; }
+  #screen-game #card-hand-dock .ed-tray { gap: .15rem; margin: .1rem 0; }
+  #screen-game #card-hand-dock .classic-panel h3 { min-height: 0; margin: 0; }
+}
+@media (max-height: 500px) {
+  #screen-game[data-piece-type]:has(.estate-game) #card-hand-dock {
+    max-height: 42dvh;
+    overflow: auto;
+  }
+}
+@media (max-width: 360px) {
+  #screen-game[data-piece-type="tile"] > header { font-size: .75rem; gap: .1rem; padding: .15rem; }
+  #screen-game[data-piece-type="tile"] > header button { min-height: 32px; padding: .2rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #screen-game #card-hand-dock .classic-panel:has(.map-azul) {
+    display: grid;
+    grid-template-columns: 32% minmax(0,1fr);
+    grid-auto-flow: row;
+  }
+  #screen-game #card-hand-dock .classic-panel:has(.map-azul) > * { grid-column: 1; }
+  #screen-game #card-hand-dock .classic-panel:has(.map-azul) > .ed-tray {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+  #screen-game #card-hand-dock .classic-panel:has(.map-azul) > .ed-tray:last-child {
+    grid-row: 5 / span 2;
+  }
+}
+@media (max-width: 360px) {
+  #screen-game[data-piece-type="tile"] #tabletop-area { padding-block: 0; gap: 2px; }
+  #screen-game #card-hand-dock .classic-panel:has(.map-azul) .ed-tray {
+    max-height: 26dvh;
+    overflow: auto;
+  }
+}
+@media (max-height: 500px) {
+  #screen-game .life-center .estate-picker {
+    min-height: 0;
+    max-height: 100%;
+    overflow: auto;
+    padding: .2rem;
+  }
+  #screen-game .life-center .estate-picker > b { font-size: .83rem; margin: 0; }
+  #screen-game[data-piece-type="scrabble"]:has(.estate-game) #card-hand-dock { max-height: 50dvh; }
+  #screen-game #card-hand-dock .classic-panel:has(.map-catan) { padding: .25rem !important; }
+}

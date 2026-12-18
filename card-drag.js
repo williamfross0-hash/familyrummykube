@@ -216,12 +216,65 @@
   }
   let key='',chosen=[],draftIds=[];
   const groupModes=new Set(['president','yaniv','rummy500','canasta']);
+  // Only pieces actually put on the public table are previewed. Selections,
+  // exchanges, bids and private transfers stay in the active player's hand.
+  const familyView = fgView;
+  fgView = function(seat) {
+    const view = familyView(seat);
+    const stage = gameState.family?.tableStage;
+    if (stage && stage.turn === view.turn && stage.round === view.id &&
+        stage.seat === gameState.turnIndex && seat !== stage.seat) {
+      view.tableStage = stage;
+    }
+    return view;
+  };
+  const familyAction = applyFamilyAction;
+  applyFamilyAction = function(pid, action) {
+    if (action?.type !== 'tableStage') return familyAction.apply(this,arguments);
+    const room = gameState;
+    const g = room.family;
+    const seat = room.turnIndex;
+    const player = room.players[seat];
+    if (!isHost || room.status !== 'playing' || room.tableWait || !player?.connected ||
+        player.id !== pid || !g || action.round !== g.id || action.turn !== g.turn ||
+        !Array.isArray(action.items)) return;
+    const stage = {seat, round:g.id, turn:g.turn};
+    if (groupModes.has(room.mode)) {
+      if (action.items.length > player.rack.length || new Set(action.items).size !== action.items.length) return;
+      const cards = action.items.map(id => player.rack.find(c => c.id === id));
+      if (cards.some(c => !c)) return;
+      stage.cards = cards.map(({rank,suit}) => ({rank,suit}));
+    } else if (room.mode === 'scrabble') {
+      const rack = g.racks[seat];
+      if (action.items.length > rack.length) return;
+      const used = new Set();
+      stage.letters = {};
+      for (const item of action.items) {
+        const at = item?.at, index = item?.index;
+        if (!Number.isInteger(at) || at < 0 || at >= 225 || g.public.board[at] ||
+            stage.letters[at] || !Number.isInteger(index) || !rack[index] || used.has(index)) return;
+        used.add(index);
+        stage.letters[at] = rack[index];
+      }
+    } else return;
+    g.tableStage = action.items.length ? stage : null;
+    broadcastState();
+  };
   const original=renderFamily;
   renderFamily=function(me){
     const result=original.apply(this,arguments);
     if(!me||gameState.status!=='playing'||isHostDisconnected||gameState.tableWait)return result;
     if(casinoModes.has(gameState.mode)){if(gameState.mode==='poker')pokerDraft(me,isHost?casinoView(gameState.players.indexOf(me)):gameState.family);return result;}
     const mode=gameState.mode,view=isHost?fgView(gameState.players.indexOf(me)):gameState.family;
+    if (view?.tableStage?.cards && table()) {
+      const row = cardElement(table(),'div','','labeled-hand');
+      const cards = cardElement(row,'div','','castle-row');
+      for (const card of view.tableStage.cards) {
+        const face = cardElement(cards,'span',fgName(card),'castle-card');
+        face.classList.toggle('red',[1,2].includes(card.suit));
+      }
+      cardElement(row,'strong',gameState.players[view.tableStage.seat].name + ' · Staged');
+    }
     if(!view?.choices?.length||!hand()||!table()||hand()===table())return result;
     if(mode==='golf'){golfDrag(view);return result;}
     if(mode==='pinochle'&&['Pass four to bidder','Return four'].includes(view.phase)){pinoDraft(me,view);return result;}
@@ -286,6 +339,7 @@
           const moved=group();
           draftIds=draftIds.includes(id)?draftIds.filter(k=>!moved.includes(k)):[...draftIds,...moved];
           chosen=[];refresh();
+          sendAction({type:'tableStage',round:view.id,turn:view.turn,items:[...draftIds]});
         },()=>group().map(k=>visible[ids.indexOf(k)]),()=>{chosen=[];refresh();});
       });
       refresh();

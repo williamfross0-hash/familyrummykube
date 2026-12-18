@@ -115,7 +115,7 @@
 
   newSet.hidden=true;newSet.tabIndex=-1;newSet.setAttribute('aria-hidden','true');
   board.setAttribute('role','region');
-  board.setAttribute('aria-description','Select one or more rack tiles, then press Enter or Space here to start a set.');
+  board.setAttribute('aria-description','Drag any unselected table tile to reposition its set. Select a tile first to move it individually. Select one or more rack tiles, then press Enter or Space here to start a set.');
   rack.setAttribute('aria-description','Click or tap each tile you want to move. Hold a highlighted tile for half a second, then drag the selection. Release the hold without dragging to clear all highlights. Only tiles played this turn may return to the rack.');
   let chosen=[], key=null, drag=null, gesture=null, blocked=null, blockUntil=0;
   const turnKey=()=>active() ? [gameState.code,gameState.tileRoundId,gameState.tilePlacementToken,gameState.turnIndex].join('|') : null;
@@ -326,6 +326,7 @@
     reconcile();
     const tile=e.target.closest('.rummy-tile[data-piece]'),p=payloadFrom(tile);
     if(!p)return;
+    if (gesture?.box) { e.preventDefault(); return; }
     const payload=gesture?.held ? gesture.payload : selectionPayload(p);
     cleanTouch();cleanDrag();
     drag={payload,key:turnKey(),ghost:null};
@@ -398,6 +399,67 @@
     }
   }
   function cleanTouch(){clearTimeout(gesture?.holdTimer);gesture?.ghost?.remove();gesture=null;clearHighlight();}
+  // Personal layout only. Set membership and scoring stay with the host.
+  const positions = new Map();
+  let positionRound;
+  function locateSets() {
+    if (!tileGame() || !positions.size || !board.clientWidth) return;
+    const bounds = board.getBoundingClientRect();
+    const boxes = [...board.children];
+    for (const box of boxes) box.style.translate = '';
+    const occupied = boxes.map(box => box.getBoundingClientRect());
+    boxes.forEach((box, index) => {
+      const point = positions.get(gameState.board[index]?.uid);
+      if (!point) return;
+      const rect = occupied[index];
+      const maxX = bounds.right - rect.width;
+      const maxY = bounds.bottom - rect.height;
+      const left = bounds.left + point.x * (maxX - bounds.left);
+      const top = bounds.top + point.y * (maxY - bounds.top);
+      const others = occupied.filter((_, i) => i !== index);
+      // Keep all tiles reachable when the window shrinks or a meld grows.
+      const xs = [left, bounds.left, maxX];
+      const ys = [top, bounds.top, maxY];
+      for (const other of others) {
+        xs.push(other.right + 2, other.left - rect.width - 2);
+        ys.push(other.bottom + 2, other.top - rect.height - 2);
+      }
+      let best = rect;
+      let distance = Math.hypot(rect.left - left, rect.top - top);
+      for (const x of xs) {
+        if (x < bounds.left || x > maxX) continue;
+        for (const y of ys) {
+          if (y < bounds.top || y > maxY) continue;
+          const delta = Math.hypot(x - left, y - top);
+          if (delta >= distance) continue;
+          if (others.some(r => x < r.right && x + rect.width > r.left &&
+              y < r.bottom && y + rect.height > r.top)) continue;
+          best = new DOMRect(x, y, rect.width, rect.height);
+          distance = delta;
+        }
+      }
+      occupied[index] = best;
+      const zoom = box.currentCSSZoom || rect.width / box.offsetWidth;
+      box.style.translate = (best.left - rect.left) / zoom + 'px ' +
+        (best.top - rect.top) / zoom + 'px';
+    });
+  }
+  const fitBeforePositioning = fitTabletopCards;
+  fitTabletopCards = function() {
+    fitBeforePositioning();
+    locateSets();
+  };
+  new ResizeObserver(locateSets).observe(board);
+  function moveSet(press, event) {
+    const bounds = board.getBoundingClientRect();
+    const rect = press.box.getBoundingClientRect();
+    const fraction = (offset, space) => Math.min(1, Math.max(0, offset / Math.max(1, space)));
+    positions.set(press.single.setUid, {
+      x: fraction(event.clientX - press.offsetX - bounds.left, bounds.width - rect.width),
+      y: fraction(event.clientY - press.offsetY - bounds.top, bounds.height - rect.height)
+    });
+    locateSets();
+  }
   document.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0||!active())return;
     const tile=e.target.closest('.rummy-tile[data-piece]'),p=payloadFrom(tile);if(!p)return;
@@ -406,6 +468,14 @@
     const selected=selectionPayload(p);
     const manual=selectedTile?.source===p.source&&(chosen.includes(p.tileId)||selectedTile.tileIds?.includes(p.tileId)||selectedTile.tileId===p.tileId);
     const set=manual?(selected.tileIds||[p.tileId]):holdSet(p);
+    if (p.source === 'board' && !manual) {
+      const box = tile.closest('#board-sets-container > div');
+      const rect = box.getBoundingClientRect();
+      gesture = {box, id:e.pointerId, x:e.clientX, y:e.clientY, tile, single:p,
+        payload:p, key:turnKey(), offsetX:e.clientX-rect.left, offsetY:e.clientY-rect.top};
+      e.preventDefault();
+      return;
+    }
     if(e.pointerType==='mouse'&&!set)return;
     gesture={native:e.pointerType==='mouse',held:false,id:e.pointerId,x:e.clientX,y:e.clientY,tile,payload:selected,single:p,key:turnKey(),ghost:null};
     if(set){
@@ -434,12 +504,17 @@
     if(gesture.native)return;
     if(!gesture.ghost){
       try{gesture.tile.setPointerCapture(e.pointerId)}catch{}
-      const g=ghostFor(gesture.tile,gesture.payload);document.body.appendChild(g);gesture.ghost=g;
+      const set = gesture.box && gameState.board.find(s => s.uid === gesture.single.setUid);
+      const preview = set ? {...gesture.payload, tileIds:set.tiles.map(t => t.id)} : gesture.payload;
+      const g=ghostFor(gesture.tile,preview);
+      if (set) g.style.transform = 'translate(-' + gesture.offsetX + 'px,-' + gesture.offsetY + 'px)';
+      document.body.appendChild(g);gesture.ghost=g;
     }
     e.preventDefault();
     gesture.ghost.style.left=e.clientX+'px';gesture.ghost.style.top=e.clientY+'px';
     const el=document.elementFromPoint(e.clientX,e.clientY);
-    highlight(el,destination(el,e.clientX,gesture.payload));
+    if (gesture.box && board.contains(el)) highlight(el,{type:'new_set'});
+    else highlight(el,destination(el,e.clientX,gesture.payload));
   },{capture:true,passive:false});
   document.addEventListener('pointerup',e=>{
     if(!gesture||gesture.id!==e.pointerId)return;
@@ -449,7 +524,10 @@
     }
     const {ghost,payload,tile,single,held,key:gkey}=gesture,el=document.elementFromPoint(e.clientX,e.clientY);
     const valid=active()&&gkey===turnKey(),d=ghost&&valid?destination(el,e.clientX,payload):null;
+    const reposition = ghost && valid && gesture.box && tabletop.contains(el) && !$('table-seats').contains(el);
+    if (reposition && gesture.box.isConnected) moveSet(gesture,e);
     cleanTouch();blocked=tile.dataset.piece;blockUntil=performance.now()+350;e.preventDefault();
+    if (reposition) return;
     if(ghost){if(d)place(payload,d);}
     else if(valid&&held){clearSelection();renderGameTable();}
     else if(valid)select(single);
@@ -538,6 +616,11 @@
   renderGameTable=function(...args){
     reconcile();
     const result=render.apply(this,args);
+    if (positionRound !== gameState?.tileRoundId) {
+      positions.clear();
+      positionRound = gameState?.tileRoundId;
+    }
+    if (positions.size) requestAnimationFrame(locateSets);
     layoutSortedRack();
     updateTurnLabel();
     dockLocalSeat();

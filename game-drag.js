@@ -45,7 +45,12 @@ const FGDrag=(()=>{
     const moved=!!g.ghost,t=moved&&valid(g)?g.config.resolve(targetAt(e.clientX,e.clientY)):null;
     const cancel=!moved&&g.config.cancel&&valid(g)&&performance.now()-g.started>=500;
     clear();if(!moved&&!cancel)return;e.preventDefault();block={until:performance.now()+400,x:e.clientX,y:e.clientY};
-    if(cancel)g.config.cancel();else if(t)g.config.commit(t);
+    if(cancel)g.config.cancel();
+    else if(t)g.config.commit(t);
+    else if (moved && valid(g)) {
+      g.el.dispatchEvent(new CustomEvent('table-arrange', {bubbles:true,
+        detail:{x:e.clientX, y:e.clientY, startX:g.x, startY:g.y}}));
+    }
   },true);
   document.addEventListener('contextmenu',e=>{if(gesture?.config.cancel&&gesture.el.contains(e.target))e.preventDefault();},true);
   window.addEventListener('blur',clear);
@@ -67,4 +72,143 @@ const FGDrag=(()=>{
       nodes:(key,node)=>picked.has(key)?[...picked.values()]:[node],all:()=>[...picked.keys()]};
   }
   return {bind,within,selection};
+})();
+
+// A player's table arrangement is local. Only the ordinary game actions change hands or scores.
+(() => {
+  const table = $('castle-table');
+  const area = $('tabletop-area');
+  const groups = [
+    '#screen-game[data-piece-type="gin"] .castle-pile-summary',
+    '#screen-game[data-piece-type="kingscorners"] .extra-cell',
+    '.labeled-hand', '.castle-pile-pair', '.castle-panel > .live-play',
+    '.castle-panel > .castle-row:has(> .castle-card)', '.casino-hand',
+    '.skipbo-builds > .skipbo-pile', '.skipbo-last', '.bull-row', '.number-piles',
+    '.special-collection', '.domino-chain:not(:has(.chicken-arm))', '.chicken-arm',
+    '.y-rack', '.castle-panel > .counted-pile',
+    '#screen-game[data-piece-type="mexicantrain"] .extra-cell',
+    '#screen-game[data-piece-type="sevens"] .extra-cell'
+  ];
+  const selector = groups.join(',');
+  const saved = new Map();
+  let round, drag, blockClick, frame;
+  function origin(box) {
+    const group = groups.find(rule => box.matches(rule));
+    const first = box.matches('.labeled-hand') ? box.querySelector('strong')?.textContent : null;
+    const index = [...table.querySelectorAll(group)].indexOf(box);
+    return group + '/' + (box.dataset.dropTarget ?? first ?? index);
+  }
+  function apply(box, point) {
+    box.style.translate = '';
+    const rect = box.getBoundingClientRect();
+    const bounds = area.getBoundingClientRect();
+    if (!rect.width || !bounds.width) return;
+    const x = bounds.left + point.x * Math.max(0, bounds.width - rect.width);
+    const y = bounds.top + point.y * Math.max(0, bounds.height - rect.height);
+    const zoom = box.currentCSSZoom || rect.width / box.offsetWidth;
+    box.style.translate = (x - rect.left) / zoom + 'px ' + (y - rect.top) / zoom + 'px';
+  }
+  function restore() {
+    frame = 0;
+    if (!gameState || !area.clientHeight || table.hidden) return;
+    const id = [gameState.code, gameState.mode, gameState.roundNumber, gameState.family?.id].join('/');
+    if (id !== round) {
+      saved.clear();
+      round = id;
+    }
+    if (!saved.size) return;
+    for (const box of table.querySelectorAll(selector)) {
+      const point = saved.get(origin(box));
+      if (point && box !== drag?.box) apply(box, point);
+    }
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(restore);
+  }
+  new MutationObserver(schedule).observe(table, {childList:true, subtree:true});
+  new ResizeObserver(schedule).observe(area);
+  function cancel() {
+    if (!drag) return;
+    drag.box.style.translate = drag.previous;
+    drag.box.classList.remove('moving-table-group');
+    drag = null;
+  }
+  table.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || !area.clientHeight ||
+        event.target.closest('[data-fg-drag], input, select, summary, a, .castle-action')) return;
+    blockClick = null;
+    const box = event.target.closest(selector);
+    if (!box || !table.contains(box) || gameState?.status !== 'playing') return;
+    cancel();
+    const rect = box.getBoundingClientRect();
+    drag = {box, id:event.pointerId, startX:event.clientX, startY:event.clientY,
+      dx:event.clientX-rect.left, dy:event.clientY-rect.top, previous:box.style.translate};
+  },true);
+  table.addEventListener('dragstart', event => { if (drag) event.preventDefault(); });
+  document.addEventListener('pointermove', event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag.box.isConnected) return cancel();
+    if (!drag.point && Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY) < 8) return;
+    const box = drag.box;
+    if (!drag.point) {
+      box.setPointerCapture(event.pointerId);
+      box.classList.add('moving-table-group');
+    }
+    const bounds = area.getBoundingClientRect();
+    const rect = box.getBoundingClientRect();
+    const clamp = n => Math.max(0,Math.min(1,n));
+    drag.point = {
+      x:clamp((event.clientX-drag.dx-bounds.left)/Math.max(1,bounds.width-rect.width)),
+      y:clamp((event.clientY-drag.dy-bounds.top)/Math.max(1,bounds.height-rect.height))
+    };
+    apply(box, drag.point);
+    event.preventDefault();
+  }, {capture:true,passive:false});
+  table.addEventListener('table-arrange', event => {
+    const box = event.target.closest(selector);
+    if (!box || !area.clientHeight) return;
+    const {x,y,startX,startY} = event.detail;
+    const bounds = area.getBoundingClientRect();
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return;
+    const rect = box.getBoundingClientRect();
+    const point = {
+      x:Math.min(1,Math.max(0,(rect.left+x-startX-bounds.left)/Math.max(1,bounds.width-rect.width))),
+      y:Math.min(1,Math.max(0,(rect.top+y-startY-bounds.top)/Math.max(1,bounds.height-rect.height)))
+    };
+    drag = {box, point, previous:box.style.translate};
+    apply(box,point);
+    finish();
+  });
+  function finish() {
+    const {box,point} = drag;
+    if (!point || !box.isConnected) return cancel();
+    blockClick = box;
+    const rect = box.getBoundingClientRect();
+    const obstacles = table.querySelectorAll(selector + ',button, input, select, summary, .table-seat, .extra-seat, .y-paper, .hearts-seat, .player-status-header');
+    for (const item of obstacles) {
+      if (box.contains(item) || item.contains(box)) continue;
+      const r = item.getBoundingClientRect();
+      if (r.width && r.height && rect.left < r.right && rect.right > r.left &&
+          rect.top < r.bottom && rect.bottom > r.top) return cancel();
+    }
+    saved.set(origin(box),point);
+    box.classList.remove('moving-table-group');
+    drag = null;
+  }
+  document.addEventListener('pointerup', event => {
+    if (drag?.id === event.pointerId) finish();
+  },true);
+  table.addEventListener('click', event => {
+    if (event.detail && blockClick?.contains(event.target)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      blockClick = null;
+    }
+  },true);
+  document.addEventListener('pointercancel', event => { if (drag?.id === event.pointerId) cancel(); });
+  window.addEventListener('blur', cancel);
+  const style = document.createElement('style');
+  style.textContent = '#castle-table :is(' + selector + ') {touch-action:none;user-select:none;cursor:grab;}' +
+    '#castle-table .moving-table-group {position:relative;z-index:15;cursor:grabbing;opacity:.85;transition:none;}';
+  document.head.append(style);
 })();

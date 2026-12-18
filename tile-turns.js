@@ -172,25 +172,64 @@
     }
     return null;
   }
-  window.extendBotTileSets = function(bot) {
-    let played = false;
-    for (let i = 0; i < bot.rack.length;) {
-      const tile = bot.rack[i];
-      let sequence;
-      const target = !tile.jokerType && gameState.board.find(set =>
-        (sequence = botExtension(set.tiles, tile)));
-      if (!target) { i++; continue; }
-      target.tiles = sequence;
-      bot.rack.splice(i, 1);
-      gameState.turnPlacedTileIds.push(tile.id);
-      played = true;
-      i = 0; // An extension can make an earlier rack tile playable.
+  function extendOneTile(bot) {
+    for (const tile of bot.rack) {
+      if (tile.jokerType) continue;
+      for (const set of gameState.board) {
+        const sequence = botExtension(set.tiles, tile);
+        if (!sequence) continue;
+        set.tiles = sequence;
+        bot.rack.splice(bot.rack.indexOf(tile), 1);
+        gameState.turnPlacedTileIds.push(tile.id);
+        return true;
+      }
     }
-    return played;
+    return false;
+  }
+
+  // Publish one complete set or extension per step through the normal host
+  // broadcast. The opening threshold applies to the entire planned meld.
+  let plan;
+  window.botPlayDelay = function() {
+    if (tileTurn() && plan?.token && plan.token === gameState.tilePlacementToken)
+      return 1250 + Math.random() * 750;
+    return 1600 + Math.random() * 1400;
+  };
+  window.playBotTileStep = function(bot) {
+    if (!isHost || !tileTurn() || gameState.status !== 'playing' || gameState.tableWait ||
+        gameState.players[gameState.turnIndex] !== bot || !bot.isBot) return;
+    const token = gameState.tilePlacementToken;
+    if (!plan || plan.token !== token || plan.bot !== bot) {
+      const found = findBestBotSets(bot.rack, gameState.mode);
+      const opening = GAME_MODES[gameState.mode].initialMeld;
+      if (!bot.hasMelded && found.totalPts + computeCurrentMeldPoints(bot) < opening) {
+        applyMoveAction(bot.id, {type:'draw_tile'});
+        return;
+      }
+      plan = {token, bot, sets:found.sets};
+    }
+    const group = plan.sets.shift();
+    if (group) {
+      const ids = new Set(group.map(tile => tile.id));
+      if (!group.every(tile => bot.rack.some(item => item.id === tile.id))) {
+        plan = null;
+        scheduleBotIfNeeded();
+        return;
+      }
+      bot.rack = bot.rack.filter(tile => !ids.has(tile.id));
+      gameState.turnPlacedTileIds.push(...ids);
+      gameState.board.push({uid:gameState.nextSetUid++, tiles:group});
+    } else if (!bot.hasMelded || !extendOneTile(bot)) {
+      plan = null;
+      applyMoveAction(bot.id, {type:gameState.turnPlacedTileIds.length ? 'end_turn' : 'draw_tile'});
+      return;
+    }
+    broadcastState();
+    scheduleBotIfNeeded();
   };
 
   // Partnership Gin tables have independent clocks. Re-scheduling after a
-  // move on the other table must not restart a bot's ten seconds.
+  // move on the other table must not restart the thinking pause.
   const ginClocks = new WeakMap();
   window.scheduleTimedGinBots = function() {
     const g = gameState.gin;
@@ -201,7 +240,7 @@
       if (table.phase === 'done' || !player?.isBot) { ginClocks.delete(table); continue; }
       let clock = ginClocks.get(table);
       if (!clock || clock.actor !== table.actor) {
-        clock = {actor:table.actor, due:now + 10000};
+        clock = {actor:table.actor, due:now + window.botPlayDelay()};
         ginClocks.set(table, clock);
       }
       next = Math.min(next, clock.due);

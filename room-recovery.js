@@ -18,6 +18,14 @@ window.roomRecovery=(()=>{
     const generation=++sequence;publishing=null;
     if(!guests.length)return;
     if(guests.length===1&&!room.trustedPair){send(links[0],{type:'room_backup',disabled:true,code:room.code});show();return;}
+    // Spectators can paint each play while the recovery snapshot is in flight.
+    // Keep the committed recovery point until the normal acknowledgements arrive.
+    if (room.status === 'playing' && !room.tableWait) {
+      links.forEach((link,i) => {
+        if (room.players[room.turnIndex]?.id !== guests[i].id)
+          send(link,{type:'live_play',state:frames[i]});
+      });
+    }
     const payload=new TextEncoder().encode(JSON.stringify({g:room,snapshot:turnSnapshot}));
     // Coalesce superseded renders. Only commit a guest view after the standby
     // and a witness have acknowledged matching recovery material.
@@ -129,3 +137,23 @@ window.roomRecovery=(()=>{
   });
   return {publish,receive,lost,commit(id){++epoch;clearTimeout(timer);committed=packets.find(p=>p.id===id)||null;}};
 })();
+
+// Only refresh an established spectator's table in the same round. Joining,
+// turn changes, payouts and recovery continue through the committed state path.
+window.showLiveTable = function(view) {
+  if (isHost || isHostDisconnected || !view || !gameState || gameState.tableWait ||
+      gameState.status !== 'playing' || view.status !== 'playing' ||
+      gameState.code !== view.code || gameState.mode !== view.mode ||
+      gameState.roundNumber !== view.roundNumber || gameState.turnIndex !== view.turnIndex ||
+      view.players[view.turnIndex]?.id === myPlayerId ||
+      view.family?.choices?.length || view.family?.options?.length ||
+      view.mode === 'gin' || gameState.hearts?.passing || gameState.castle?.setup) return;
+  const committed = gameState;
+  try {
+    gameState = view;
+    applyLocalRackOrder();
+    renderGameTable();
+  } finally {
+    gameState = committed;
+  }
+};
