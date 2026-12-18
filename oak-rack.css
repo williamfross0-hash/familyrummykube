@@ -416,3 +416,31 @@
     align-self:center;
   }
 }
+
+/* Give the playing pieces more of the rack on every furniture finish. */
+#screen-game[data-piece-type="tile"] #rack-area {
+  padding-block: .25rem .375rem;
+}
+#screen-game[data-piece-type="tile"] #rack-area > .flex:has(#btn-end-turn) {
+  zoom: .85 !important;
+  margin-block-end: .25rem;
+}
+#screen-game[data-piece-type="tile"] #rack-area #player-rack {
+  --rack-piece-scale: calc(2.4 * var(--table-card-scale, 1) * var(--rack-fit, 1));
+}
+#screen-game[data-piece-type="tile"] #rack-area #player-rack .rummy-tile {
+  zoom: var(--rack-piece-scale);
+}
+@media (max-width:1050px) and (min-height:501px) {
+  #screen-game[data-piece-type="tile"] #rack-area #player-rack {
+    grid-auto-columns: calc(var(--piece-width) * var(--rack-piece-scale));
+    grid-template-rows: repeat(2, calc(var(--piece-height) * var(--rack-piece-scale)));
+  }
+}
+.tile-theme-rack-preview {
+  min-height: 8rem;
+  flex-wrap: wrap;
+}
+.tile-theme-rack-preview .rummy-tile {
+  zoom: 1.2;
+}
