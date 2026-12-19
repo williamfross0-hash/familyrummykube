@@ -286,3 +286,25 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
     grid-template-rows:calc(var(--nn-name-line)*3) 1.2em 1.3rem;
   }
 }
+
+/* Status cards have their own responsive dimensions; never inherit the
+   tabletop's dynamic hand-card zoom (which can reach 2.73 or more). */
+#screen-game .fg-stable-extra-seats {
+  --nn-gap:clamp(24px,3.5vmin,40px);
+}
+#screen-game .fg-stable-extra-seats .nn-hand,
+#screen-game .fg-stable-extra-seats .nn-hand .counted-pile {
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
+  max-width:100%;
+}
+#screen-game .fg-stable-extra-seats .nn-hand .counted-deck {
+  zoom:1!important;
+  max-width:100%!important;
+}
+@media(max-width:950px) {
+  #screen-game .fg-stable-extra-seats {--nn-gap:18px;}
+}
+@media(max-width:600px),(max-height:550px) {
+  #screen-game .fg-stable-extra-seats {--nn-gap:12px;}
+}
