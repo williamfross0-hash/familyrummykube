@@ -74,3 +74,215 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
   .extra-board.memory-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .memory-grid .extra-cell { height: clamp(2.6rem, 7dvh, 4.25rem); }
 }
+
+/* Shared non-domino card status: equal, independent status cards. Nothing in the changing
+   hand, lives, active marker, mascot or reconnect control sets their geometry. */
+#screen-game .fg-stable-extra-seats {
+  --nn-gap:clamp(16px,2.5vmin,32px);
+  --nn-pet:clamp(30px,4.6vmin,52px);
+  --nn-card:clamp(68px,10vmin,108px);
+  --nn-name-line:1.15em;
+  display:grid;
+  grid-template-columns:repeat(var(--nn-columns),minmax(0,1fr));
+  gap:var(--nn-gap);
+  width:min(100%,calc(var(--nn-columns)*14rem + (var(--nn-columns) - 1)*var(--nn-gap)));
+  box-sizing:border-box;
+  margin:.65rem auto .9rem;
+  padding:0 .25rem;
+  align-items:stretch;
+}
+#screen-game .fg-stable-extra-seats > .extra-seat {
+  position:relative;
+  box-sizing:border-box;
+  container-type:inline-size;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:calc(var(--nn-name-line)*2) 2.4em calc(var(--nn-card)*1.44 + .4rem) 1.75rem;
+  gap:.28rem;
+  padding:.45rem .45rem .35rem;
+  padding-block-start:calc(var(--nn-pet) + .75rem)!important;
+  min-width:0!important;
+  min-inline-size:0!important;
+  width:100%;
+  align-items:center;
+  align-content:start;
+  justify-items:center;
+  border:2px solid #719c88;
+  border-radius:.7rem;
+  background:#174837;
+  text-align:center;
+  font-size:clamp(12px,1.8vmin,17px);
+  color:#fff3d5;
+}
+#screen-game .fg-stable-extra-seats .nn-name {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  width:100%;
+  height:100%;
+  line-height:var(--nn-name-line);
+  overflow-wrap:anywhere;
+  overflow:auto;
+}
+#screen-game .fg-stable-extra-seats .nn-stats {
+  display:grid;
+  grid-template-rows:1fr 1fr;
+  justify-items:center;
+  align-content:center;
+  width:100%;
+  min-width:0;
+  line-height:1.1;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+#screen-game .fg-stable-extra-seats .nn-hand {
+  display:grid;
+  place-items:center;
+  min-width:0;
+  width:100%;
+  height:100%;
+}
+#screen-game .fg-stable-extra-seats .nn-hand .counted-pile {
+  display:grid;
+  place-items:center;
+  width:100%;
+  margin:0;
+  padding:0;
+}
+#screen-game .fg-stable-extra-seats .nn-hand .counted-deck {
+  box-sizing:border-box;
+  width:min(var(--nn-card),calc(100cqw - .5rem))!important;
+  height:auto!important;
+  aspect-ratio:100/144;
+  min-width:0;
+  min-height:0;
+  margin:0;
+}
+#screen-game .fg-stable-extra-seats .nn-seat-action {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  min-width:0;
+}
+#screen-game .fg-stable-extra-seats .nn-seat-action button {
+  padding:0 .25em;
+  max-width:100%;
+  max-height:100%;
+  font-size:.8em;
+  white-space:normal;
+}
+#screen-game .fg-stable-extra-seats > .extra-seat.studio-seat {
+  --seat-pet-size:var(--nn-pet);
+}
+#screen-game .fg-stable-extra-seats > .extra-seat > .studio-pet {
+  top:.35rem;
+  right:.45rem;
+  height:var(--nn-pet);
+  max-width:calc(100% - .9rem);
+  justify-content:flex-end;
+}
+#screen-game .fg-stable-extra-seats > .extra-seat > .studio-pet > .seat-portrait {
+  width:min(var(--nn-pet),calc(100cqw / var(--seat-pet-count,1)));
+  height:auto;
+  max-height:100%;
+  aspect-ratio:1;
+}
+#screen-game .ninetynine-table > .extra-board {
+  min-height:2.5rem;
+  align-items:center;
+}
+#screen-game .ninetynine-table > .extra-board > .extra-cell {
+  box-sizing:border-box;
+  width:12rem;
+  min-height:2rem;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+@media(max-width:950px) {
+  #screen-game .fg-stable-extra-seats {
+    --nn-gap:12px;
+    --nn-pet:30px;
+    --nn-card:60px;
+    grid-template-columns:repeat(var(--nn-compact-columns),minmax(0,1fr));
+    width:min(100%,calc(var(--nn-compact-columns)*14rem + (var(--nn-compact-columns) - 1)*var(--nn-gap)));
+  }
+}
+@media(max-width:600px),(max-height:550px) {
+  #screen-game .fg-stable-extra-seats {
+    --nn-gap:9px;
+    --nn-pet:24px;
+    --nn-card:38px;
+    --nn-name-line:1.05em;
+    margin:.3rem auto .45rem;
+    padding:0 .125rem;
+  }
+  #screen-game .fg-stable-extra-seats > .extra-seat {
+    font-size:clamp(10px,2.6vw,13px);
+    grid-template-rows:calc(var(--nn-name-line)*3) 2.2em calc(var(--nn-card)*1.44 + .2rem) 1.3rem;
+    gap:.15rem;
+    padding:.2rem;
+    padding-block-start:calc(var(--nn-pet) + .45rem)!important;
+  }
+  #screen-game .fg-stable-extra-seats > .extra-seat > .studio-pet {
+    top:.18rem;
+    right:.2rem;
+    max-width:calc(100% - .4rem);
+  }
+}
+
+/* Concentration is a card-matching board, not a hand of cards. */
+#screen-game .fg-memory-seats > .extra-seat {
+  grid-template-rows:calc(var(--nn-name-line)*2) 1.2em 1.3rem;
+}
+
+/* Other card renderers already own their cards and stats; preserve those
+   contents, give their status cards space, and reserve the mascot header
+   identically for players with and without mascots. Never target tile games. */
+#screen-game:not([data-piece-type="tile"]) :is(.hearts-seats,.table-seats,.special-seats,.skipbo-players),
+#screen-game[data-piece-type="castle"] #castle-table :has(> .castle-panel[data-back-owner]) {
+  gap:clamp(12px,1.8vmin,24px);
+  align-items:stretch;
+}
+#screen-game:not([data-piece-type="tile"]) :is(.hearts-seats > .hearts-seat,.table-seats > .table-seat,.special-seats > .special-seat,.skipbo-players > .skipbo-seat),
+#screen-game[data-piece-type="castle"] #castle-table .castle-panel[data-back-owner] {
+  --seat-pet-size:3.25rem;
+  position:relative;
+  box-sizing:border-box;
+  min-width:0;
+  padding-block-start:calc(var(--seat-pet-size) + .85rem)!important;
+  border:1px solid #719c88;
+  border-radius:.6rem;
+}
+#screen-game:not([data-piece-type="tile"]) .special-seats > .special-seat {
+  background:#174837;
+  padding-inline:.4rem;
+  padding-block-end:.35rem;
+  display:grid;
+  grid-template-rows:minmax(2.3em,auto) minmax(1.15em,auto);
+  gap:.15rem;
+  align-content:start;
+}
+#screen-game:not([data-piece-type="tile"]) .special-seats > .special-seat > :is(strong,small) {
+  line-height:1.15;
+  overflow-wrap:anywhere;
+}
+#screen-game:not([data-piece-type="tile"]) .special-seats > .special-seat > strong {
+  align-self:center;
+}
+@media(max-width:600px),(max-height:550px) {
+  #screen-game:not([data-piece-type="tile"]) :is(.hearts-seats,.table-seats,.special-seats,.skipbo-players),
+  #screen-game[data-piece-type="castle"] #castle-table :has(> .castle-panel[data-back-owner]) {
+    gap:8px;
+  }
+  #screen-game:not([data-piece-type="tile"]) :is(.hearts-seats > .hearts-seat,.table-seats > .table-seat,.special-seats > .special-seat,.skipbo-players > .skipbo-seat),
+  #screen-game[data-piece-type="castle"] #castle-table .castle-panel[data-back-owner] {
+    --seat-pet-size:2.25rem;
+    padding-block-start:calc(var(--seat-pet-size) + .5rem)!important;
+  }
+  #screen-game .fg-memory-seats > .extra-seat {
+    grid-template-rows:calc(var(--nn-name-line)*3) 1.2em 1.3rem;
+  }
+}
