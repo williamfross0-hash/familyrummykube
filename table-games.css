@@ -308,3 +308,50 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
 @media(max-width:600px),(max-height:550px) {
   #screen-game .fg-stable-extra-seats {--nn-gap:12px;}
 }
+
+/* Thirty-One and Ninety-Nine: use the generous upper desktop table.
+   Keep the compact mobile layout, spacing, and contained artwork intact. */
+@media (min-width:951px) and (min-height:750px) {
+  #screen-game .fg-expanded-card-table > .fg-stable-extra-seats {
+    --nn-card:clamp(108px,17dvh,178px);
+    --nn-pet:clamp(44px,6.2dvh,66px);
+    width:min(100%,calc(var(--nn-columns)*21rem + (var(--nn-columns) - 1)*var(--nn-gap)));
+  }
+  #screen-game .fg-expanded-card-table > .fg-stable-extra-seats > .extra-seat {
+    font-size:clamp(17px,2.15vmin,22px);
+    padding-inline:.7rem;
+    padding-block-end:.5rem;
+  }
+  #screen-game .fg-expanded-card-table > h3 {
+    font-size:clamp(18px,2.4vmin,24px);
+    text-align:center;
+  }
+  #screen-game .fg-expanded-card-table > .extra-board {
+    min-height:3.25rem;
+    gap:1rem;
+    align-items:center;
+  }
+  #screen-game .fg-expanded-card-table > .extra-board > .extra-cell {
+    box-sizing:border-box;
+    width:min(100%,16rem);
+    min-height:3rem;
+    height:3.25rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    white-space:nowrap;
+    padding:.35rem .65rem;
+    font-size:clamp(17px,2.15vmin,22px);
+    text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+  /* More players use a smaller fixed hand-art slot to preserve height. */
+  #screen-game .fg-expanded-card-table > .fg-stable-extra-seats:is([data-seat-count="6"],[data-seat-count="7"],[data-seat-count="8"]) {
+    --nn-card:clamp(75px,12vmin,145px);
+    --nn-pet:clamp(36px,4.5vmin,52px);
+  }
+  #screen-game .fg-expanded-card-table > .fg-stable-extra-seats:is([data-seat-count="6"],[data-seat-count="7"],[data-seat-count="8"]) > .extra-seat {
+    font-size:clamp(12px,1.55vmin,17px);
+    padding-inline:.3rem;
+  }
+}
