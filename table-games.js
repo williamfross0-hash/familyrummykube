@@ -101,7 +101,12 @@ function paintDomino(el, tile, player) {
       if(ninetyNine)table.classList.add('ninetynine-table');
       if(ninetyNine || gameState.mode==='thirtyone')table.classList.add('fg-expanded-card-table');
     }
-    if(rules.domino) seats.classList.add('domino-seats');
+    if(rules.domino) {
+      table.classList.add('fg-domino-table');
+      seats.classList.add('domino-seats');
+      seats.dataset.seatCount=String(gameState.players.length);
+      if (gameState.players.length <= 4) seats.classList.add('draw-domino-seats');
+    }
     for (const [i,p] of gameState.players.entries()) {
       const seat=cardElement(seats,'div','','extra-seat');
       seat.dataset.backOwner=p.id;
@@ -135,7 +140,6 @@ function paintDomino(el, tile, player) {
     const submit=i=>sendAction({type:'familyMove',round:g.id,turn:g.turn,choice:i});
     const board=cardElement(table,'div','','extra-board');
     if (rules.pips) {
-      if (gameState.players.length <= 4) seats.classList.add('draw-domino-seats');
       const chain = cardElement(table, 'div', '', 'domino-chain');
       board.before(chain);
       if (rules.renderBranches) rules.renderBranches(chain,g,submit);
