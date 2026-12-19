@@ -88,13 +88,40 @@ function paintDomino(el, tile, player) {
     const g=isHost?fgView(gameState.players.indexOf(me)):gameState.family;
     if (rules.render) return rules.render(root,me,g);
     const table=cardPanel(root,rules.name+' · Hand '+g.hand);
-    const seats=cardElement(table,'div','','extra-seats');
+    const ninetyNine=gameState.mode==='ninetynine';
+    const memory=gameState.mode==='concentration';
+    const stableSeats=!rules.domino && gameState.mode!=='sequence';
+    const rosterClass=stableSeats?'extra-seats fg-stable-extra-seats'+(ninetyNine?' ninetynine-seats':'')+(memory?' fg-memory-seats':''):'extra-seats';
+    const seats=cardElement(table,'div','',rosterClass);
+    if(stableSeats) {
+      const n=gameState.players.length;
+      seats.style.setProperty('--nn-columns',String(n));
+      seats.style.setProperty('--nn-compact-columns',String(Math.min(n,4)));
+      seats.dataset.seatCount=String(n);
+      if(ninetyNine)table.classList.add('ninetynine-table');
+    }
     if(rules.domino) seats.classList.add('domino-seats');
     for (const [i,p] of gameState.players.entries()) {
       const seat=cardElement(seats,'div','','extra-seat');
       seat.dataset.backOwner=p.id;
       if(i===gameState.turnIndex)seat.setAttribute('aria-current','true');
       const count=isHost || p===me?p.rack.length:p.rackCount;
+      if(stableSeats) {
+        // Turn ownership is shown by the frame, not a glyph that changes name width.
+        const name=cardElement(seat,'strong',p.name,'nn-name');
+        name.title=p.name;
+        const stats=cardElement(seat,'div','','nn-stats');
+        if(memory)cardElement(stats,'span','Pairs: '+g.table.points[i],'nn-card-count');
+        else cardElement(stats,'span','Cards: '+count,'nn-card-count');
+        if(ninetyNine)cardElement(stats,'span','Lives: '+g.table.lives[i],'ninetynine-lives');
+        if(!memory) {
+          const hand=cardElement(seat,'div','','nn-hand');
+          renderCountedDeck(hand,'Hand',count);
+        }
+        const action=cardElement(seat,'div','','nn-seat-action');
+        if (!p.connected && isHost && !p.isBot) appendBotTakeover(action,p);
+        continue;
+      }
       cardElement(seat,'strong',p.name+(rules.seatLabel?' · '+rules.seatLabel(i):'')+(i===gameState.turnIndex?' ◀':''));
       if (rules.domino) {
         const stack=cardElement(seat,'span',String(count),'domino-count');
@@ -733,7 +760,7 @@ function paintDomino(el, tile, player) {
   registerTable('ninetynine',{name:'Ninety-Nine',min:2,max:8,deck:52,
     rules:'Three lives each. Play one card and draw. An ace adds one, a four holds, a ten subtracts ten (floor zero), and a king sets 99. Other face cards add ten. If every play exceeds 99, lose a life and reset the total. Last player standing wins.',
     start(g){tableDeal(g,3);g.public.total=0;g.public.lives=players().map(()=>3);g.phase='Keep the total at or below 99';},
-    board:v=>[[null,'Total · '+v.table.total+(v.discard.length?' · '+fgName(v.discard[0]):'')],...players().map((p,i)=>[null,p.name+' · '+v.table.lives[i]+' lives'])],
+    board:v=>[[null,'Total · '+v.table.total+(v.discard.length?' · '+fgName(v.discard[0]):'')]],
     moves(g,s,r,add){const t=g.public;let legal=false;
       for(const c of r){const n=rank(c),total=n===13?99:n===10?Math.max(0,t.total-10):t.total+(n===4?0:Math.min(10,n));if(total>99)continue;
         legal=true;add(fgName(c)+' → '+total,()=>{fgRemove(r,[c]);g.discard.push(c);t.total=total;
