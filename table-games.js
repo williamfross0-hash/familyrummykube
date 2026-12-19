@@ -99,6 +99,7 @@ function paintDomino(el, tile, player) {
       seats.style.setProperty('--nn-compact-columns',String(Math.min(n,4)));
       seats.dataset.seatCount=String(n);
       if(ninetyNine)table.classList.add('ninetynine-table');
+      if(ninetyNine || gameState.mode==='thirtyone')table.classList.add('fg-expanded-card-table');
     }
     if(rules.domino) seats.classList.add('domino-seats');
     for (const [i,p] of gameState.players.entries()) {
