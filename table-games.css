@@ -355,3 +355,95 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
     padding-inline:.3rem;
   }
 }
+
+
+/* Domino modes share the same independent status boxes. Mascots are out of
+   flow; reserve the same header for every seat, not only the mascot owner. */
+#screen-game #castle-table .fg-domino-table .domino-seats {
+  --domino-pet-space:0rem;
+  gap:clamp(6px,1vmin,14px);
+  align-items:stretch;
+  grid-template-rows:none;
+  grid-auto-rows:1fr;
+}
+#screen-game #castle-table .fg-domino-table .domino-seats:has(.studio-pet) {
+  --domino-pet-space:3.25rem;
+}
+#screen-game #castle-table .fg-domino-table .domino-seats > .extra-seat {
+  position:relative;
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(1.35em,auto) auto minmax(0,1fr);
+  justify-items:center;
+  align-items:center;
+  align-content:center;
+  min-width:0;
+  padding:.3rem .3rem .4rem!important;
+  padding-block-start:calc(var(--domino-pet-space) + .3rem)!important;
+  gap:.25rem;
+  border:1px solid #719c88;
+  border-radius:.55rem;
+  background:#174837;
+  text-align:center;
+}
+#screen-game #castle-table .fg-domino-table .domino-seats > .extra-seat > strong {
+  line-height:1.15;
+  overflow-wrap:anywhere;
+  min-width:0;
+}
+#screen-game #castle-table .fg-domino-table .domino-seats > .extra-seat > .domino-count {
+  justify-self:center;
+  align-self:center;
+  margin:0;
+}
+#screen-game #castle-table .fg-domino-table .domino-seats > .extra-seat > .studio-pet {
+  top:.2rem;
+  right:.35rem;
+}
+@media(max-width:600px),(max-height:550px) {
+  #screen-game #castle-table .fg-domino-table .domino-seats:has(.studio-pet) {
+    --domino-pet-space:2.25rem;
+  }
+  #screen-game #castle-table .fg-domino-table .domino-seats > .extra-seat > .studio-pet {
+    height:var(--domino-pet-space);
+  }
+}
+/* On roomy displays the status domino is at the geometric center of each
+   box. The label and mascot share the top row, with a matching bottom row. */
+@media(min-width:951px) and (min-height:750px) {
+  #screen-game:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) > .extra-seat {
+    grid-template-rows:3.6rem auto 3.6rem;
+    padding:.3rem!important;
+  }
+  #screen-game:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) > .extra-seat > strong {
+    align-self:end;
+    max-width:calc(100% - 2 * var(--domino-pet-space));
+  }
+  /* The public chain occupies the available tabletop rather than sitting
+     immediately under the roster. Keep the lower dock entirely independent. */
+  #screen-game #tabletop-area > #castle-table:has(> .fg-domino-table) {
+    flex:1 0 auto;
+    grid-template-columns:minmax(0,1fr);
+    align-content:stretch;
+  }
+  #screen-game #castle-table > .fg-domino-table {
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    gap:.45rem;
+  }
+  #screen-game #castle-table > .fg-domino-table > .domino-chain:not(:empty),
+  #screen-game #castle-table > .fg-domino-table:not(:has(> .domino-chain:not(:empty))) > .extra-board {
+    margin-block:auto;
+    margin-inline:auto;
+    max-width:100%;
+    justify-content:center;
+  }
+  #screen-game #castle-table > .fg-domino-table > .extra-board {
+    align-items:center;
+  }
+  #screen-game #castle-table > .fg-domino-table > p {
+    margin-block:0;
+  }
+}
