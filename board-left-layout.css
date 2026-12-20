@@ -506,3 +506,57 @@
 @media(max-height:350px) and (orientation:landscape){#screen-game[data-piece-type="life"] .fg-seat-list{gap:1px!important}#screen-game[data-piece-type="life"] .fg-seats-left{padding:0!important}}
 
 @media(max-height:350px) and (orientation:landscape){#screen-game[data-piece-type="life"]>header button:disabled{display:none!important}#screen-game[data-piece-type="life"] .fg-table-seat:has(.fg-cash-total){grid-template-rows:minmax(0,1fr) minmax(0,1.35fr)!important}}
+
+/* Life-only: keep a two-seat rail compact, anchored top/bottom. */
+#screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-seat-list {
+  grid-template-rows:repeat(2,min(48%,clamp(120px,18dvh,176px)));
+  align-content:space-between;
+}
+#screen-game[data-piece-type="life"] .fg-table-seat.studio-seat:has(.fg-cash-total)>.studio-pet {
+  min-inline-size:0!important;max-inline-size:100%!important;
+  width:100%!important;justify-self:stretch;transform:none!important;
+}
+#screen-game[data-piece-type="life"] .fg-table-seat.studio-seat:has(.fg-cash-total)>.studio-pet>.seat-portrait {
+  min-width:0;max-width:calc(100% / var(--seat-pet-count,1));height:auto;aspect-ratio:1;
+}
+#screen-game[data-piece-type="life"] .fg-table-seat:has(.fg-cash-total)>.fg-seat-name {
+  min-width:0;max-width:100%;min-height:0;max-height:none;align-items:center;
+}
+@media(max-width:650px) and (orientation:portrait){
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-seat-list {
+    grid-template-rows:repeat(2,min(48%,clamp(95px,15dvh,128px)));
+  }
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-table-seat:has(.fg-cash-total) {
+    grid-template:"name" minmax(0,1fr) "cash" minmax(0,1fr) "detail" minmax(0,1.5fr)/minmax(0,1fr)!important;
+  }
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-table-seat.studio-seat:has(.fg-cash-total):has(>.studio-pet) {
+    grid-template:"name name" minmax(0,1fr) "cash cash" minmax(0,1fr) "detail pet" minmax(0,1.5fr)/minmax(0,77%) minmax(0,23%)!important;
+  }
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-cash-total {
+    font-size:clamp(11px,3.15vw,14px)!important;white-space:nowrap!important;
+  }
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-seat-name strong,
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-seat-detail {font-size:10px!important;line-height:1.1}
+}
+@media(max-height:550px) and (orientation:landscape){
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-seat-list {
+    grid-template-rows:repeat(2,min(48%,clamp(72px,24dvh,118px)));
+  }
+}
+@media(min-width:651px) and (min-height:551px){
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-cash-total{font-size:clamp(13px,1.7vmin,20px)}
+  #screen-game[data-piece-type="life"] .fg-board-table[data-seat-count="2"] .fg-seat-detail{font-size:clamp(11px,1.3vmin,15px)}
+}
+
+/* Idle mascot motion uses its available seat space, not a fixed pixel travel. */
+#screen-game[data-piece-type="life"] .fg-table-seat.studio-seat:has(.fg-cash-total)>.studio-pet{
+  width:calc(100% - 4px)!important;justify-self:center!important;
+  justify-content:center;
+}
+#screen-game[data-piece-type="life"] .fg-table-seat .studio-pet[data-motion="wait"]>.seat-portrait[data-pet="penguin"]{
+  animation-name:life-seat-waddle;
+}
+@keyframes life-seat-waddle{
+  35%{transform:translateX(-5%) rotate(-3deg)}
+  70%{transform:translateX(5%) rotate(3deg)}
+}

@@ -14,7 +14,7 @@ assert.match(css,/outline-offset:-4px/);
 assert.match(css,/outline-offset:-3px/);
 assert.doesNotMatch(css,/^\s*(?:width|height|padding|margin|position|display|grid|flex|transform|animation)\s*:/m);
 assert.match(read('table-games.js'),/if\(i===gameState\.turnIndex\)seat\.setAttribute\('aria-current','true'\)/);
-assert.match(read('unlock.js'),/board-left-layout\.css\?v=life-compact11"><link rel="stylesheet" href="active-turn\.css\?v=4"/);
+assert.match(read('unlock.js'),/board-left-layout\.css\?v=life-compact13"><link rel="stylesheet" href="active-turn\.css\?v=4"/);
 assert.match(css,/\.hearts-seat\[aria-current="true"\]/);
 assert.match(css,/\.special-seat\[aria-current="true"\]/);
 assert.match(read('easy-play.js'),/\.hearts-seat, #castle-table \.special-seat/);
