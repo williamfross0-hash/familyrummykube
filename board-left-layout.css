@@ -238,3 +238,78 @@
 @media(max-width:650px),(max-height:550px) and (orientation:landscape){#screen-game[data-piece-type="chess"][data-piece-type="chess"]>header{padding:3px 5px!important;gap:3px!important}#screen-game[data-piece-type="chess"][data-piece-type="chess"]>header>div,#screen-game[data-piece-type="chess"][data-piece-type="chess"]>header .poke-tools{gap:3px!important}#screen-game[data-piece-type="chess"][data-piece-type="chess"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}#screen-game[data-piece-type="chess"]>header .poke-tools select:disabled{display:none}}
 #screen-game[data-piece-type="chess"] #card-hand-dock:not([hidden]){padding:4px!important;scrollbar-gutter:auto}#screen-game[data-piece-type="chess"] #card-hand-dock>.castle-panel{box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:3px;min-width:0;width:100%;max-width:100%;margin:0;line-height:1.15}#screen-game[data-piece-type="chess"] #card-hand-dock>.castle-panel h3{font-size:clamp(11px,1.35vmin,15px);line-height:1.15;margin:0;padding:0;min-width:0;min-height:0!important;max-height:none;overflow-wrap:anywhere}#screen-game[data-piece-type="chess"] #card-hand-dock>.castle-panel small{font-size:clamp(10px,1.2vmin,13px);line-height:1.15;overflow-wrap:anywhere}#screen-game[data-piece-type="chess"] .fg-seats-right .disc-info{padding:4px;line-height:1.15;overflow-wrap:anywhere;font-size:clamp(10px,1.35vmin,14px)}#screen-game[data-piece-type="chess"] .fg-board-table .fg-table-seat.studio-seat{--fg-pet-height-cap:70cqh;gap:2px}
 #screen-game[data-piece-type="chess"]:not(.hidden):has(.disc-game .fg-board-table){--fg-board-dock-height:clamp(7.5rem,18dvh,11rem)!important}#screen-game[data-piece-type="chess"] .fg-table-seat.studio-seat>.studio-pet{transform:scale(.91);transform-origin:center} @media(min-width:651px) and (max-width:1024px) and (orientation:portrait){#screen-game[data-piece-type="chess"] .fg-board-table{grid-template:"left board" minmax(0,1fr) "left right" minmax(0,32cqh) / minmax(120px,22%) minmax(0,1fr)!important;gap:3px}} @media(max-width:650px) and (orientation:portrait){#screen-game[data-piece-type="chess"] #card-hand-dock:not([hidden]){left:calc(max(82px,28%) + 7px)!important;right:7px!important;width:auto!important;bottom:7px!important;max-width:calc(100% - max(82px,28%) - 14px)!important}}
+
+/* Candy Land: retain a readable stock and most recent draw on small displays. */
+#screen-game:has(.candy-board) .candy-supply{display:flex;align-items:flex-start;flex-wrap:wrap;gap:6px}
+#screen-game:has(.candy-board) .candy-pile{display:grid;gap:3px;justify-items:start;min-width:0}
+#screen-game:has(.candy-board) .candy-pile>strong{font-size:clamp(10px,1.3vmin,14px);line-height:1.15}
+@media(max-width:650px) and (orientation:portrait),(max-height:550px) and (orientation:landscape){
+ #screen-game:has(.candy-board)>header{padding:2px 4px!important;gap:2px!important}
+ #screen-game:has(.candy-board)>header>div,#screen-game:has(.candy-board)>header .poke-tools{gap:2px!important}
+ #screen-game:has(.candy-board)>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game:has(.candy-board)>header .poke-tools select:disabled{display:none!important}
+ #screen-game:has(.candy-board) .fg-seats-right>.candy-side{display:grid!important;grid-template-columns:1fr;gap:2px;padding:3px!important;overflow:visible!important;flex:0 0 auto!important}
+ #screen-game:has(.candy-board) .candy-side h3{font-size:10px!important;line-height:1.1!important;margin:0!important}
+ #screen-game:has(.candy-board) .candy-supply{gap:4px;justify-content:space-between}
+ #screen-game:has(.candy-board) .candy-pile{gap:1px;flex:1 1 auto}
+ #screen-game:has(.candy-board) .candy-pile>strong{font-size:10px;white-space:normal}
+ #screen-game:has(.candy-board) .candy-pile .candy-card{min-width:0;min-height:0;border:0;background:none!important;color:inherit;border-radius:0;display:flex;align-items:center;gap:2px;font-size:10px;line-height:1.1}
+ #screen-game:has(.candy-board) .candy-pile .candy-back{display:none}
+ #screen-game:has(.candy-board) .candy-pile .candy-card b{font-size:11px;text-shadow:0 0 1px white}
+ #screen-game:has(.candy-board) #card-hand-dock{padding:3px!important;scrollbar-gutter:auto}
+ #screen-game:has(.candy-board) #card-hand-dock>.castle-panel{padding:3px!important;gap:3px!important;min-height:0!important}
+ #screen-game:has(.candy-board) #card-hand-dock h3{font-size:12px!important;line-height:1.12;margin:0!important;min-height:0!important}
+ #screen-game:has(.candy-board) #card-hand-dock .action-prompt,#screen-game:has(.candy-board) #card-hand-dock small{font-size:11px!important;line-height:1.12}
+ #screen-game:has(.candy-board) #card-hand-dock .candy-actions{gap:3px}
+ #screen-game:has(.candy-board) #card-hand-dock .castle-action{font-size:11px!important;padding:3px 6px!important;min-height:27px!important;line-height:1.1}
+}
+@media(max-width:650px) and (orientation:portrait){
+ #screen-game:has(.candy-board):not(.hidden){--fg-board-dock-height:clamp(7.25rem,22dvh,10rem)!important}
+ #screen-game:has(.candy-board) .fg-board-table{grid-template:"left board" minmax(0,1fr) "left right" minmax(0,42cqh) / minmax(82px,28%) minmax(0,1fr)!important;gap:2px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #screen-game:has(.candy-board):not(.hidden){--fg-board-dock-height:clamp(6.5rem,34dvh,10rem)!important}
+}
+
+@media(max-width:650px) and (orientation:portrait),(max-height:550px) and (orientation:landscape){
+ #screen-game:has(.candy-board) #card-hand-dock:has(.candy-actions .candy-pawn) .action-prompt{display:none!important}
+ #screen-game:has(.candy-board) #card-hand-dock:has(.candy-actions .candy-pawn) .candy-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ #screen-game:has(.candy-board) #card-hand-dock .candy-actions button{min-width:0!important;max-width:100%!important;white-space:normal;overflow-wrap:anywhere;gap:2px}
+ #screen-game:has(.candy-board) #card-hand-dock .candy-actions button .candy-pawn{width:15px;flex:none}
+ #screen-game:has(.candy-board) #card-hand-dock .action-prompt{min-height:0!important;padding:2px!important;margin:2px 0!important}
+ #screen-game:has(.candy-board) #card-hand-dock small{font-size:10px!important;line-height:1.1}
+}
+@media(max-width:650px) and (orientation:portrait){
+ #screen-game:has(.candy-board):not(.hidden){--fg-board-dock-height:clamp(8.5rem,25dvh,11rem)!important}
+ #screen-game:has(.candy-board) .fg-board-table{grid-template:"left board" minmax(0,1fr) "left right" minmax(0,46cqh) / minmax(82px,28%) minmax(0,1fr)!important}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #screen-game:has(.candy-board):not(.hidden){--fg-board-dock-height:clamp(7.75rem,37dvh,11rem)!important}
+}
+
+@media(min-width:651px) and (min-height:551px){
+ #screen-game:has(.candy-board) .fg-board-table{grid-template:"left board right" minmax(0,1fr) / minmax(120px,1fr) min(100cqh,calc(100cqw - 360px)) minmax(200px,1fr)!important}
+ #screen-game:has(.candy-board):not(.hidden){--fg-board-dock-height:clamp(9.5rem,23dvh,15rem)!important}
+ #screen-game:has(.candy-board) #card-hand-dock{padding:5px!important;scrollbar-gutter:auto}
+ #screen-game:has(.candy-board) #card-hand-dock>.castle-panel{box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:0!important;padding:4px!important;margin:0!important;gap:4px!important}
+ #screen-game:has(.candy-board) #card-hand-dock h3{font-size:clamp(13px,1.6vmin,17px)!important;line-height:1.15;margin:0!important;min-height:0!important;overflow-wrap:anywhere}
+ #screen-game:has(.candy-board) #card-hand-dock .action-prompt,#screen-game:has(.candy-board) #card-hand-dock small{font-size:clamp(11px,1.35vmin,14px)!important;line-height:1.15;min-height:0!important;overflow-wrap:anywhere}
+ #screen-game:has(.candy-board) #card-hand-dock:has(.candy-actions .candy-pawn) .action-prompt{display:none!important}
+ #screen-game:has(.candy-board) #card-hand-dock:has(.candy-actions .candy-pawn) .candy-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px!important}
+ #screen-game:has(.candy-board) #card-hand-dock .castle-action{font-size:clamp(12px,1.4vmin,16px)!important;padding:5px 7px!important;min-height:32px!important;min-width:0!important;max-width:100%!important;line-height:1.1;white-space:normal;overflow-wrap:anywhere;gap:3px}
+ #screen-game:has(.candy-board) #card-hand-dock .candy-actions button .candy-pawn{width:18px;flex:none}
+ #screen-game:has(.candy-board) .candy-side h3{font-size:clamp(12px,1.5vmin,17px)!important;line-height:1.1}
+ #screen-game:has(.candy-board) .candy-pile .candy-card{min-width:clamp(45px,6vmin,80px);min-height:clamp(42px,6vmin,69px)}
+ #screen-game:has(.candy-board) .candy-pile .candy-card small{font-size:clamp(10px,1.25vmin,13px);overflow-wrap:anywhere}
+}
+@media(min-width:651px) and (max-width:1024px) and (orientation:portrait){
+ #screen-game:has(.candy-board) .fg-board-table{grid-template:"left board" minmax(0,1fr) "left right" minmax(0,34cqh) / minmax(120px,22%) minmax(0,1fr)!important}
+ #screen-game:has(.candy-board):not(.hidden){--fg-board-dock-height:clamp(9.5rem,20dvh,13rem)!important}
+}
+
+@media(min-width:651px) and (min-height:551px) and (orientation:landscape){
+ #screen-game:has(.candy-board):not(.hidden){--fg-board-dock-height:clamp(10.5rem,24dvh,15rem)!important}
+}
+@media(min-width:651px) and (max-width:1024px) and (orientation:portrait){
+ #screen-game:has(.candy-board) .fg-board-table{grid-template:"left board" minmax(0,1fr) "left right" minmax(0,37cqh) / minmax(120px,22%) minmax(0,1fr)!important}
+}
