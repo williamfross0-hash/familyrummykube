@@ -98,6 +98,8 @@
   const previous=renderShopModal;
   renderShopModal=function(){
     previous();
+    for(const img of document.querySelectorAll('#shop-cardfaces-grid img[data-native-url]'))window.FGFrameMotion?.setTempo(img,'thumb');
+    for(const source of document.querySelectorAll('#shop-cardfaces-grid source[data-insect-rank]'))source.srcset='living-actions/native/insect-'+source.dataset.insectRank+'-thumb.webp';
     for (const [group,grid,items] of [
       ['themes','shop-themes-grid',SHOP_THEMES],['tiles','shop-tiles-grid',SHOP_TILES],
       ['backs','shop-cardbacks-grid',SHOP_CARD_BACKS.filter(b=>!b.retired||wallet.ownedCardBacks.includes(b.id))],

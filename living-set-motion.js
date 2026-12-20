@@ -542,21 +542,54 @@ function getActionAtlas(kind,index){
  entry.image.src='living-actions/'+config[0];
  return entry;
 }
-const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const e of entries){const a=active.get(e.target);if(a)a.visible=e.isIntersecting}},{rootMargin:'60px'}):null;
+// One strict viewport gate for animated artwork, route carriers and canvas tracks.
+const visibilityTracks=new Map();
+function topModal(){
+ try {const modals=document.querySelectorAll?.('dialog:modal');if(modals?.length)return modals[modals.length-1];}
+ catch{}
+ const modals=document.querySelectorAll?.('dialog[open]');return modals?.[modals.length-1]||null;
+}
+function refreshVisibility(){
+ const modal=topModal();
+ for(const [el,t] of visibilityTracks){
+  if(!el.isConnected){visibilityObserver?.unobserve(el);visibilityTracks.delete(el);el.dataset.motionVisible='false';t.callback(false);continue;}
+  const visible=!!(t.intersects&&!document.hidden&&!el.closest?.('[hidden],[inert]')&&(!modal||modal.contains(el)));
+  if(t.visible!==visible){t.visible=visible;el.dataset.motionVisible=String(visible);t.callback(visible);}
+ }
+}
+const visibilityObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const e of entries){const t=visibilityTracks.get(e.target);if(t)t.intersects=e.isIntersecting&&e.intersectionRatio>0;}
+ refreshVisibility();
+},{rootMargin:'0px',threshold:0}):null;
+function observeVisibility(el,callback){
+ const t={callback,intersects:!visibilityObserver,visible:undefined};
+ visibilityTracks.set(el,t);visibilityObserver?.observe(el);
+ // Mounts are allowed before insertion; IO/MutationObserver will settle them.
+ if(el.isConnected)refreshVisibility();
+ else{t.visible=false;el.dataset.motionVisible='false';callback(false);}
+ return ()=>{visibilityObserver?.unobserve(el);visibilityTracks.delete(el);};
+}
+document.addEventListener?.('visibilitychange',refreshVisibility);
+if(typeof MutationObserver==='function'&&document.documentElement){
+ let pending=false;
+ new MutationObserver(()=>{if(!pending){pending=true;queueMicrotask(()=>{pending=false;refreshVisibility();});}}).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','inert']});
+}
+function wake(){if(!ticker&&[...active.values()].some(a=>a.visible&&(!reduced.matches||!a.still)))ticker=requestAnimationFrame(tick);}
+reduced.addEventListener?.('change',()=>{for(const a of active.values())a.still=false;wake();});
+
 function tick(now){
  ticker=0;
  // Modal previews completely obscure the shop/list behind them. A normal
  // intersection observer cannot detect that occlusion, so pause those
  // canvases explicitly; only the actual top dialog consumes render budget.
- const modal=document.querySelector?.('dialog[open]');
- const allowed=(canvas,a)=>a.visible&&a.entry.ready&&(!modal||modal.contains(canvas));
+ const allowed=(canvas,a)=>a.visible&&a.entry.ready&&!document.hidden;
  let visibleCount=0;
- for(const [canvas,a] of active){if(!canvas.isConnected){observer?.unobserve(canvas);active.delete(canvas);continue}if(allowed(canvas,a))visibleCount++;else a.lastRendered=0}
+ for(const [canvas,a] of active){if(!canvas.isConnected){active.delete(canvas);continue}if(allowed(canvas,a))visibleCount++;else a.lastRendered=0}
  if(now-last>=(visibleCount>14?30:14)){last=now;const frameWork=new Set();
   for(const [canvas,a] of active){
    if(!allowed(canvas,a))continue;
    if(reduced.matches&&a.still)continue;
-   const t=(now-a.start)/1000,pose=choreography(a.kind,a.index,t,a.phase);
+   const t=(now-a.start)/1000/(canvas.closest('#shop-cardfaces-grid')?1.65:1),pose=choreography(a.kind,a.index,t,a.phase);
    pose.cos=Math.cos(pose.lean);pose.sin=Math.sin(pose.lean);
    const ctx=a.ctx;ctx.clearRect(0,0,canvas.width,canvas.height);
    const atlas=a.atlas,hasAtlas=!reduced.matches&&atlas?.ready&&!a.back;
@@ -577,7 +610,7 @@ function tick(now){
     const bank=bankFor(a,canvas,pose),index=bank?Math.floor(pose.u*bank.count)%bank.count:0;
     if(bank)frameWork.add(bank);
     const frame=bankFrame(bank,index);
-    if(frame>=0&&bank.cursor===bank.count){ctx.drawImage(bank.atlas,(frame%bank.cols)*bank.side,Math.floor(frame/bank.cols)*bank.side,bank.side,bank.side,0,0,canvas.width,canvas.height);canvas.dataset.livingFrame=bank.cursor===bank.count?'cached-frames':'building-frames';canvas.dataset.livingPose=String(frame);canvas.dataset.livingFramesReady=bank.cursor+'/'+bank.count}
+    if(frame>=0&&bank.cursor===bank.count){ctx.drawImage(bank.atlas,(frame%bank.cols)*bank.side,Math.floor(frame/bank.cols)*bank.side,bank.side,bank.side,0,0,canvas.width,canvas.height);canvas.dataset.livingFrame=bank.cursor===bank.count?'provisional-mesh-frames':'building-frames';canvas.dataset.livingPose=String(frame);canvas.dataset.livingFramesReady=bank.cursor+'/'+bank.count}
     else{if(a.back)ctx.drawImage(a.entry.square,0,0,canvas.width,canvas.height);else ctx.drawImage(a.entry.square,27,27,size-54,size-54);canvas.dataset.livingFrame='building-frames';if(bank)canvas.dataset.livingFramesReady=bank.cursor+'/'+bank.count}
    }
    else {if(a.back)ctx.drawImage(a.entry.square,0,0,canvas.width,canvas.height);else ctx.drawImage(a.entry.square,14,14,size-28,size-28);canvas.dataset.livingFrame=reduced.matches?'still':'effect'}
@@ -596,10 +629,84 @@ function tick(now){
   // Never pre-render while a reduced-motion preference is active.
   if(!reduced.matches)prepareBanks([...frameWork]);
  }
- if(active.size)ticker=requestAnimationFrame(tick);
+ wake();
 }
+// Native animated WebP: browser decodes independently authored frames,
+// without canvas deformation, optical flow, crossfade, or per-frame JS work.
+const nativeSequences={
+ 'orbit:0':['orbit','wrench-pull-step-offer'],
+ 'orbit:1':['welder','torch-lower-weld-raise'],
+ 'reef:0':['reef','curl-reach-present-parcel'],
+ 'dino:0':['dino','step-present-burger'],
+ 'dino:8':['pancake','crouch-flip-catch-present'],
+ 'frog:0':['frog','downbeat-sweep-cue'],
+ 'moth:0':['moth','crouch-flutter-lift-lantern'],
+ 'orbit:12':['orbitK','drive-stop-wave'],
+ 'reef:12':['reefK','swim-reach-deliver'],
+ 'cloud:12':['cloudK','pull-balloon-float'],
+ 'dino:12':['dinoK','step-offer-cotton-candy'],
+ 'moth:12':['mothK','lift-lantern-flutter'],
+ 'frog:12':['frogK','play-piano-flourish'],
+ 'lost:12':['lostK','stand-pick-up-spool-return'],
+ 'toast:12':['toastK','pull-reins-wave'],
+ 'orbit:2':['orbit-3','unroll-consult-roll-blueprint'],
+ 'orbit:3':['orbit-4','raise-scan-lower'],
+ 'orbit:4':['orbit-5','raise-cargo-lower-crane'],
+ 'orbit:5':['orbit-6','steer-shuttle-stabilize'],
+ 'orbit:8':['orbit-9','crouch-lift-present-return-robot'],
+ 'orbit:9':['orbit-10','inspect-thruster-recover'],
+ 'frog:11':['frog-12','lift-play-trumpet-lower']
+};
+// Rank-specific independently authored flipbooks, selected only when published.
+function rankSequence(kind,index,img){
+ const key=kind+'-'+(index+1);
+ if(nativeInfo[key])return [key,(img.alt||kind+' rank '+(index+1))+' — authored action'];
+ return nativeSequences[kind+':'+index];
+}
+// Exact decoder timing from the animated WebP frame headers.
+const nativeInfo=/*NATIVE_MANIFEST*/{"bird-10":{"game":[12,600],"thumb":[12,960]},"bird-2":{"game":[12,600],"thumb":[12,960]},"bird-3":{"game":[12,600],"thumb":[12,960]},"bird-4":{"game":[12,600],"thumb":[12,960]},"bird-5":{"game":[12,600],"thumb":[12,960]},"bird-6":{"game":[12,600],"thumb":[12,960]},"bird-7":{"game":[12,600],"thumb":[12,960]},"bird-8":{"game":[12,600],"thumb":[12,960]},"bird-9":{"game":[12,600],"thumb":[12,960]},"bird-A":{"game":[12,600],"thumb":[12,960]},"bird-J":{"game":[12,600],"thumb":[12,960]},"bird-K":{"game":[24,1200],"thumb":[24,1920]},"bird-Q":{"game":[12,600],"thumb":[12,960]},"butterfly-10":{"game":[12,600],"thumb":[12,960]},"butterfly-2":{"game":[10,500],"thumb":[10,800]},"butterfly-3":{"game":[10,500],"thumb":[10,800]},"butterfly-4":{"game":[12,600],"thumb":[12,960]},"butterfly-5":{"game":[12,600],"thumb":[12,960]},"butterfly-6":{"game":[12,600],"thumb":[12,960]},"butterfly-7":{"game":[12,600],"thumb":[12,960]},"butterfly-8":{"game":[12,600],"thumb":[12,960]},"butterfly-9":{"game":[12,600],"thumb":[12,960]},"butterfly-A":{"game":[24,1200],"thumb":[24,1920]},"butterfly-J":{"game":[12,600],"thumb":[12,960]},"butterfly-K":{"game":[24,1200],"thumb":[24,1920]},"butterfly-Q":{"game":[24,1200],"thumb":[24,1920]},"chess-10":{"game":[47,2340],"thumb":[47,3990]},"chess-2":{"game":[47,2340],"thumb":[47,3990]},"chess-3":{"game":[47,2340],"thumb":[47,3990]},"chess-4":{"game":[47,2340],"thumb":[47,3990]},"chess-5":{"game":[47,2340],"thumb":[47,3990]},"chess-6":{"game":[47,2340],"thumb":[47,3990]},"chess-7":{"game":[47,2340],"thumb":[47,3990]},"chess-8":{"game":[47,2340],"thumb":[47,3990]},"chess-9":{"game":[47,2340],"thumb":[47,3990]},"chess-A":{"game":[47,2340],"thumb":[47,3990]},"chess-J":{"game":[47,2340],"thumb":[47,3990]},"chess-K":{"game":[47,2340],"thumb":[47,3990]},"chess-Q":{"game":[47,2340],"thumb":[47,3990]},"cloud-11":{"game":[24,1580],"thumb":[24,2560]},"cloudK":{"game":[24,1700],"thumb":[24,2760]},"dino-10":{"game":[24,1580],"thumb":[24,2560]},"dino-2":{"game":[24,1580],"thumb":[24,2560]},"dino-3":{"game":[24,1580],"thumb":[24,2560]},"dino-4":{"game":[24,1580],"thumb":[24,2560]},"dino-5":{"game":[24,1580],"thumb":[24,2560]},"dino-6":{"game":[24,1580],"thumb":[24,2560]},"dino-7":{"game":[24,1580],"thumb":[24,2560]},"dino-8":{"game":[24,1580],"thumb":[24,2560]},"dino":{"game":[24,1680],"thumb":[24,2580]},"dinoK":{"game":[24,1700],"thumb":[24,2760]},"frog-10":{"game":[24,1580],"thumb":[24,2560]},"frog-11":{"game":[24,1580],"thumb":[24,2560]},"frog-12":{"game":[48,2780],"thumb":[48,4480]},"frog-2":{"game":[24,1580],"thumb":[24,2560]},"frog-3":{"game":[24,1580],"thumb":[24,2560]},"frog-6":{"game":[24,1580],"thumb":[24,2560]},"frog-7":{"game":[24,1580],"thumb":[24,2560]},"frog":{"game":[24,1680],"thumb":[24,2580]},"frogK":{"game":[24,1700],"thumb":[24,2760]},"insect-10":{"game":[12,600],"thumb":[12,960]},"insect-2":{"game":[12,960],"thumb":[12,1560]},"insect-3":{"game":[12,600],"thumb":[12,960]},"insect-4":{"game":[12,960],"thumb":[12,1560]},"insect-5":{"game":[12,960],"thumb":[12,1560]},"insect-6":{"game":[12,600],"thumb":[12,960]},"insect-7":{"game":[12,600],"thumb":[12,960]},"insect-8":{"game":[12,960],"thumb":[12,1560]},"insect-9":{"game":[12,960],"thumb":[12,1560]},"insect-A":{"game":[12,600],"thumb":[12,960]},"insect-J":{"game":[12,600],"thumb":[12,960]},"insect-K":{"game":[24,1200],"thumb":[24,1920]},"insect-Q":{"game":[12,960],"thumb":[12,1560]},"lost-1":{"game":[24,1580],"thumb":[24,2560]},"lost-10":{"game":[24,1580],"thumb":[24,2560]},"lost-11":{"game":[24,1580],"thumb":[24,2560]},"lost-12":{"game":[24,1580],"thumb":[24,2560]},"lost-2":{"game":[24,1580],"thumb":[24,2560]},"lost-3":{"game":[24,1580],"thumb":[24,2560]},"lost-4":{"game":[24,1580],"thumb":[24,2560]},"lost-8":{"game":[24,1580],"thumb":[24,2560]},"lost-9":{"game":[24,1580],"thumb":[24,2560]},"lostK":{"game":[46,2800],"thumb":[46,4520]},"moth-2":{"game":[24,1580],"thumb":[24,2560]},"moth-3":{"game":[24,1580],"thumb":[24,2560]},"moth":{"game":[24,1680],"thumb":[24,2580]},"mothK":{"game":[24,1700],"thumb":[24,2760]},"ocean-1":{"game":[24,1580],"thumb":[24,2560]},"ocean-2":{"game":[24,1580],"thumb":[24,2560]},"ocean-7":{"game":[24,1580],"thumb":[24,2560]},"ocean-8":{"game":[24,1580],"thumb":[24,2560]},"orbit-10":{"game":[24,1580],"thumb":[24,2560]},"orbit-11":{"game":[24,1580],"thumb":[24,2560]},"orbit-12":{"game":[24,1580],"thumb":[24,2560]},"orbit-3":{"game":[24,1580],"thumb":[24,2560]},"orbit-4":{"game":[24,1580],"thumb":[24,2560]},"orbit-5":{"game":[24,1580],"thumb":[24,2560]},"orbit-6":{"game":[24,1580],"thumb":[24,2560]},"orbit-7":{"game":[24,1580],"thumb":[24,2560]},"orbit-8":{"game":[24,1580],"thumb":[24,2560]},"orbit-9":{"game":[24,1580],"thumb":[24,2560]},"orbit":{"game":[24,1680],"thumb":[24,2580]},"orbitK":{"game":[24,1700],"thumb":[24,2760]},"ornament-clubs-1":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-10":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-11":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-12":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-13":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-2":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-3":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-4":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-5":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-6":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-7":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-8":{"game":[72,3600],"thumb":[72,5760]},"ornament-clubs-9":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-1":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-10":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-11":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-12":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-13":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-2":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-3":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-4":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-5":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-6":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-7":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-8":{"game":[72,3600],"thumb":[72,5760]},"ornament-diamonds-9":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-1":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-10":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-11":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-12":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-13":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-2":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-3":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-4":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-5":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-6":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-7":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-8":{"game":[72,3600],"thumb":[72,5760]},"ornament-hearts-9":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-1":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-10":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-11":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-12":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-13":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-2":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-3":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-4":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-5":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-6":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-7":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-8":{"game":[72,3600],"thumb":[72,5760]},"ornament-spades-9":{"game":[72,3600],"thumb":[72,5760]},"pancake":{"game":[24,1680],"thumb":[24,2580]},"post-11":{"game":[24,1580],"thumb":[24,2560]},"post-12":{"game":[24,1580],"thumb":[24,2560]},"reef-2":{"game":[24,1580],"thumb":[24,2560]},"reef-3":{"game":[24,1580],"thumb":[24,2560]},"reef-4":{"game":[24,1580],"thumb":[24,2560]},"reef-5":{"game":[24,1580],"thumb":[24,2560]},"reef-6":{"game":[24,1580],"thumb":[24,2560]},"reef-7":{"game":[24,1580],"thumb":[24,2560]},"reef":{"game":[24,1680],"thumb":[24,2580]},"reefK":{"game":[24,1700],"thumb":[24,2760]},"toast-1":{"game":[24,1580],"thumb":[24,2560]},"toast-2":{"game":[24,1580],"thumb":[24,2560]},"toast-3":{"game":[24,1580],"thumb":[24,2560]},"toast-4":{"game":[24,1580],"thumb":[24,2560]},"toast-5":{"game":[24,1580],"thumb":[24,2560]},"toast-6":{"game":[24,1580],"thumb":[24,2560]},"toastK":{"game":[24,1700],"thumb":[24,2760]},"welder":{"game":[24,1680],"thumb":[24,2580]}};
+function setTempo(img,mode){
+ const name=img.dataset.frameAsset,info=nativeInfo[name]?.[mode];if(!info)return false;
+ const url='living-actions/native/'+name+'-'+mode+'.webp';
+ img.dataset.livingTempo=mode;img.dataset.frameCount=String(info[0]);img.dataset.cycleMs=String(info[1]);
+ img.dataset.nativeUrl=url;
+ renderNative(img);
+ return true;
+}
+function renderNative(img){
+ const enabled=img.dataset.motionVisible==='true'&&!document.hidden&&!reduced.matches&&img.dataset.nativeFailed!=='true';
+ const src=enabled?img.dataset.nativeUrl:img.dataset.nativeStill;
+ img.dataset.livingFrame=img.dataset.nativeFailed==='true'?'native-load-failed':reduced.matches?'still':enabled?'authored-native':'paused-offscreen';
+ if(src&&img.getAttribute('src')!==src)img.src=src;
+}
+function mountNative(img,name,action,options={}){
+ if(!nativeInfo[name])return false;
+ const original=img.getAttribute('src')||img.src;
+ img.dataset.nativeStill=options.still||original;delete img.dataset.nativeFailed;img.dataset.motionVisible='false';
+ img.dataset.livingFrame='authored-native';img.dataset.livingAction=action;
+ img.dataset.motion='authored-native';img.dataset.frameAsset=name;
+ img.style.animation='none';img.style.objectFit='contain';
+ img.addEventListener('error',()=>{
+  if(img.getAttribute('src')===img.dataset.nativeUrl){img.dataset.nativeFailed='true';renderNative(img);}
+ });
+ setTempo(img,img.closest('#shop-cardfaces-grid')?'thumb':'game');
+ observeVisibility(img,()=>renderNative(img));
+ return true;
+}
+reduced.addEventListener?.('change',()=>{
+ for(const img of document.querySelectorAll('img[data-native-url]')){
+  setTempo(img,img.dataset.livingTempo);
+ }
+});
+window.FGFrameMotion={mount:mountNative,setTempo,nativeSequences,nativeInfo,observeVisibility,refreshVisibility};
 function mount(img,kind,index,back=false){
  const rig=rigs[kind]?.[index];if(!rig||!img.parentNode)return;
+ if(!back&&kind==='ornament'){
+  const source=img.getAttribute('src')||img.src;
+  const match=source.match(/deck-art\/christmas\/(hearts|spades|clubs|diamonds)\/(\d+)\.webp/);
+  if(match&&mountNative(img,'ornament-'+match[1]+'-'+match[2],'fixed-hook-gravity-pendulum')){img.dataset.livingSet=kind;img.dataset.livingRank=String(index+1);return;}
+ }
+ const native=!back&&rankSequence(kind,index,img);if(native){img.dataset.livingSet=kind;img.dataset.livingRank=String(index+1);if(mountNative(img,...native))return;}
  const source=img.getAttribute('src')||img.src;if(!source)return;
  const entry=getAsset(source,back);
  const install=()=>{
@@ -612,8 +719,8 @@ function mount(img,kind,index,back=false){
   const ctx=canvas.getContext('2d');if(!ctx)return;
   if(back)ctx.drawImage(entry.square,0,0,canvas.width,canvas.height);else ctx.drawImage(entry.square,14,14,size-28,size-28);
   img.replaceWith(canvas);
-  active.set(canvas,{ctx,entry,rig,back,kind,index,atlas:back?null:getActionAtlas(kind,index),phase:index*1.73,start:performance.now(),visible:true,still:false});observer?.observe(canvas);
-  if(!ticker)ticker=requestAnimationFrame(tick);
+  active.set(canvas,{ctx,entry,rig,back,kind,index,atlas:back?null:getActionAtlas(kind,index),phase:index*1.73,start:performance.now(),visible:false,still:false});
+  observeVisibility(canvas,visible=>{const a=active.get(canvas);if(a){if(!canvas.isConnected){active.delete(canvas);return;}a.visible=visible;if(visible)wake();}});
  };
  if(entry.ready)install();else entry.im.addEventListener('load',install,{once:true});
 }

@@ -56,27 +56,29 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const tracks=new Map(),images=new Map();let raf=0;
   function asset(url){if(!images.has(url)){const im=new Image();im.src=url;images.set(url,im);}return images.get(url);}
-  function schedule(){if(!raf&&!reduced.matches&&[...tracks.values()].some(t=>t.visible))raf=requestAnimationFrame(tick);}
+  function schedule(){if(!raf&&!reduced.matches&&!document.hidden&&[...tracks.values()].some(t=>t.visible))raf=requestAnimationFrame(tick);}
   const observer=new IntersectionObserver(entries=>{for(const entry of entries){const t=tracks.get(entry.target);if(!t)continue;if(!entry.target.isConnected){observer.unobserve(entry.target);tracks.delete(entry.target);}else t.visible=entry.isIntersecting;}schedule();});
   function tick(now){
     raf=0;
     for(const [el,t] of tracks){
       if(!el.isConnected){observer.unobserve(el);tracks.delete(el);continue;}
-      if(!t.visible)continue;
-      const result=advanceLook(t.state,now,t.rng);
+      if(!t.visible||document.hidden)continue;
+      const time=t.shop? t.origin+(now-t.origin)/1.65:now;
+      const result=advanceLook(t.state,time,t.rng);
       if(Math.abs(result.pose-t.lastPose)>.001||result.intensity>0||t.flame){t.draw(result,now);t.lastPose=result.pose;t.flame=result.intensity>0;}
     }
     schedule();
   }
   function track(el,frames,dragon,draw){
     const rng=Math.random,now=performance.now(),state=createLookState(now,frames,dragon,rng);
-    tracks.set(el,{state,draw,rng,visible:true,lastPose:state.mid,flame:false});
+    tracks.set(el,{state,draw,rng,visible:false,lastPose:state.mid,flame:false,shop:!!el.closest('#shop-cardfaces-grid'),origin:now});
     draw({frame:Math.round(state.mid),pose:state.mid,side:0,intensity:0,elapsed:0,phase:'rest'},now);
-    observer.observe(el);schedule();
+    if(window.FGFrameMotion)window.FGFrameMotion.observeVisibility(el,visible=>{const t=tracks.get(el);if(t){if(!el.isConnected){tracks.delete(el);return;}t.visible=visible;if(visible){t.state=createLookState(performance.now(),t.state.frames,t.state.dragon,t.rng);t.origin=performance.now();schedule();}}});else observer.observe(el);schedule();
   }
+  document.addEventListener('visibilitychange',schedule);
   reduced.addEventListener('change',()=>{
     if(reduced.matches){cancelAnimationFrame(raf);raf=0;for(const [el,t] of tracks){if(!el.isConnected){observer.unobserve(el);tracks.delete(el);continue;}t.draw({frame:Math.round(t.state.mid),pose:t.state.mid,side:0,intensity:0,elapsed:0,phase:'rest'},performance.now());}}
-    else{for(const t of tracks.values()){t.state=createLookState(performance.now(),t.state.frames,t.state.dragon,t.rng);t.lastPose=-1;}schedule();}
+    else{for(const t of tracks.values()){t.origin=performance.now();t.state=createLookState(t.origin,t.state.frames,t.state.dragon,t.rng);t.lastPose=-1;}schedule();}
   });
   // Turbulent, directional combustion jet: hot core, cooler outer flame,
   // individually advected embers. Flame is anchored to the open jaw.
@@ -143,26 +145,20 @@
       if(placeholder.getAttribute('style'))canvas.setAttribute('style',placeholder.getAttribute('style'));
       placeholder.replaceWith(canvas);options.onReady?.(canvas);
       const ctx=canvas.getContext('2d');if(!ctx)return;
-      const layer=document.createElement('canvas');layer.width=layer.height=240;const blend=layer.getContext('2d');if(!blend)return;
+      
       const cell=im.naturalWidth/frames,h=im.naturalHeight,W=240;
       const scale=(dragon?.82:horse?.94:1)*W/Math.max(cell,h),dw=cell*scale,dh=h*scale,left=(W-dw)/2,top=(W-dh)/2;
       track(canvas,frames,dragon,result=>{
         canvas.dataset.lookFrame=String(result.frame);canvas.dataset.lookPose=result.pose.toFixed(3);canvas.dataset.lookPhase=result.phase;canvas.dataset.fireDirection=result.intensity>0?String(result.side):"";
         ctx.clearRect(0,0,W,W);
         if(horse)drawHorseFrame(ctx,W);
-        // Blend adjacent complete hand-drawn poses at the display refresh rate.
-        // Add premultiplied contributions in a transparent layer, preserving
-        // opacity, scale and the stationary frame. No raster warping or masks.
-        const pose=Math.max(0,Math.min(frames-1,result.pose)),a=Math.floor(pose),b=Math.min(frames-1,a+1),mix=pose-a;
-        blend.clearRect(0,0,W,W);
-        function drawPose(frame,opacity){
-          if(opacity<=0)return;
-          blend.save();blend.globalCompositeOperation='lighter';blend.globalAlpha=opacity;
-          if(dragon&&mirrorLeft.has(rank)&&frame<3){blend.translate(W,0);blend.scale(-1,1);}
-          const index=dragon&&rank==="J"?frames-1-frame:frame;
-          blend.drawImage(im,index*cell,0,cell,h,left,top,dw,dh);blend.restore();
-        }
-        drawPose(a,1-mix);drawPose(b,mix);ctx.drawImage(layer,0,0);
+        // Draw exactly one independently authored pose. Never blend two
+        // portraits: crossfading makes eyes, muzzle and features ghost.
+        const frame=Math.max(0,Math.min(frames-1,Math.round(result.pose)));
+        const index=dragon&&rank==="J"?frames-1-frame:frame;
+        ctx.save();
+        if(dragon&&mirrorLeft.has(rank)&&frame<3){ctx.translate(W,0);ctx.scale(-1,1);}
+        ctx.drawImage(im,index*cell,0,cell,h,left,top,dw,dh);ctx.restore();
         if(dragon&&result.intensity>0){const p=mouths[rank]?.[result.side<0?0:1]|| (result.side<0?[.16,.56]:[.84,.56]);fire(ctx,left+dw*p[0],top+dh*p[1],result.side,result.intensity,result.elapsed,W,p[2]);}
       });
     };

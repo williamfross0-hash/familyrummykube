@@ -22,3 +22,5 @@
     to { filter: brightness(1.02); }
   }
 }
+
+#shop-cardfaces-grid .rank-creature[data-motion="highlight"]{animation-duration:6.3s}
