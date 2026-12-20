@@ -129,3 +129,68 @@
   zoom:min(var(--layout-zoom,1),calc(100vw / 1350px),calc(100dvh / 750px))!important;
  }
 }
+
+/* The fixed compact dock has 108.8px at 568×320. A full defence panel
+   needs 102.7px, so reserve at most four pixels for external vertical padding. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"] #card-hand-dock:not([hidden]){
+  padding-block:0!important;
+ }
+}
+
+/* The rotated defence card extends below and beside the original attack
+   footprint. Reserve its full painted bounds in every populated pair. */
+#screen-game[data-piece-type="durak"] .durak-pair:has(>.durak-defense){
+ width:calc(var(--durak-w)*1.48);
+ height:calc(var(--durak-h)*1.42);
+}
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"]:has(#castle-table .hearts-seats>.hearts-seat:nth-child(5)):not(:has(#castle-table .hearts-seats>.hearts-seat:nth-child(6))) :is(#castle-table,#card-hand-dock>*){
+  zoom:min(var(--layout-zoom,1),calc(100vw / 1000px),calc(100dvh / 565px))!important;
+ }
+}
+
+/* Reclaim the last few CSS pixels of redundant vertical spacing without
+   moving the fixed action dock or reducing visible card dimensions. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"] #card-hand-dock .fg-hand-sorts,
+ #screen-game[data-piece-type="durak"] #card-hand-dock .dock-cards{
+  margin-block:0!important;
+ }
+ #screen-game[data-piece-type="durak"] #castle-table>.castle-panel{
+  padding-block:2px!important;
+ }
+}
+
+/* In short landscape the hand heading and sort action share a row.
+   Preserve the fixed dock height and physical card sizes, including when
+   a real defence exposes its additional instructions and Pickup control. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"] #card-hand-dock .stable-card-panel{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto;align-content:start;align-items:center;gap:0!important;
+ }
+ #screen-game[data-piece-type="durak"] #card-hand-dock .stable-card-panel>:first-child{
+  grid-column:1;grid-row:1;min-width:0;margin:0!important;
+ }
+ #screen-game[data-piece-type="durak"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{
+  grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0!important;
+ }
+ #screen-game[data-piece-type="durak"] #card-hand-dock .stable-card-panel>.dock-cards{
+  grid-column:1/-1;grid-row:2;
+ }
+ #screen-game[data-piece-type="durak"] #card-hand-dock .stable-card-panel>.dock-details{
+  grid-column:1/-1;grid-row:3;margin-block:0!important;
+ }
+}
+
+/* The no-stock six-seat deal can briefly use the largest roster and
+   starter field before the fitted layout settles. Reserve startup clearance. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"]:has(#castle-table .hearts-seats>.hearts-seat:nth-child(6)) #tabletop-area{
+  padding-block:2px!important;
+ }
+ #screen-game[data-piece-type="durak"]:has(#castle-table .hearts-seats>.hearts-seat:nth-child(6)) .durak-table-stage{
+  padding-block:1px;
+ }
+}
