@@ -351,8 +351,13 @@ assert.match(read('unlock.js'),/board-shop\.js\?v=shop-preview2/);
 console.log('Life original photo atlas, ten distinct theme keys, public ownership labels and cache versions checked');
 
 const durakCompact3=read('durak.css');
-assert.match(read('unlock.js'),/durak\.css\?v=compact-phone3/);
+assert.match(read('unlock.js'),/durak\.css\?v=compact-phone5/);
 assert.match(durakCompact3,/\.hearts-seats>\.hearts-seat\{\s*width:100%!important;justify-self:stretch!important/);
 assert.match(durakCompact3,/:not\(:has\(#card-hand-dock \.dock-cards>\.castle-card:nth-child\(13\)\)\)/);
 assert.match(durakCompact3,/--piece-width:3\.65rem;--piece-height:5\.05rem/);
 console.log('Durak compact landscape: equal roster track allocation, normal hand/table card size, large hand fallback');
+
+assert.match(durakCompact3,/zoom:var\(--layout-zoom,min\(calc\(100vw \/ 1350px\),calc\(100dvh \/ 750px\)\)\)!important/);
+
+assert.match(durakCompact3,/:has\(#castle-table \.hearts-seats>\.hearts-seat:nth-child\(6\)\):not\(:has\(#card-hand-dock/);
+assert.match(durakCompact3,/grid-template-columns:repeat\(var\(--fg-seat-columns,2\),minmax\(0,1fr\)\)!important/);

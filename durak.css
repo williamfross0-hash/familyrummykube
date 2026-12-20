@@ -94,7 +94,23 @@
  #screen-game[data-piece-type="durak"] #castle-table .hearts-seats>.hearts-seat{
   width:100%!important;justify-self:stretch!important;min-width:0;
  }
- #screen-game[data-piece-type="durak"]:not(:has(#card-hand-dock .dock-cards>.castle-card:nth-child(13))) :is(#castle-table,#card-hand-dock){
+ #screen-game[data-piece-type="durak"]:has(#castle-table .hearts-seats>.hearts-seat:nth-child(6)):not(:has(#card-hand-dock .dock-cards>.castle-card:nth-child(13))) :is(#castle-table,#card-hand-dock){
   --piece-width:3.65rem;--piece-height:5.05rem;
+ }
+}
+
+/* Before the responsive fitter publishes its first --layout-zoom value,
+   reserve the actual compact viewport instead of flashing an unscaled table. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"] :is(#castle-table,#card-hand-dock>*) {
+  zoom:var(--layout-zoom,min(calc(100vw / 1350px),calc(100dvh / 750px)))!important;
+ }
+}
+
+/* A two-to-four-seat game must use exactly its occupied tracks, with a
+   smaller stock/trump footprint than the no-stock six seat field. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"] #castle-table .hearts-seats:not(:has(>.hearts-seat:nth-child(5))){
+  grid-template-columns:repeat(var(--fg-seat-columns,2),minmax(0,1fr))!important;
  }
 }
