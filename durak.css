@@ -86,3 +86,15 @@
  #screen-game[data-piece-type="durak"] #castle-table .hearts-seat>strong{grid-column:1/-1;grid-row:2}
  #screen-game[data-piece-type="durak"] #castle-table .hearts-seat>small{grid-column:1/-1;grid-row:3}
 }
+
+/* Keep the short-landscape roster evenly allocated, and use the available
+   tabletop/dock space for a normal-size hand. Large pickup hands keep the
+   established fit so the action panel remains usable. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"] #castle-table .hearts-seats>.hearts-seat{
+  width:100%!important;justify-self:stretch!important;min-width:0;
+ }
+ #screen-game[data-piece-type="durak"]:not(:has(#card-hand-dock .dock-cards>.castle-card:nth-child(13))) :is(#castle-table,#card-hand-dock){
+  --piece-width:3.65rem;--piece-height:5.05rem;
+ }
+}
