@@ -30,23 +30,17 @@
  const tab=make('button','','Menu themes');tab.type='button';tab.dataset.shopTab=key;tab.setAttribute('aria-pressed','false');
  const tableTab=tabs.querySelector('[data-shop-tab="themes"]');if(tableTab)tableTab.after(tab);else tabs.append(tab);
  const section=make('section');section.dataset.shopSection=key;
- section.append(make('h4','text-sm font-bold text-amber-200 mb-2','Menu themes'),
-  make('p','text-xs mb-3','Choose a free theme for your main menu, lobby, shop and help screens. Your playing table and pieces stay unchanged.'));
- const grid=make('div','grid grid-cols-1 gap-3');section.append(grid);content.append(section);
+ section.append(make('h4','text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2','Menu themes'));
+ const grid=make('div','grid grid-cols-1 sm:grid-cols-2 gap-2.5');section.append(grid);content.append(section);
  const art={leather:'table-art/florentine-leather.webp',malachite:'table-art/malachite.webp',lapis:'table-art/lapis-mosaic.webp',kyoto:'life-art/kyoto.webp',celestial:'table-art/celestial-chart.webp',watercolor:'life-art/painted.webp',oak:'atelier-art/oak.webp',cartoon:'cartoon-art/cloud/board.webp',delft:'life-art/delft.webp'};
  function swatch(theme,large=false){
-  const box=make('div','fg-menu-swatch');box.style.setProperty('--swatch-field',theme.field);
-  box.style.setProperty('--swatch-panel',theme.panel);box.style.setProperty('--swatch-accent',theme.accent);
-  box.style.setProperty('--swatch-ink',theme.ink);box.style.setProperty('--swatch-button-ink',theme.button);
+  const box=make('div','fg-menu-swatch'+(large?' fg-menu-swatch-large':''));
+  box.style.setProperty('--swatch-field',theme.field);
+  box.style.setProperty('--swatch-panel',theme.panel);
+  box.style.setProperty('--swatch-accent',theme.accent);
   if(art[theme.id])box.style.setProperty('--swatch-art','url("'+art[theme.id]+'")');
-  const panel=make('div','','Family Games');
-  if(large){
-   const rooms=make('div','fg-preview-room-grid');
-   const create=make('div','','Start Game');create.append(make('small','','Game Mode'),make('span','','Play solo'));
-   const join=make('div','','Join a Family Room');join.append(make('small','','Room Code'),make('span','','Join room'));
-   rooms.append(create,join);panel.append(rooms);
-  }else panel.append(make('span','','Start Game'));
-  box.append(panel);return box;
+  box.setAttribute('role','img');box.setAttribute('aria-label',theme.name+' theme artwork');
+  return box;
  }
  function preview(theme){
   const dlg=make('dialog','fg-menu-preview');dlg.setAttribute('aria-label',theme.name+' menu theme preview');
@@ -61,7 +55,7 @@
    const row=make('div','fg-menu-offer');row.append(swatch(t));const info=make('div');info.append(make('strong','',t.name),make('small','',active?'Equipped':has?'Owned':'Free'));
    const actions=make('div','shop-design-actions');const buy=make('button','castle-action',active?'Active ✓':has?'Apply':'Unlock');buy.type='button';buy.disabled=active;
    buy.onclick=()=>{wallet=loadWallet();if(!equip(wallet,t.id)){paint();return;}saveWallet();updateWalletDisplays();apply();paint();};
-   const test=make('button','preview-button','Preview');test.type='button';test.setAttribute('aria-label','Preview '+t.name);test.onclick=()=>preview(t);actions.append(buy,test);info.append(actions);row.append(info);grid.append(row);
+   const test=make('button','preview-button','Preview');test.type='button';test.setAttribute('aria-label','Preview '+t.name);test.onclick=()=>preview(t);actions.append(buy,test);row.append(info,actions);grid.append(row);
   }
  }
  function addPicker(){if(picker&&!Array.from(picker.options).some(o=>o.value===key)){const option=new Option('Menu themes',key);const target=Array.from(picker.options).find(o=>o.value==='themes');if(target)target.after(option);else picker.add(option);}}
@@ -71,4 +65,42 @@
  const previousCosmetics=applyCosmetics;applyCosmetics=function(...args){const result=previousCosmetics.apply(this,args);apply();return result;};
  new MutationObserver(()=>{if(modal.dataset.section===key)paint();}).observe(modal,{attributes:true,attributeFilter:['data-section']});
  addPicker();apply();
+})();
+
+/* The original catalogs and all registered board sets share item controls.
+   Decoration is idempotent and does not change a button's existing handler,
+   the price, inventory, ownership or disabled state. */
+(()=>{
+ const shop=document.getElementById('modal-shop'),content=document.getElementById('shop-content');
+ if(!shop||!content)return;
+ const roles=[[/^active\b/i,'active'],[/^(equip|apply)$/i,'equip'],[/^unlock\b/i,'unlock'],[/^(try on table|preview)$/i,'preview'],[/^done$/i,'done'],[/^reset purchases and scrapbooks$/i,'reset']];
+ let frame=0;
+ function update(){
+  frame=0;
+  for(const b of shop.querySelectorAll('button')){
+   const role=roles.find(([re])=>re.test(b.textContent.trim()))?.[1];
+   if(role)b.dataset.fgAction=role;
+   else if(b.hasAttribute('data-fg-action'))delete b.dataset.fgAction;
+  }
+  if(shop.dataset.section!=='profile'||shop.classList.contains('hidden'))return;
+  const profile=content.querySelector('[data-shop-section="profile"]');
+  if(!profile||!content.clientHeight)return;
+  // Normal layout is readable at full scale. Only exceptionally short
+  // viewports need proportional fitting; keep every warning and action.
+  profile.style.zoom='1';
+  const cs=getComputedStyle(content);
+  const room=content.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2;
+  let scale=1;
+  for(let i=0;i<4&&room>0;i++){
+   const used=profile.offsetHeight*scale;
+   if(used<=room+1)break;
+   scale*=room/used;profile.style.zoom=String(scale);
+  }
+ }
+ function schedule(){if(!frame)frame=requestAnimationFrame(update);}
+ new MutationObserver(schedule).observe(content,{childList:true,subtree:true,characterData:true});
+ new MutationObserver(schedule).observe(shop,{attributes:true,attributeFilter:['class','data-section']});
+ new ResizeObserver(schedule).observe(content);
+ window.addEventListener('resize',schedule);
+ schedule();
 })();

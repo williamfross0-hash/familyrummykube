@@ -329,14 +329,24 @@ assert.ok(menuRules.equip(menuWallet,'celestial'));assert.equal(menuWallet.coins
 assert.equal(menuWallet.ownedMenuThemes.filter(id=>id==='lapis').length,1);
 assert.match(menuSource,/active\?'Active ✓':has\?'Apply':'Unlock'/);
 assert.doesNotMatch(menuSource,/Unlock free/);
-assert.match(menuSource,/Start Game/);
+assert.doesNotMatch(menuSource,/Start Game|fg-preview-room-grid/);
+assert.match(menuSource,/theme\.name\+' theme artwork'/);
+assert.match(menuSource,/row\.append\(swatch\(t\)\)/);
+assert.match(menuCss,/data-fg-menu-theme="oak"\]\{--menu-control:#81562f/);
+assert.match(menuCss,/data-fg-menu-theme="leather"\]\{--menu-control:#784631/);
 assert.match(read('unlock.js'),/\.replace\('Create a Table', 'Start Game'\)/);
 assert.equal(menuRules.equip(menuWallet,'unknown'),false);
 assert.equal(menuRules.selected({equippedMenuTheme:'lapis'}).id,'club');
 assert.match(menuSource,/saveWallet\(\);updateWalletDisplays\(\);apply\(\);paint\(\)/);
 assert.match(menuCss,/body\[data-fg-menu-theme\] :is\(#screen-home,#screen-lobby\)/);
 assert.doesNotMatch(menuCss,/#screen-game/);
-assert.match(read('unlock.js'),/menu-themes\.css\?v=4.*menu-themes\.js\?v=7/);
+assert.match(read('unlock.js'),/menu-themes\.css\?v=menu-palette3.*menu-themes\.js\?v=menu-palette3/);
+assert.match(menuSource,/row\.append\(info,actions\)/);
+assert.match(menuSource,/b\.dataset\.fgAction=role/);
+assert.match(menuCss,/button\[data-fg-action="unlock"\]/);
+assert.match(menuCss,/button\[data-fg-action="active"\]/);
+assert.match(menuCss,/#modal-shop\[data-section="profile"\] #shop-content\{\s*flex:1 1 0!important;overflow:hidden!important/);
+assert.equal((menuCss.match(/--menu-control:#[0-9a-f]{6};--menu-control-ink:/g)||[]).length,10);
 console.log('Menu themes: owned/free/equip/unlock, zero coin deduction, free at zero balance, no duplicate ownership, invalid selection fallback, independent of tabletop.');
 
 const lifeSource=read('life.js');
@@ -384,5 +394,16 @@ assert.match(read('play-design.css'),/\.crib-board\{zoom:\.88!important;align-se
 
 assert.match(durakCompact3,/#tabletop-area\{\s*padding-block:2px!important/);
 
-assert.match(read('unlock.js'),/table-games\.css\?v=whist-compact6/);
+assert.match(read('unlock.js'),/table-games\.css\?v=spades-compact2/);
 assert.match(read('table-games.css'),/data-piece-type="germanwhist"\] \.whist-board\{display:flex;flex-direction:row/);
+
+assert.match(read('table-games.css'),/data-piece-type="rummy500"\] #castle-table>\.castle-panel\{display:flex;flex-flow:row wrap/);
+
+assert.match(read('unlock.js'),/public-piles\.js\?v=spades-captures1/);
+assert.match(read('public-piles.js'),/function spades\(panel,roster\)/);
+assert.match(read('public-piles.js'),/n:Number\(m\[1\]\)\*4/);
+
+assert.match(read('table-games.css'),/data-piece-type="rummy500"\] #card-hand-dock \.stable-card-panel\{display:grid!important/);
+
+assert.match(read('table-games.css'),/data-piece-type="spades"\] #card-hand-dock \.stable-card-panel\{display:grid!important/);
+assert.match(read('table-games.css'),/data-piece-type="spades"\] #castle-table \.fg-ranked-trick\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);

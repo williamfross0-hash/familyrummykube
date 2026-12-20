@@ -99,6 +99,31 @@
     }
     alignHeartsPiles(row,roster,seats);
   }
+
+  // Spades reports the public number of tricks taken by each player.
+  // Each complete four-seat trick contains four cards. This is visual only.
+  function spades(panel,roster){
+    if(!roster)return;
+    const seats=[...roster.querySelectorAll(':scope > .hearts-seat')];
+    const captured=playerOrder().map(i=>{
+      const p=gameState.players[i];
+      const seat=seats.find(s=>s.querySelector('.status-deck')?.dataset.backOwner===p.id);
+      const score=seat?.querySelector(':scope > small');
+      const m=score?.textContent.match(/\b(\d+) taken\b/);
+      return m?{p,score,n:Number(m[1])*4}:null;
+    });
+    if(captured.length!==4||captured.some(c=>!c||c.n>52)||captured.reduce((sum,c)=>sum+c.n,0)>52)return;
+    const row=tray(panel,roster,'fg-hearts-captures');
+    row.setAttribute('aria-label','Captured cards by player');
+    for(const {p,score,n} of captured){
+      const slot=element(row,'div','fg-capture-slot');
+      slot.dataset.captureOwner=p.id;
+      element(slot,'span','fg-capture-name',p.name);
+      pile(slot,'Taken',n,p.id);
+      element(score,'span','fg-hearts-capture-count',' · '+n+' cards');
+    }
+    alignHeartsPiles(row,roster,seats);
+  }
   function teamTricks(panel,roster,mode){
     const g=gameState.family;
     if(!g?.taken||g.phase!=='Play')return;
@@ -200,6 +225,7 @@
     const mode=gameState?.mode;
     const roster=panel.querySelector(':scope > .hearts-seats');
     if(mode==='hearts')hearts(panel,roster);
+    else if(mode==='spades')spades(panel,roster);
     else if(mode==='bridge'||mode==='euchre')teamTricks(panel,roster,mode);
     else if(mode==='gofish')books(panel,roster);
     else if(mode==='durak')durak(panel);

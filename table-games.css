@@ -875,3 +875,76 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
  #screen-game[data-piece-type="germanwhist"] #castle-table>.castle-panel{padding:.35rem!important;gap:.2rem}
  #screen-game[data-piece-type="germanwhist"] .whist-board{display:flex;flex-direction:row;justify-content:space-evenly;align-items:center;flex:1;min-height:0;gap:.6rem}
 }
+
+/* Rummy 500: keep public discards and stock visible on short phones
+   with compact controls; never alter the order of the discard pile. */
+@media(max-width:600px),(max-height:430px) and (orientation:landscape){
+ #screen-game[data-piece-type="rummy500"]>header{padding:3px 5px!important;gap:3px!important}
+ #screen-game[data-piece-type="rummy500"]>header>div{gap:3px!important}
+ #screen-game[data-piece-type="rummy500"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="rummy500"]>header .poke-tools select:disabled{display:none}
+ #screen-game[data-piece-type="rummy500"] #tabletop-area{padding:4px!important;gap:3px}
+ #screen-game[data-piece-type="rummy500"] #castle-table>.castle-panel{padding:.35rem!important}
+}
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="rummy500"] #castle-table>.castle-panel{display:flex;flex-flow:row wrap;align-items:flex-start;gap:.35rem}
+ #screen-game[data-piece-type="rummy500"] #castle-table>.castle-panel>h3,
+ #screen-game[data-piece-type="rummy500"] #castle-table .hearts-seats{flex:0 0 100%;margin:0}
+ #screen-game[data-piece-type="rummy500"]:not([data-wide-mascots]) #castle-table .hearts-seats{flex-wrap:nowrap!important;justify-content:space-between!important}
+ #screen-game[data-piece-type="rummy500"]:not([data-wide-mascots]) #castle-table .hearts-seats>.hearts-seat{flex:1 1 0!important;min-width:0!important;margin:0!important;min-height:0!important;height:auto!important}
+ #screen-game[data-piece-type="rummy500"] #castle-table>.castle-panel>.castle-pile-pair{flex:0 0 auto}
+ #screen-game[data-piece-type="rummy500"] #castle-table>.castle-panel>.labeled-hand{flex:1 1 40%;min-width:0;margin:0}
+}
+
+/* Partnership Spades: reserve space for actual capture piles and the trick. */
+#screen-game[data-piece-type="spades"] #castle-table>.castle-panel{display:flex;flex-direction:column;min-width:0;gap:.3rem}
+#screen-game[data-piece-type="spades"]:not([data-wide-mascots]) #castle-table .spades-seats>.hearts-seat{
+ height:auto!important;min-height:0!important;min-width:0;padding:.4rem!important;
+ display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(1.75rem,1fr) auto auto minmax(.1rem,1fr);
+ align-items:center;align-content:center;gap:.15rem .5rem;
+}
+#screen-game[data-piece-type="spades"]:not([data-wide-mascots]) .spades-seats .player-status-header{display:contents!important}
+#screen-game[data-piece-type="spades"]:not([data-wide-mascots]) .spades-seats .status-deck{grid-column:1;grid-row:1/5;align-self:center;margin:0}
+#screen-game[data-piece-type="spades"]:not([data-wide-mascots]) .spades-seats .table-seat-name{grid-column:2;grid-row:2;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#screen-game[data-piece-type="spades"]:not([data-wide-mascots]) .spades-seats .hearts-seat>small{grid-column:2;grid-row:3;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#screen-game[data-piece-type="spades"] #castle-table>.castle-panel>.castle-panel:has(>h3:empty):has(>div:empty){display:none}
+#screen-game[data-piece-type="spades"] .spades-seats .studio-seat>.studio-pet{right:10px!important;top:7px!important}
+@media(max-width:600px),(max-height:430px) and (orientation:landscape){
+ #screen-game[data-piece-type="spades"]>header{padding:3px 5px!important;gap:3px!important}
+ #screen-game[data-piece-type="spades"]>header>div{gap:3px!important}
+ #screen-game[data-piece-type="spades"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="spades"]>header .poke-tools select:disabled{display:none}
+ #screen-game[data-piece-type="spades"] #tabletop-area{padding:4px!important;gap:3px}
+ #screen-game[data-piece-type="spades"] #castle-table>.castle-panel{padding:.35rem!important;gap:.2rem}
+ #screen-game[data-piece-type="spades"] #castle-table>.castle-panel>.castle-panel{padding:.2rem!important;margin:0}
+}
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="spades"]{--fg-dock-height:clamp(4.6rem,27dvh,7rem)!important}
+ #screen-game[data-piece-type="spades"]:not([data-wide-mascots]) #castle-table .spades-seats{flex-wrap:nowrap!important;justify-content:space-between!important;margin:0}
+ #screen-game[data-piece-type="spades"]:not([data-wide-mascots]) #castle-table .spades-seats>.hearts-seat{flex:1 1 0!important;margin:0!important}
+}
+
+/* Keep Rummy 500's selected-meld discard actions inside the fixed phone dock. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="rummy500"] #card-hand-dock .stable-card-panel{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:.2rem .4rem;align-content:start;min-height:0!important}
+ #screen-game[data-piece-type="rummy500"] #card-hand-dock .stable-card-panel>h3{grid-column:1;grid-row:1;min-width:0;margin:0}
+ #screen-game[data-piece-type="rummy500"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{grid-column:2;grid-row:1;margin:0;justify-self:end}
+ #screen-game[data-piece-type="rummy500"] #card-hand-dock .stable-card-panel>.dock-cards{grid-column:1/-1;grid-row:2;margin:0 auto!important}
+ #screen-game[data-piece-type="rummy500"] #card-hand-dock .stable-card-panel>.dock-controls{grid-column:1/-1;grid-row:3;min-width:0;margin:0}
+}
+
+/* Spades: keep the full bidding controls and the four-card trick in view. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="spades"] #castle-table,
+ #screen-game[data-piece-type="spades"] #card-hand-dock .stable-card-panel{zoom:min(var(--layout-zoom,1),calc(100vw / 1350px),calc(100dvh / 750px))!important}
+ #screen-game[data-piece-type="spades"] #card-hand-dock .stable-card-panel{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:.2rem .4rem;align-content:start;min-height:0!important}
+ #screen-game[data-piece-type="spades"] #card-hand-dock .stable-card-panel>h3{grid-column:1;grid-row:1;min-width:0;margin:0}
+ #screen-game[data-piece-type="spades"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{grid-column:2;grid-row:1;margin:0;justify-self:end}
+ #screen-game[data-piece-type="spades"] #card-hand-dock .stable-card-panel>.dock-cards{grid-column:1/-1;grid-row:2;margin:0 auto!important}
+ #screen-game[data-piece-type="spades"] #card-hand-dock .stable-card-panel>.dock-controls{grid-column:1/-1;grid-row:3;min-width:0;margin:0}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #screen-game[data-piece-type="spades"] #castle-table .fg-ranked-trick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:.2rem;justify-items:center;align-items:start}
+ #screen-game[data-piece-type="spades"] #castle-table .fg-ranked-play{min-width:0;max-width:100%}
+ #screen-game[data-piece-type="spades"] #castle-table .fg-ranked-play>small{font-size:.68rem;line-height:1.05}
+}
