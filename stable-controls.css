@@ -1,4 +1,6 @@
 /* Tile/rack games intentionally excluded; preserve their original layout. */
+/* Reserve a minimum status height, never a maximum: wrapped names, prompts
+   and results must remain fully readable. Only the outer dock may scroll. */
 /* Stable in-play controls. The dock's outer geometry depends on the viewport
    and game layout, never on the text or number of available actions. */
 #screen-game:not([data-piece-type="tile"]) {
@@ -22,8 +24,8 @@
   min-width:0;overflow:auto!important;overscroll-behavior:contain;scrollbar-gutter:stable;
 }
 #screen-game:not([data-piece-type="tile"]) #card-hand-dock .stable-card-panel > h3 {
-  box-sizing:border-box;block-size:var(--fg-status-height);min-block-size:var(--fg-status-height);max-block-size:var(--fg-status-height);
-  overflow:auto;white-space:normal;overflow-wrap:anywhere;scrollbar-width:thin;
+  box-sizing:border-box;block-size:auto;min-block-size:var(--fg-status-height);max-block-size:none;flex:none;
+  overflow:visible;white-space:normal;overflow-wrap:anywhere;
   margin-block:0 .2rem;
 }
 #screen-game:not([data-piece-type="tile"]) #card-hand-dock .stable-card-panel > h3 > .action-prompt {
@@ -40,25 +42,25 @@
   max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;
 }
 #screen-game:not([data-piece-type="tile"]) #meld-status-banner {
-  box-sizing:border-box;block-size:2.9rem;min-block-size:2.9rem!important;max-block-size:2.9rem;
-  overflow:auto;overscroll-behavior:contain;
+  box-sizing:border-box;block-size:auto;min-block-size:2.9rem!important;max-block-size:none;
+  overflow:visible;white-space:normal;overflow-wrap:anywhere;
 }
 #screen-game:not([data-piece-type="tile"]) #turn-status-text {min-width:0;overflow-wrap:anywhere}
 /* Atelier and family-edition boards own their entire dock; stabilize only the
    changing status or action subpanel, not their board container. */
 #screen-game:not([data-piece-type="tile"]) #card-hand-dock .at-head {
-  box-sizing:border-box;flex:0 0 var(--fg-status-height)!important;
-  height:var(--fg-status-height)!important;min-height:var(--fg-status-height)!important;max-height:var(--fg-status-height)!important;
-  overflow:auto;scrollbar-width:thin;
+  box-sizing:border-box;flex:0 0 auto!important;
+  height:auto!important;min-height:var(--fg-status-height)!important;max-height:none!important;
+  overflow:visible;justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;
 }
 #screen-game:not([data-piece-type="tile"]) #card-hand-dock .classic-panel > h3 {
-  box-sizing:border-box;flex:none;min-height:var(--fg-status-height);height:var(--fg-status-height);max-height:var(--fg-status-height);overflow:auto;
+  box-sizing:border-box;flex:none;min-height:var(--fg-status-height);height:auto;max-height:none;overflow:visible;white-space:normal;overflow-wrap:anywhere;
 }
 #screen-game:not([data-piece-type="tile"]) #card-hand-dock .classic-panel > .classic-actions {
   box-sizing:border-box;flex:0 0 var(--fg-action-dock);height:var(--fg-action-dock);min-height:var(--fg-action-dock);max-height:var(--fg-action-dock);
   flex-wrap:wrap;align-content:flex-start;overflow:auto;
 }
-#screen-solitaire .sol-status {box-sizing:border-box;block-size:3em;min-height:3em;max-height:3em;overflow:auto;overflow-wrap:anywhere}
+#screen-solitaire .sol-status {box-sizing:border-box;block-size:auto;min-height:3em;max-height:none;overflow:visible;overflow-wrap:anywhere}
 @media(max-width:950px),(max-height:550px) {
   #screen-game:not([data-piece-type="tile"]) {
     --fg-hand-dock:clamp(8.5rem,31dvh,17rem);
@@ -72,7 +74,7 @@
     --fg-action-dock:clamp(4rem,23dvh,6.5rem);
     --fg-status-height:2.4rem;
   }
-  #screen-game:not([data-piece-type="tile"]) #meld-status-banner {block-size:1.7rem;min-block-size:1.7rem!important;max-block-size:1.7rem;padding-block:0}
+  #screen-game:not([data-piece-type="tile"]) #meld-status-banner {block-size:auto;min-block-size:1.7rem!important;max-block-size:none;padding-block:0}
 }
 
 /* The casino table has its own bottom control strip within the table area. */
@@ -81,8 +83,8 @@
   overflow:auto;overscroll-behavior:contain;
 }
 #screen-game:not([data-piece-type="tile"]) #castle-table .cp-result {
-  box-sizing:border-box;min-height:var(--fg-status-height);height:var(--fg-status-height);max-height:var(--fg-status-height);
-  overflow:auto;align-content:center;overflow-wrap:anywhere;
+  box-sizing:border-box;min-height:var(--fg-status-height);height:auto;max-height:none;flex:none;
+  overflow:visible;align-content:center;white-space:normal;overflow-wrap:anywhere;
 }
 
 /* An action-only board dock has no hand of cards to reserve. Remove the

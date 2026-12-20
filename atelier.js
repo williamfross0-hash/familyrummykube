@@ -64,9 +64,17 @@ const atelier = (() => {
         const layout=el(shell,'div','','at-layout'),stage=el(layout,'div','','at-stage'),side=el(layout,'aside','','at-side');
         const roll=mode==='catan'?FGBoardRoll.view(mode,{...v,table:{serial:v.table.rollNumber,rollFrom:[],pos:[],rollActor:v.table.rollActor,rollPhase:v.table.rollPhase}},FGDice.duration):null;
         const activeSeat=roll?.actor??gameState.turnIndex,phase=roll?.phase??v.phase;
-        const actor=gameState.players[activeSeat];el(side,'strong',actor.name+' · '+phase);
+        const actor=gameState.players[activeSeat];if(mode!=='codenames')el(side,'strong',actor.name+' · '+phase);
         const seats=el(side,'div','','at-seats');
-        gameState.players.forEach((p,i)=>{const seat=el(seats,'span',p.name+(v.table.totals?' '+v.table.totals[i]:''));seat.dataset.backOwner=p.id;if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(seat,p);});
+        gameState.players.forEach((p,i)=>{
+          const seat=el(seats,'span',p.name+(v.table.totals?' '+v.table.totals[i]:'')+(mode==='codenames'&&p===me?' (You)':''));
+          seat.dataset.backOwner=p.id;
+          if(mode==='codenames'){
+            seat.classList.add('at-code-seat');seat.dataset.team=i%2===0?'red':'blue';
+            el(seat,'small',(i%2===0?'Red':'Blue')+' · '+(i<2?'Spymaster':'Operative'),'at-team-role');
+          }
+          if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(seat,p);
+        });
         if(v.note)text(side,v.note);
         const controls=el(side,'div','','at-controls');
         const move=i=>{if(i>=0&&!isHostDisconnected)sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});};

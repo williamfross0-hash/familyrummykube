@@ -105,7 +105,9 @@
   const themes=window.familyStrategySets.map(([id,a,b,frame,light,dark,mark],i)=>[id,['Club Maple','Deco Letterpress','Riviera Writing Room','Alpine Library','Canyon Workshop','London Bookbinder','Delft Scriptorium','Prism Conservatory','Kyoto Study','Watercolor Almanac','Blueprint Archive'][i],light,dark,'Matching board, letter tiles and rack.',frame,mark]);
   const materials=['ivory','gold','silver-diagonal','ice-facets','bamboo','obsidian','porcelain-dots','coral-gingham','bamboo','rose-graph','silver-diagonal'];
   function skin(el,t){
+    el.style.removeProperty('--fg-grid-scene');
     if (paintCartoonBoard(el,t[0])) return;
+    el.style.setProperty('--fg-grid-scene','url("life-art/'+t[0]+'-road.webp")');
     const i=themes.indexOf(t);el.style.setProperty('--estate-scene','url("life-art/'+t[0]+'.webp")');el.style.setProperty('--estate-dark',t[3]);el.style.setProperty('--estate-light',t[2]);el.style.setProperty('--letter-grain','url("tile-art/'+materials[i]+'.webp")');el.style.setProperty('--rack-frame',t[5]);}
   function tile(el,c){const n=cardElement(el,'span',c==='?'?'◇':c.toUpperCase(),'word-tile');cardElement(n,'small',String(c==='?'?0:points(c)));return n;}
   const current=registerBoardShop({mode:'scrabble',title:'Scrabble sets',themes,ownedKey:'wordSets',selectedKey:'wordTheme',cost:300000,skin,preview(stage){

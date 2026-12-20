@@ -37,3 +37,30 @@
     grid-template-columns:repeat(4,minmax(0,calc(var(--piece-width) * var(--table-card-scale,1))));
   }
 }
+
+/* UNO: recover space lost to the three-row header on the shortest landscape
+   phones. Keep the stock, discard and current colour above the stable hand. */
+@media (max-width:599px) and (max-height:400px) and (orientation:landscape){
+ #screen-game[data-piece-type="uno"]>header{padding:2px 4px!important;gap:2px!important}
+ #screen-game[data-piece-type="uno"]>header>div,#screen-game[data-piece-type="uno"]>header .poke-tools{gap:2px!important}
+ #screen-game[data-piece-type="uno"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="uno"]>header .poke-tools select:disabled{display:none!important}
+ #screen-game[data-piece-type="uno"] #tabletop-area{padding:3px!important;gap:3px!important}
+ #screen-game[data-piece-type="uno"] #card-hand-dock .stable-card-panel{zoom:.55!important;gap:2px!important}
+ #screen-game[data-piece-type="uno"] #card-hand-dock .stable-card-panel>.dock-cards{justify-content:center!important;margin-inline:auto!important}
+}
+
+/* Use the same physical scale for public and hand cards. Arrange the table
+   horizontally on the short screen instead of spending height on stacked
+   title and scoring text. */
+@media (max-width:599px) and (max-height:400px) and (orientation:landscape){
+ #screen-game[data-piece-type="uno"] #castle-table{zoom:.55!important}
+ #screen-game[data-piece-type="uno"] #castle-table>.castle-panel{display:flex!important;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px!important;padding:4px!important}
+ #screen-game[data-piece-type="uno"] #castle-table>.castle-panel>h3,#screen-game[data-piece-type="uno"] #castle-table>.castle-panel>p{margin:0!important}
+ #screen-game[data-piece-type="uno"] #castle-table>.castle-panel>.castle-row:empty{display:none}
+ #screen-game[data-piece-type="uno"] #card-hand-dock .stable-card-panel{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;align-content:start}
+ #screen-game[data-piece-type="uno"] #card-hand-dock .stable-card-panel>h3{grid-column:1;grid-row:1;min-block-size:0!important;margin:0!important}
+ #screen-game[data-piece-type="uno"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{grid-column:2;grid-row:1;margin:0!important}
+ #screen-game[data-piece-type="uno"] #card-hand-dock .stable-card-panel>.dock-controls{grid-column:3;grid-row:1;margin:0!important}
+ #screen-game[data-piece-type="uno"] #card-hand-dock .stable-card-panel>.dock-cards{grid-column:1/-1;grid-row:2}
+}

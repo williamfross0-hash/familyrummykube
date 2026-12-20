@@ -3,7 +3,7 @@ import os
 import uuid
 from playwright.sync_api import sync_playwright
 
-url = os.getenv('FAMILY_GAMES_URL', 'https://williamfross0-hash.github.io/familyrummykube/')
+url = os.getenv('FAMILY_GAMES_URL', 'https://williamfross0-hash.github.io/familygamesadv/')
 
 def setup(browser, seat):
     page = browser.new_page()

@@ -1,0 +1,28 @@
+/* Additional physically visible public card piles. */
+#screen-game .fg-pile-tray{display:flex;flex-wrap:wrap;justify-content:center;align-items:start;gap:.5rem 1rem;min-width:0;flex:none}
+#screen-game .fg-hearts-captures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem .75rem;justify-items:center}
+#screen-game .fg-hearts-captures[data-piles-aligned]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+#screen-game .fg-hearts-captures[data-piles-aligned]>.fg-capture-slot{grid-area:1/1;justify-self:start;position:relative;left:var(--fg-capture-x,50%);transform:translateX(-50%)}
+#screen-game .fg-hearts-captures[data-piles-compact]{display:none}
+#screen-game:has(.fg-hearts-captures[data-piles-compact]) .fg-hearts-capture-count{display:inline}
+#screen-game .fg-capture-slot,#screen-game .fg-book-group{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;gap:.15rem}
+#screen-game .fg-capture-name{font-size:.8rem;line-height:1.15;overflow-wrap:anywhere}
+#screen-game .fg-public-pile{margin:0;min-width:0;align-self:center}
+#screen-game .fg-pile-count-compact,#screen-game .fg-hearts-capture-count,#screen-game .fg-phone-pile-text{display:none}
+#screen-game .fg-team-captures{justify-content:center;gap:1.2rem}
+#screen-game .fg-book-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;min-width:0}
+#screen-game .fg-book-stack,#screen-game .fg-face-stack{box-shadow:2px 3px 0 #d5c7ad,4px 5px 0 #594b3d,5px 6px 0 #e1d3bb !important;margin:0 .35rem .4rem 0}
+#screen-game .fg-durak-spent{margin:.25rem auto 0}
+#screen-game .fg-crib-visual{display:flex;flex-flow:column;align-items:center;justify-content:center;gap:.25rem;min-width:0;text-align:center}
+#screen-game .fg-crib-plays{display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem;min-width:0}
+#screen-game .fg-crib-visual .castle-card{flex:none;margin:0}
+#screen-game .fg-blackjack-shoe{display:flex;justify-content:center;align-items:center;gap:1rem;flex-wrap:wrap;min-width:0}
+#screen-game .fg-blackjack-shoe>.castle-row{margin:0}
+#screen-game .whist-supply{flex-wrap:wrap}
+@media(max-width:700px){
+ #screen-game .fg-public-pile>.counted-deck,#screen-game .fg-public-pile>span:not(.fg-pile-count-compact){display:none}
+ #screen-game .fg-pile-count-compact,#screen-game .fg-phone-pile-text{display:inline}
+ #screen-game .fg-hearts-captures,#screen-game .fg-books-tray,#screen-game .fg-crib-visual{display:none}
+ #screen-game .fg-hearts-capture-count{display:inline}
+ #screen-game .fg-pile-tray{gap:.25rem .4rem;font-size:.72rem}
+}

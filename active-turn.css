@@ -3,8 +3,8 @@
    Never change box dimensions, tile sizes, rack geometry or turn ownership. */
 #screen-game :is(.fg-board-table .fg-table-seat[aria-current="true"],
                  .table-seat.active,.table-seat[aria-current="true"],
-                 .skipbo-seat.active,.castle-panel.active,.hearts-seat.active,
-                 .uno-seat.active,.special-seat.active,.poker-seat.active,
+                 .skipbo-seat.active,.castle-panel.active,.castle-panel.current-seat,.hearts-seat.active,.hearts-seat[aria-current="true"],.hearts-seat:has(> strong[aria-current="true"]),
+                 .uno-seat.active,.special-seat.active,.special-seat[aria-current="true"],.special-seat:has(> strong[aria-current="true"]),.poker-seat.active,
                  .extra-seats > .extra-seat[aria-current="true"],
                  .cp-seat.cp-current,.y-paper th[aria-current="true"]) {
   border-color:#fff33c !important;
@@ -17,8 +17,8 @@
 @media(max-width:700px), (max-height:550px) {
   #screen-game :is(.fg-board-table .fg-table-seat[aria-current="true"],
                    .table-seat.active,.table-seat[aria-current="true"],
-                   .skipbo-seat.active,.castle-panel.active,.hearts-seat.active,
-                   .uno-seat.active,.special-seat.active,.poker-seat.active,
+                   .skipbo-seat.active,.castle-panel.active,.castle-panel.current-seat,.hearts-seat.active,.hearts-seat[aria-current="true"],.hearts-seat:has(> strong[aria-current="true"]),
+                   .uno-seat.active,.special-seat.active,.special-seat[aria-current="true"],.special-seat:has(> strong[aria-current="true"]),.poker-seat.active,
                    .extra-seats > .extra-seat[aria-current="true"],
                    .cp-seat.cp-current,.y-paper th[aria-current="true"]) {
     outline-width:3px !important;
@@ -30,8 +30,8 @@
 @media(forced-colors:active) {
   #screen-game :is(.fg-board-table .fg-table-seat[aria-current="true"],
                    .table-seat.active,.table-seat[aria-current="true"],
-                   .skipbo-seat.active,.castle-panel.active,.hearts-seat.active,
-                   .uno-seat.active,.special-seat.active,.poker-seat.active,
+                   .skipbo-seat.active,.castle-panel.active,.castle-panel.current-seat,.hearts-seat.active,.hearts-seat[aria-current="true"],.hearts-seat:has(> strong[aria-current="true"]),
+                   .uno-seat.active,.special-seat.active,.special-seat[aria-current="true"],.special-seat:has(> strong[aria-current="true"]),.poker-seat.active,
                    .extra-seats > .extra-seat[aria-current="true"],
                    .cp-seat.cp-current,.y-paper th[aria-current="true"]) {
     outline-color:Highlight !important;box-shadow:none !important;

@@ -35,6 +35,12 @@
       const piece=cardElement(el,'span','','disc-piece '+(dark?'disc-dark':'disc-light'));
       piece.setAttribute('aria-hidden','true');
     }
+    function alignCell(board,cell,at) {
+      if(board.dataset.alignedArt!=='atlas')return;
+      const col=at%8,row=Math.floor(at/8)%5,scale=1.125;
+      cell.style.setProperty('--strategy-art-x',100*((col+.5)*scale-.5)/(8*scale-1)+'%');
+      cell.style.setProperty('--strategy-art-y',100*((row+.5)*scale-.5)/(5*scale-1)+'%');
+    }
     function preview(stage,theme){
       const board=cardElement(stage,'div','','estate-board disc-board'+(drop?' disc-drop':''));board.style.setProperty('--cols',cols);board.style.setProperty('--rows',rows);
       const sample=drop?{23:1,29:1,30:2,31:2,35:2,36:1,37:2,38:1,39:1}:{19:1,26:2,27:1,28:1,35:2,36:2,44:1};
@@ -62,10 +68,11 @@
         const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage');
         const board=cardElement(stage,'div','','estate-board disc-board'+(drop?' disc-drop':''));
         board.style.setProperty('--cols',cols);board.style.setProperty('--rows',rows);
+        if(!drop)board.dataset.alignedArt=main.dataset.cartoonSet?'scene':'atlas';
         const options=new Map(v.choices.map((choice,i)=>[drop?choice.target%cols:choice.target,i]));
         t.cells.forEach((value,at)=>{
           const col=at%cols,choice=options.get(drop?col:at),coord=String.fromCharCode(65+col)+(Math.floor(at/cols)+1);
-          const b=cardElement(board,'button','','disc-cell');b.type='button';
+          const b=cardElement(board,'button','','disc-cell');b.type='button';alignCell(board,b,at);
           b.disabled=choice===undefined||isHostDisconnected;
           b.setAttribute('aria-label',coord+' · '+(value?gameState.players[value-1].name:'Empty')+(b.disabled?'':drop?' · Drop in column '+(col+1):' · Place here'));
           if(value)token(b,theme,value-1);
@@ -77,7 +84,7 @@
         cardElement(side,'h3',title);cardElement(side,'small',theme[1]);
         for(const [i,p] of gameState.players.entries()){
           const row=cardElement(side,'div','','disc-player');row.dataset.backOwner=p.id;token(row,theme,i);
-          cardElement(row,'strong',p.name);cardElement(row,'span',String(t.cells.filter(v=>v===i+1).length)+' discs');
+          cardElement(row,'strong',p.name);const count=t.cells.filter(v=>v===i+1).length;cardElement(row,'span',count+(count===1?' disc':' discs'));
           if(p===me&&options.size&&!isHostDisconnected){
             const piece=row.querySelector('.disc-piece');
             FGDrag.bind(piece,el=>{

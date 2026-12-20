@@ -108,6 +108,7 @@
         const t=current(),seat=gameState.players.indexOf(me),main=cardPanel(root,name);main.classList.add('estate-game','disc-game');skin(main,t);
         const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage'),board=cardElement(stage,'div','','estate-board disc-board strategy-board');
         board.style.setProperty('--cols',w);board.style.setProperty('--rows',w);
+        if(!sea)board.dataset.alignedArt=mode==='chess'&&!main.dataset.cartoonSet?'atlas':'scene';
         const redraw=()=>renderCurrentScreen(),send=i=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});
         const side=cardElement(layout,'div','','estate-side disc-info');cardElement(side,'h3',name);cardElement(side,'small',t[1]);
         gameState.players.forEach((p,i)=>{const row=cardElement(side,'div','','disc-player');row.dataset.backOwner=p.id;token(row,t,i);cardElement(row,'strong',p.name);cardElement(row,'span',i===gameState.turnIndex?'Turn':'');if(!p.connected&&isHost&&!p.isBot)appendBotTakeover(row,p);});
@@ -123,6 +124,14 @@
         });
         for(let at=0;at<w*w;at++){const cell=cardElement(board,'button','','disc-cell strategy-cell');if((at%w+Math.floor(at/w))%2)cell.classList.add('shade');
           cell.style.gridArea=(1+Math.floor(at/w))+' / '+(1+at%w);
+          // Standard chess backgrounds are 8×5 artwork atlases. Assign one
+          // centered crop per physical square; repeat the first three rows
+          // to fill eight rows, trimming the source atlas's drawn seams.
+          if(board.dataset.alignedArt==='atlas'){
+            const col=at%8,row=Math.floor(at/8)%5,scale=1.125;
+            cell.style.setProperty('--strategy-art-x',100*((col+.5)*scale-.5)/(8*scale-1)+'%');
+            cell.style.setProperty('--strategy-art-y',100*((row+.5)*scale-.5)/(5*scale-1)+'%');
+          }
           const pos=mode==='chess'?String.fromCharCode(97+at%8)+(8-(at>>3)):square(at,w);
           const value=sea?v.table.shots[home?1-seat:seat][at]:v.table.cells[at];
           const symbol=sea?(['','·','×'][value]||(home&&v.fleet[at]?'▰':'')):mode==='chess'?value:value?(Math.abs(value)===2?'♛':'●'):'';

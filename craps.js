@@ -200,17 +200,29 @@
   $('turn-status-text').textContent=label;
   const header=node(panel,'cp-title');
   node(header,'','Craps  •  '+theme[1],'strong');node(header,'',label);
-  const mat=node(panel,'cp-mat'),nums=node(mat,'cp-points');
+  const mat=node(panel,'cp-mat cp-live-mat'),track=node(mat,'cp-track'),nums=node(track,'cp-points');
   for(const n of [4,5,6,8,9,10])node(nums,g.point===n?'cp-on':'',String(n),'span');
-  const canvas=node(mat,'','','canvas');draw(canvas,g,theme);
-  if(c.paid)node(mat,'cp-chip',fmt(c.paid/1000)+'K');
-  node(mat,'cp-line',g.phase==='Rolling'?'ROLLING':g.point?'POINT  •  '+g.point:'COME OUT');
+  node(track,'cp-line',g.phase==='Rolling'?'ROLLING':g.point?'POINT  •  '+g.point:'COME OUT');
+  const throwArea=node(mat,'cp-throw-area'),canvas=node(throwArea,'','','canvas');draw(canvas,g,theme);
+  const felt=node(mat,'cp-wager-felt');felt.setAttribute('aria-label','Table wagers');
+  for(const [side,name] of Object.entries(modes)){
+   const zone=node(felt,'cp-wager-zone');node(zone,'cp-zone-name',name,'strong');
+   const chips=node(zone,'cp-zone-chips');
+   g.chairs.forEach((s,k)=>{
+    if(s.side!==side||!s.bet||s.resolved)return;
+    const amount=s.bet+s.odds,chip=node(chips,'cp-chip',fmt(amount/1000)+'K');
+    const description=gameState.players[k].name+' · '+name+' '+fmt(s.bet)+(s.odds?' + '+fmt(s.odds)+' odds':'');
+    chip.title=description;chip.setAttribute('aria-label',description);
+   });
+  }
   const log=node(panel,'cp-result');log.setAttribute('aria-live','polite');
   node(log,'',g.phase==='Rolling'?actor.name+' throws…':g.message,'strong');
   node(log,'',g.totals.length?'Rolls   '+g.totals.join(' · '):'Minimum 1,000');
   const seats=node(panel,'cp-seats');
-  g.chairs.forEach((s,j)=>{
-   const seat=node(seats,j===gameState.turnIndex?'cp-seat cp-current':'cp-seat');
+  const seatOrder=g.chairs.map((_,j)=>j).filter(j=>j!==i).concat(i);
+  seatOrder.forEach(j=>{
+   const s=g.chairs[j];const seat=node(seats,j===gameState.turnIndex?'cp-seat cp-current':'cp-seat');
+   seat.dataset.fgSeatOwner=String(gameState.players[j].id);
    const name=gameState.players[j].name;
    node(seat,'',(j===g.shooter?'◆ ':'')+name+(j===i?' (you)':''),'strong');
    node(seat,'',s.departed?'Left table':s.buy===null?'Waiting':!s.buy||s.decided&&!s.bet?'Sitting out':s.bet?modes[s.side]+' '+fmt(s.bet)+(s.odds?' + '+fmt(s.odds):''):'In play '+fmt(s.stack));

@@ -54,3 +54,27 @@
 [data-court] .strategy-board .strategy-cell{padding:1.5%}
 [data-court]:not([data-cartoon-set]) .strategy-cell.shade:not(:hover){background:color-mix(in srgb,var(--estate-dark) 78%,transparent)}
 [data-court]:not([data-cartoon-set]) .strategy-cell:not(.shade):not(:hover){background:color-mix(in srgb,var(--estate-light) 72%,transparent)}
+
+/* Codenames: larger physical word cards and immediately readable team roles.
+   The board fits inside its existing field at every aspect ratio. */
+#screen-game #card-hand-dock .at-codenames .fg-board-field .at-words {
+  width:min(100cqw,calc(100cqh * 1.32));height:min(100cqh,calc(100cqw / 1.32));
+  grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(2px,.85cqw,10px);
+}
+#screen-game #card-hand-dock .at-codenames .fg-board-field .at-word {
+  min-height:0;min-width:0;padding:2px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.2em;
+  font: bold clamp(7px,2.5cqw,23px)/1.04 Georgia,serif;overflow-wrap:anywhere;text-align:center;
+}
+#screen-game .at-codenames .at-word small {font:600 clamp(6px,1.5cqw,13px)/1.08 system-ui;text-align:center}
+#screen-game .at-codenames .at-word[data-revealed="true"] {box-shadow:inset 0 0 0 3px #f4db91,0 3px 5px #0007}
+#screen-game .at-codenames .at-code-seat {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;max-width:100%;font-weight:700;text-align:center;overflow-wrap:anywhere}
+#screen-game .at-codenames .at-team-role {display:block;padding:.25em .45em;border-radius:4px;text-align:center;line-height:1.15;font-size:.86em}
+#screen-game .at-codenames [data-team="red"] .at-team-role,#screen-game .at-codenames .at-agent-count[data-team="red"] {background:#7c292c;color:#fff1e6;border:1px solid #edaaa5}
+#screen-game .at-codenames [data-team="blue"] .at-team-role,#screen-game .at-codenames .at-agent-count[data-team="blue"] {background:#224969;color:#f2f6ff;border:1px solid #a2ccef}
+#screen-game .at-codenames .at-agent-counts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:.4rem 0}
+#screen-game .at-codenames .at-agent-count {display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;padding:.3rem .1rem;border-radius:5px;text-align:center}
+#screen-game .at-codenames .at-agent-count strong {color:inherit;font-size:clamp(1rem,2.2vmin,1.55rem)}
+@media (max-width:650px),(max-height:550px) {
+  #screen-game .at-codenames .at-code-seat {gap:2px}
+  #screen-game .at-codenames .at-team-role {padding:.12em .2em;font-size:.75em}
+}

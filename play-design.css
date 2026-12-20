@@ -392,8 +392,8 @@ dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); heigh
     min-height: 0;
   }
   #screen-game #card-hand-dock .at-head {
-    max-height: 18dvh;
-    overflow: auto;
+    max-height: none;
+    overflow: visible;
     justify-content: start;
     font-size: .8rem;
   }
@@ -464,7 +464,7 @@ dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); heigh
   #screen-game[data-piece-type="tile"] #rack-area {
     box-sizing: border-box;
     flex: none;
-    height: 16%;
+    height: calc(16% + var(--rack-selection-room, 0px));
     display: flex;
     flex-direction: column;
   }
@@ -484,4 +484,511 @@ dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); heigh
     zoom: calc(100vw / 149dvh);
     min-height: 5.6%;
   }
+}
+
+/* Canasta: a public felt station and two face-up team meld areas.
+   Cards overlap like real tabletop melds, leaving every upper rank visible. */
+#screen-game[data-piece-type="canasta"] .canasta-table-layout {
+  display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(.35rem,1vw,1rem);align-items:start;max-width:100%;min-width:0;
+  margin-block:.55rem;
+  --meld-card-w:clamp(2.45rem,4.2vw,4.3rem);
+}
+#screen-game[data-piece-type="canasta"] .canasta-deck-station {
+  display:flex;flex-direction:row;align-items:flex-start;gap:.4rem;min-width:0;
+}
+#screen-game[data-piece-type="canasta"] .canasta-deck-station > * {margin:0!important}
+#screen-game[data-piece-type="canasta"] .canasta-team {
+  min-width:0;min-height:6rem;padding:.35rem .55rem;border-top:2px solid;
+}
+#screen-game[data-piece-type="canasta"] .canasta-team-blue {border-color:#80caff}
+#screen-game[data-piece-type="canasta"] .canasta-team-gold {border-color:#ffdc71}
+#screen-game[data-piece-type="canasta"] .canasta-team-name {
+  margin:0 0 .45rem;text-align:center;font-size:1rem;
+}
+#screen-game[data-piece-type="canasta"] .canasta-team-blue .canasta-team-name {color:#b8e5ff}
+#screen-game[data-piece-type="canasta"] .canasta-team-gold .canasta-team-name {color:#ffe49b}
+#screen-game[data-piece-type="canasta"] .canasta-meld-groups {
+  display:flex;flex-wrap:wrap;gap:.5rem .75rem;align-items:start;justify-content:center;min-width:0;
+}
+#screen-game[data-piece-type="canasta"] .canasta-meld-group {max-width:100%;min-width:0;display:grid;justify-items:center;gap:.2rem}
+#screen-game[data-piece-type="canasta"] .canasta-meld-fan {
+  display:flex;flex-wrap:wrap;row-gap:.25rem;max-width:100%;justify-content:center;
+}
+#screen-game[data-piece-type="canasta"] .canasta-meld-card {
+  box-sizing:border-box;position:relative;display:inline-flex;flex:none;
+  --meld-card-w:var(--piece-width,2.75rem);width:var(--meld-card-w);height:var(--piece-height,3.8rem);zoom:var(--table-card-scale,1);border:1px solid #a9a6a0;
+  border-radius:calc(var(--meld-card-w)*.085);background:linear-gradient(145deg,#fff,#faf7ee);
+  color:#15171b;box-shadow:1px 2px 4px #0007;font-family:Arial,sans-serif;
+  font-weight:700;line-height:1;align-items:center;justify-content:center;
+}
+#screen-game[data-piece-type="canasta"] .canasta-meld-card + .canasta-meld-card {margin-inline-start:calc(var(--meld-card-w)*-.43)}
+#screen-game[data-piece-type="canasta"] .canasta-meld-card.red {color:#b81825}
+#screen-game[data-piece-type="canasta"] .canasta-meld-card.joker {color:#73510c}
+#screen-game[data-piece-type="canasta"] .canasta-card-corner {
+  position:absolute;top:5%;left:7%;display:grid;justify-items:center;
+  font-size:calc(var(--meld-card-w)*.27);line-height:.93;font-weight:800;
+}
+#screen-game[data-piece-type="canasta"] .canasta-meld-card.joker .canasta-card-corner {font-size:calc(var(--meld-card-w)*.15)}
+#screen-game[data-piece-type="canasta"] .canasta-card-bottom {top:auto;left:auto;right:7%;bottom:5%;transform:rotate(180deg)}
+#screen-game[data-piece-type="canasta"] .canasta-card-center {font-size:calc(var(--meld-card-w)*.58)}
+#screen-game[data-piece-type="canasta"] .canasta-complete {font-size:.78rem;color:#fff1a5}
+@media(max-width:700px),(max-height:550px) {
+  #screen-game[data-piece-type="canasta"] .canasta-table-layout {--meld-card-w:clamp(1.9rem,5.5vw,3rem);gap:.3rem}
+  #screen-game[data-piece-type="canasta"] .canasta-deck-station {flex-direction:column;align-items:center}
+  #screen-game[data-piece-type="canasta"] .canasta-team {padding:.2rem;min-height:4rem}
+  #screen-game[data-piece-type="canasta"] .canasta-meld-groups {gap:.3rem}
+}
+@media(max-width:600px) and (orientation:portrait) {
+  #screen-game[data-piece-type="canasta"] .canasta-table-layout {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #screen-game[data-piece-type="canasta"] .canasta-deck-station {grid-column:1/-1;flex-direction:row;justify-content:center}
+}
+
+/* Shared public cards that otherwise appear inline as rank/suit text.
+   The original DOM text stays intact for accessible labels and deal animation.
+   Compact portrait/landscape phone layouts intentionally retain text tokens. */
+@media (min-width:701px) and (min-height:551px) {
+  #screen-game :is(#castle-table .live-play,#castle-table .extra-cell) .deal-token[data-public-card="true"] {
+    box-sizing:border-box;position:relative;display:inline-flex;vertical-align:middle;
+    width:var(--piece-width,2.75rem);height:var(--piece-height,3.8rem);zoom:var(--table-card-scale,1);align-items:center;justify-content:center;
+    background:linear-gradient(145deg,#fff,#f9f5eb);color:#15171b;border:1px solid #b6b2aa;
+    border-radius:.28rem;box-shadow:1px 2px 4px #0006;font-size:0;
+    margin:.12rem .08rem;font-family:Arial,sans-serif;line-height:1;
+  }
+  #screen-game :is(#castle-table .live-play,#castle-table .extra-cell) .deal-token[data-card-ink="red"] {color:#b81825}
+  #screen-game :is(#castle-table .live-play,#castle-table .extra-cell) .deal-token[data-public-card="true"]::before {
+    content:attr(data-card-rank) " " attr(data-card-suit);position:absolute;top:.25rem;left:.23rem;font-size:.72rem;font-weight:800;
+  }
+  #screen-game :is(#castle-table .live-play,#castle-table .extra-cell) .deal-token[data-public-card="true"]::after {
+    content:attr(data-card-suit);font-size:1.6rem;font-weight:700;
+  }
+  #screen-game :is(#castle-table .live-play,#castle-table .extra-cell) .deal-token[data-card-rank="JOKER"]::before {font-size:.54rem}
+}
+/* Canasta's explicit team groups use readable, compact rank chips on phone
+   screens instead of letting many full cards consume the playing field. */
+@media(max-width:600px),(max-height:500px) {
+  #screen-game[data-piece-type="canasta"] .canasta-meld-card {
+    width:auto;height:auto;min-width:1.7rem;zoom:1;aspect-ratio:auto;padding:.22rem .28rem;
+    border-radius:.2rem;box-shadow:none;
+  }
+  #screen-game[data-piece-type="canasta"] .canasta-meld-card + .canasta-meld-card {margin-inline-start:0}
+  #screen-game[data-piece-type="canasta"] .canasta-meld-fan {gap:.12rem}
+  #screen-game[data-piece-type="canasta"] .canasta-card-corner {
+    position:static;display:inline-flex;gap:.1rem;font-size:.75rem;line-height:1;
+  }
+  #screen-game[data-piece-type="canasta"] .canasta-meld-card.joker .canasta-card-corner {font-size:.65rem}
+  #screen-game[data-piece-type="canasta"] .canasta-card-bottom,
+  #screen-game[data-piece-type="canasta"] .canasta-card-center {display:none}
+}
+
+/* The plain Joker label must fit within the same width as every other face. */
+#screen-game :is(#castle-table,#card-hand-dock) .castle-card[data-joker-face="true"] {
+  font-size:calc(var(--piece-width,2.75rem)*.24)!important;
+  font-weight:700;letter-spacing:0;white-space:nowrap;
+  padding-inline:.12em!important;line-height:1.1;
+}
+
+/* Catan: occupied nodes and roads remain unmistakable on the hex board.
+   Empty intersections and legal preview targets retain their original sizes. */
+#screen-game .map-catan .island-site:has(> i) {z-index:3}
+#screen-game .map-catan .island-site > i {
+  box-sizing:border-box;left:50%;top:50%;right:auto;bottom:auto;
+  transform:translate(-50%,-50%);
+  width:clamp(18px,3.8vmin,38px);height:clamp(18px,3.8vmin,38px);
+  background-color:inherit!important;border:2px solid #202020;
+  box-shadow:0 0 0 1px #fff,0 2px 4px #0008;
+  font-size:clamp(10px,1.45vmin,15px);font-weight:800;
+  color:#141414;text-shadow:0 0 2px white,0 0 3px white;
+  pointer-events:none;
+}
+#screen-game .map-catan .island-road:not(.ed-empty-road) {
+  height:clamp(6px,1.15vmin,12px);border-radius:3px;
+  outline:1px solid #242424;box-shadow:0 1px 3px #0008;
+}
+@media (max-width:600px),(max-height:500px) {
+  #screen-game .map-catan .island-site > i {
+    width:clamp(16px,4.3vmin,23px);height:clamp(16px,4.3vmin,23px);
+    font-size:clamp(9px,2vmin,11px);border-width:1.5px;
+  }
+  #screen-game .map-catan .island-road:not(.ed-empty-road) {height:clamp(4px,1.3vmin,7px)}
+}
+
+/* Catan's hex artwork uses only 86.6% of its square coordinate space
+   horizontally and 80% vertically. Fit the actual hexes (plus piece
+   clearance) rather than reserving unused square margins. Phone unchanged. */
+@media (min-width:1000px) and (min-height:650px) {
+  #screen-game .fg-board-table:has(.map-catan) {
+    grid-template-columns:clamp(135px,11.5%,175px) minmax(0,1fr) clamp(155px,13.5%,200px);
+  }
+  #screen-game .fg-board-table:has(.map-catan) .fg-board-field {
+    position:relative;overflow:clip;container-type:size;
+  }
+  #screen-game .fg-board-table:has(.map-catan) .fg-board-field > .map-catan {
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(calc((100cqw - 44px) / .87),calc((100cqh - 44px) / .81))!important;
+    height:auto!important;aspect-ratio:1;margin:0!important;
+  }
+  #screen-game .fg-board-table:has(.map-catan) .fg-table-seat .fg-seat-name {
+    min-width:0;max-width:100%;
+  }
+  #screen-game .fg-board-table:has(.map-catan) .fg-table-seat .fg-seat-name strong {
+    min-width:0;max-width:100%;overflow-wrap:anywhere;
+  }
+  #screen-game .fg-board-table:has(.map-catan) .fg-table-seat.studio-seat:has(> .studio-pet) {
+    grid-template-columns:minmax(0,1fr) minmax(0,.65fr);
+  }
+  #screen-game .fg-board-table:has(.map-catan) .fg-table-seat > .studio-pet {
+    width:min(100%,64px)!important;max-width:100%;min-width:0;height:auto!important;aspect-ratio:1;
+  }
+}
+
+/* Chess and Checkers use the cut-out artwork directly, not the white
+   circular badge used by other board-game tokens. Keep board-cell outlines
+   and the active-player frame unchanged. */
+#screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"]) .strategy-artwork.fg-cutout {
+  background-color:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;overflow:visible!important;
+  filter:drop-shadow(0 1px 2px #0008)!important;
+}
+#screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"]) .strategy-artwork.fg-cutout::before {
+  inset:2%;
+}
+
+/* Chess and Checkers: each tint square exactly covers its artwork square.
+   Continuous scene themes align to the grid's content box; standard Chess
+   uses a centered tile from the 8-by-5 atlas for each of its 64 squares. */
+#screen-game :is(.disc-board[data-aligned-art="scene"],.disc-board[data-aligned-art="atlas"]) {
+  gap:0;
+  background-image:var(--estate-scene);
+  background-size:100% 100%;background-position:center;
+  background-repeat:no-repeat;background-origin:content-box;
+  background-clip:content-box;
+  background-color:var(--disc-frame);
+}
+#screen-game .disc-board[data-aligned-art="atlas"] {background-image:none!important}
+#screen-game .disc-board[data-aligned-art] .disc-cell {
+  --strategy-square-tint:color-mix(in srgb,var(--estate-light) 27%,transparent);
+  background-color:var(--strategy-square-tint)!important;
+  border-radius:0;
+}
+#screen-game .disc-board[data-aligned-art] .strategy-cell.shade {
+  --strategy-square-tint:color-mix(in srgb,var(--estate-dark) 45%,transparent);
+}
+#screen-game .disc-board[data-aligned-art="atlas"] .disc-cell {
+  background-color:transparent!important;
+  background-image:linear-gradient(var(--strategy-square-tint),var(--strategy-square-tint)),var(--estate-scene)!important;
+  background-size:100% 100%,900% 562.5%!important;
+  background-position:center,var(--strategy-art-x) var(--strategy-art-y)!important;
+  background-repeat:no-repeat!important;
+  background-origin:padding-box!important;
+}
+
+/* A continuous theme scene, not a mismatched 8-by-5 artwork atlas, under
+   the word grid and the Go intersections. Keep their game markings legible. */
+#screen-game .word-board {
+  gap:0;
+  background-image:linear-gradient(#17352840,#17352840),var(--fg-grid-scene,var(--estate-scene));
+  background-size:100% 100%;background-position:center;background-repeat:no-repeat;
+  background-origin:content-box;background-clip:content-box;
+}
+#screen-game .word-cell {background:#f4ecce88}
+#screen-game .word-cell[data-premium="TW"] {background:#da8a79df}
+#screen-game .word-cell[data-premium="DW"] {background:#fac7aadf}
+#screen-game .word-cell[data-premium="TL"] {background:#64aeb9df}
+#screen-game .word-cell[data-premium="DL"] {background:#b8dbe0df}
+#screen-game .go-board {
+  background-image:linear-gradient(115deg,color-mix(in srgb,var(--go-surface) 80%,transparent),color-mix(in srgb,var(--go-surface) 70%,transparent)),var(--fg-grid-scene,var(--estate-scene));
+  background-size:100% 100%;background-position:center;background-repeat:no-repeat;
+  background-origin:content-box;background-clip:content-box;
+}
+
+/* Reserve the Playing label on the local tile-game seat so the rack-adjacent
+   status box never grows or shifts on a turn handoff. */
+#screen-game[data-piece-type="tile"] #table-seats .table-seat[data-local-seat] .table-seat-name::after {
+  content:" • Playing";display:block;font-size:.8em;line-height:1.15;visibility:hidden;
+}
+#screen-game[data-piece-type="tile"] #table-seats .table-seat[data-local-seat].active .table-seat-name::after {
+  visibility:visible;
+}
+
+/* The selected tile is raised and scaled. Reserve its full outline and
+   selection-order badge without resizing the tile or moving the controls
+   when a player selects/deselects. The extra height also feeds row fitting. */
+#screen-game[data-piece-type="tile"] #rack-area {
+  --rack-selection-room:calc(20px * var(--table-card-scale, 1));
+}
+#screen-game[data-piece-type="tile"] #rack-area #player-rack {
+  padding-block-start:calc(.5rem + var(--rack-selection-room));
+  scroll-padding-block-start:calc(.5rem + var(--rack-selection-room));
+}
+
+/* Crazy Eights: compact player boxes, centered same-size stock/discard.
+   The ordinary card dock remains fixed and the other card modes are untouched. */
+#screen-game[data-piece-type="crazyeights"] #castle-table{display:flex;flex:1 1 auto;min-height:0}
+#screen-game[data-piece-type="crazyeights"] #castle-table>.castle-panel:has(>.hearts-seats){
+  display:grid;flex:1 1 auto;min-width:0;min-height:0;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:auto auto minmax(min-content,1fr) auto auto;
+  gap:.5rem;align-items:center;
+}
+#screen-game[data-piece-type="crazyeights"] #castle-table>.castle-panel>h3{grid-column:1/-1}
+#screen-game[data-piece-type="crazyeights"] #castle-table .hearts-seats{
+  grid-column:1/-1;display:flex!important;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1vw,14px);
+  min-width:0;min-height:0;max-height:40dvh;overflow-y:auto;padding:5px;
+}
+#screen-game[data-piece-type="crazyeights"] #castle-table .hearts-seat{
+  flex:0 1 clamp(11rem,17vw,19rem);display:grid;min-width:0;
+  grid-template-columns:auto minmax(0,1fr);grid-template-rows:2.7rem auto auto;
+  align-content:center;align-items:center;gap:2px 14px;padding:.5rem!important;
+}
+#screen-game[data-piece-type="crazyeights"] .hearts-seat>.status-deck{
+  grid-column:1;grid-row:1/4;min-width:0;min-height:0;width:auto;height:auto;align-self:center;margin:0 6px 5px 0;
+}
+#screen-game[data-piece-type="crazyeights"] .hearts-seat>strong{grid-column:2;grid-row:2;white-space:normal;overflow-wrap:anywhere}
+#screen-game[data-piece-type="crazyeights"] .hearts-seat>small{grid-column:2;grid-row:3}
+#screen-game[data-piece-type="crazyeights"] #castle-table>.castle-panel>.counted-pile{
+  grid-column:1;grid-row:3;justify-self:end;margin-inline-end:clamp(12px,3vw,60px);
+}
+#screen-game[data-piece-type="crazyeights"] #castle-table>.castle-panel>.labeled-hand{
+  grid-column:2;grid-row:3;justify-self:start;margin-inline-start:clamp(12px,3vw,60px);
+  display:flex;flex-direction:column-reverse;align-items:center;
+}
+#screen-game[data-piece-type="crazyeights"] #castle-table>.castle-panel>p{
+  grid-column:1/-1;text-align:center;margin:0;overflow-wrap:anywhere;
+}
+#screen-game[data-piece-type="crazyeights"] #card-hand-dock .dock-cards{justify-content:center;margin-inline:auto!important}
+@media(max-width:720px),(max-height:550px){
+ #screen-game[data-piece-type="crazyeights"] #castle-table>.castle-panel:has(>.hearts-seats){gap:.25rem}
+ #screen-game[data-piece-type="crazyeights"] #castle-table .hearts-seats{gap:5px;padding:4px;max-height:34dvh}
+ #screen-game[data-piece-type="crazyeights"] #castle-table .hearts-seat{
+  flex:0 1 calc(50% - 5px);grid-template-rows:1.75rem auto auto;gap:2px 7px;padding:.3rem!important;
+ }
+ #screen-game[data-piece-type="crazyeights"] .hearts-seat>strong{font-size:clamp(11px,3vw,13px)}
+ #screen-game[data-piece-type="crazyeights"] #castle-table>.castle-panel>.counted-pile{margin-inline-end:12px}
+ #screen-game[data-piece-type="crazyeights"] #castle-table>.castle-panel>.labeled-hand{margin-inline-start:12px}
+}
+
+/* Cribbage: two ten-hole lanes per numbered serpentine section.
+   Keep the board, crib and public cards on the felt, not an oversized status box. */
+#screen-game[data-piece-type="cribbage"] #table-seats{
+  grid-template-columns:repeat(2,minmax(0,clamp(13rem,24vw,25rem)));
+  justify-content:center;align-items:stretch;
+}
+#screen-game[data-piece-type="cribbage"] #table-seats .table-seat{
+  min-height:0;align-content:center;padding:.65rem!important;
+}
+#screen-game[data-piece-type="cribbage"] #table-seats .table-seat .player-status-header{
+  display:flex;align-items:center;gap:1rem;min-width:0;
+}
+#screen-game[data-piece-type="cribbage"] #table-seats .table-seat-name{
+  font-size:1rem;white-space:normal;overflow-wrap:anywhere;
+}
+#screen-game[data-piece-type="cribbage"] #castle-table{flex:1 1 auto;min-height:0}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.55fr) minmax(0,.95fr);
+  grid-template-rows:auto auto minmax(min-content,1fr) minmax(min-content,1fr);
+  grid-template-areas:"title title title" "score score score" "board crib starter" "board plays plays";
+  align-items:center;gap:.5rem 1.25rem;min-width:0;min-height:0;
+  padding:.65rem!important;overflow-wrap:normal;
+}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel>h3{grid-area:title;text-align:center}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel>p:not(.live-play){grid-area:score;text-align:center;margin:0}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel>.counted-pile{
+  grid-area:crib;justify-self:center;align-items:center;margin:0;
+}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel>.live-play{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4rem;
+  min-width:0;width:100%;max-width:100%;margin:0;text-align:center;overflow-wrap:anywhere;
+}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel>.live-play:nth-of-type(2){grid-area:starter}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel>.live-play:nth-of-type(3){grid-area:plays}
+#screen-game[data-piece-type="cribbage"] .crib-board{
+  grid-area:board;zoom:1;width:100%;max-width:45rem;min-width:0;
+  box-sizing:border-box;justify-self:center;margin:0!important;
+  padding:.5rem .7rem;border-radius:.65rem;
+}
+#screen-game[data-piece-type="cribbage"] .crib-board-track{
+  grid-template-columns:4.25rem repeat(10,minmax(0,1fr));grid-auto-flow:row;
+  align-items:center;gap:1px .25rem;
+}
+#screen-game[data-piece-type="cribbage"] .crib-board-row-label{
+  grid-column:1;grid-row:span 2;font-size:.82rem;line-height:1.1;
+  margin:0;font-weight:800;
+}
+#screen-game[data-piece-type="cribbage"] .crib-hole{min-height:.83rem}
+#screen-game[data-piece-type="cribbage"] .crib-hole::before{width:.48rem;height:.48rem}
+#screen-game[data-piece-type="cribbage"] .crib-peg{width:.72rem;height:.72rem}
+#screen-game[data-piece-type="cribbage"] :is(.crib-board-key,.crib-board-start,.crib-board-finish){font-size:.9rem}
+#screen-game[data-piece-type="cribbage"] .crib-board-caption{font-size:.76rem}
+@media(max-width:720px),(max-height:550px){
+ #screen-game[data-piece-type="cribbage"] #table-seats{
+   grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;
+ }
+ #screen-game[data-piece-type="cribbage"] #table-seats .table-seat{padding:.3rem!important}
+ #screen-game[data-piece-type="cribbage"] #table-seats .table-seat .player-status-header{gap:.3rem}
+ #screen-game[data-piece-type="cribbage"] #table-seats .table-seat-name{font-size:.85rem}
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){
+   grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto auto auto;
+   grid-template-areas:"title title" "score score" "board board" "crib starter" "plays plays";
+   gap:.25rem;padding:.35rem!important;
+ }
+ #screen-game[data-piece-type="cribbage"] .crib-board{max-width:100%;padding:.3rem .4rem}
+ #screen-game[data-piece-type="cribbage"] .crib-board-track{grid-template-columns:3.7rem repeat(10,minmax(0,1fr));gap:0 .12rem}
+ #screen-game[data-piece-type="cribbage"] .crib-hole{min-height:.78rem}
+ #screen-game[data-piece-type="cribbage"] .crib-board-row-label{font-size:.72rem}
+ #screen-game[data-piece-type="cribbage"] :is(.crib-board-key,.crib-board-start,.crib-board-finish){font-size:.75rem}
+ #screen-game[data-piece-type="cribbage"] .crib-board-caption{font-size:.66rem}
+}
+
+/* Pegging awards arrive after the starter and current count. Give them their
+   own reserved row so the score cannot overlap when points are awarded. */
+#screen-game[data-piece-type="cribbage"] #table-seats{border-color:transparent;background:transparent}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){
+  grid-template-rows:auto auto minmax(1.2em,auto) minmax(min-content,1fr) minmax(min-content,1fr);
+  grid-template-areas:"title title title" "score score score" "event event event" "board crib starter" "board plays plays";
+}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel>p:nth-of-type(n+4):not(.live-play){
+  grid-area:event;color:#ffe4a2;font-weight:650;overflow-wrap:anywhere;
+}
+#screen-game[data-piece-type="cribbage"] .crib-board-track{grid-template-columns:5.1rem repeat(10,minmax(0,1fr))}
+#screen-game[data-piece-type="cribbage"] .crib-board-row-label{white-space:nowrap}
+@media(max-width:720px),(max-height:550px){
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){
+   grid-template-rows:auto auto minmax(1.2em,auto) auto auto auto;
+   grid-template-areas:"title title" "score score" "event event" "board board" "crib starter" "plays plays";
+ }
+ #screen-game[data-piece-type="cribbage"] .crib-board-track{grid-template-columns:4.7rem repeat(10,minmax(0,1fr))}
+ #screen-game[data-piece-type="cribbage"] .crib-hole{min-height:.68rem}
+}
+
+/* A longer physical peg board on desktop. The played-card station can
+   reclaim its share of the width when a long pegging sequence is exposed. */
+@media(min-width:721px) and (min-height:551px){
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){
+   grid-template-columns:minmax(0,1.35fr) minmax(0,.44fr) minmax(0,.67fr);
+ }
+ #screen-game[data-piece-type="cribbage"] .crib-board{max-width:65rem}
+ #screen-game[data-piece-type="cribbage"] .crib-hole{min-height:.90rem}
+ #screen-game[data-piece-type="cribbage"] .crib-hole::before{width:.58rem;height:.58rem}
+ #screen-game[data-piece-type="cribbage"] .crib-peg{width:.84rem;height:.84rem}
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>p:nth-of-type(3)>.deal-token:nth-of-type(5)){
+   grid-template-columns:minmax(0,1.15fr) minmax(0,.55fr) minmax(0,.95fr);
+ }
+}
+
+/* Shared status headers: center the physical hand/stock graphic in its
+   allotted area and vertically align the associated name and text.
+   Tiles retain their established compact count badge and board rails keep
+   their existing token-and-score arrangements. */
+#screen-game #tabletop-area :is(.player-status-header,.castle-seat-header) {
+  align-items:center;
+}
+#screen-game #tabletop-area :is(.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat) .status-deck {
+  align-self:center;justify-self:center;
+}
+#screen-game #tabletop-area :is(.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat) .status-deck>.counted-pile{
+  align-items:center;justify-content:center;
+}
+/* The deck itself is a physical item. On roomy desktops compensate for
+   the roster's text zoom so cards back and face share the same dimensions.
+   Compact phone counters remain compact; board and tile symbols retain
+   their separate game-specific scale. */
+@media(min-width:1024px) and (min-height:650px){
+ #screen-game:not([data-piece-type="tile"]) #tabletop-area :is(.hearts-seats,.table-seats,.extra-seats:not(.fg-stable-extra-seats)) :is(.status-deck,.counted-pile)>.counted-deck{
+  zoom:calc(var(--table-card-scale,1) / var(--compact-status-zoom,1));
+ }
+}
+
+/* Cribbage review: different paragraph order in partnership mode must not
+   overlay team information, score, starter, or current pegging sequence. */
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board)>p.fg-crib-starter{grid-area:starter!important}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board)>p.live-play:not(.fg-crib-starter){grid-area:plays!important}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board)>p:nth-of-type(1){grid-area:score!important}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board)>p:nth-of-type(2):not(.live-play){grid-area:team!important}
+#screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board):has(>p:nth-of-type(2):not(.live-play)){
+ grid-template-rows:auto auto auto minmax(1.2em,auto) minmax(min-content,1fr) minmax(min-content,1fr);
+ grid-template-areas:"title title title" "score score score" "team team team" "event event event" "board crib starter" "board plays plays";
+}
+@media(min-width:721px){
+ #screen-game[data-piece-type="cribbage"] #table-seats:has(>.table-seat:nth-child(3)){
+  grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;
+ }
+}
+@media(max-width:720px) and (orientation:portrait){
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board):has(>p:nth-of-type(2):not(.live-play)){
+  grid-template-rows:auto auto auto minmax(1.2em,auto) auto auto auto;
+  grid-template-areas:"title title" "score score" "team team" "event event" "board board" "crib starter" "plays plays";
+ }
+}
+@media(max-width:720px),(max-height:650px){
+ #screen-game[data-piece-type="cribbage"]>header{padding:3px 5px!important;gap:3px!important}
+ #screen-game[data-piece-type="cribbage"]>header>div{gap:3px!important}
+ #screen-game[data-piece-type="cribbage"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="cribbage"]>header .poke-tools select:disabled{display:none}
+ #screen-game[data-piece-type="cribbage"] #tabletop-area{gap:3px;padding:4px!important}
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){gap:.17rem;padding:.3rem!important}
+ #screen-game[data-piece-type="cribbage"] .crib-board{padding:.2rem .3rem}
+ #screen-game[data-piece-type="cribbage"] .crib-board-track{gap:0 .12rem}
+ #screen-game[data-piece-type="cribbage"] .crib-hole{min-height:.55rem}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){
+  grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr) minmax(0,1fr);
+  grid-template-rows:auto auto minmax(1em,auto) minmax(min-content,1fr) minmax(min-content,1fr);
+  grid-template-areas:"title title title" "score score score" "board event event" "board crib starter" "board plays plays";
+ }
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board):has(>p:nth-of-type(2):not(.live-play)){
+  grid-template-rows:auto auto auto minmax(1em,auto) minmax(min-content,1fr) minmax(min-content,1fr);
+  grid-template-areas:"title title title" "score score score" "team team team" "board event event" "board crib starter" "board plays plays";
+ }
+ #screen-game[data-piece-type="cribbage"] #table-seats:has(>.table-seat:nth-child(3)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #screen-game[data-piece-type="cribbage"] .crib-board-track{grid-template-columns:4.2rem repeat(10,minmax(0,1fr))}
+ #screen-game[data-piece-type="cribbage"] .crib-hole{min-height:.48rem}
+ #screen-game[data-piece-type="cribbage"] .crib-board-key{gap:.15rem}
+}
+
+/* Smallest landscape phones: seat rail beside the peg board so the
+   board's entire 121-hole track fits above the permanent hand dock. */
+@media(max-width:599px) and (max-height:400px) and (orientation:landscape){
+ #screen-game[data-piece-type="cribbage"] #tabletop-area{
+  display:grid!important;grid-template-columns:minmax(82px,20%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:3px;
+ }
+ #screen-game[data-piece-type="cribbage"] #table-seats{
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:repeat(2,minmax(0,1fr));gap:2px!important;align-content:stretch;
+ }
+ #screen-game[data-piece-type="cribbage"] #table-seats:has(>.table-seat:nth-child(3)){grid-template-rows:repeat(4,minmax(0,1fr))}
+ #screen-game[data-piece-type="cribbage"] #table-seats>.table-seat{width:100%!important;max-width:100%!important;padding:.15rem!important;min-height:0!important}
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){
+  grid-template-rows:auto auto minmax(1em,auto) minmax(min-content,1fr) minmax(min-content,1fr);
+  grid-template-areas:"board title title" "board score score" "board event event" "board crib starter" "board plays plays";
+ }
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board):has(>p:nth-of-type(2):not(.live-play)){
+  grid-template-rows:auto auto auto minmax(1em,auto) minmax(min-content,1fr) minmax(min-content,1fr);
+  grid-template-areas:"board title title" "board score score" "board team team" "board event event" "board crib starter" "board plays plays";
+ }
+}
+@media(max-width:450px) and (orientation:portrait){
+ #screen-game[data-piece-type="cribbage"] #castle-table>.castle-panel:has(>.crib-board){gap:.1rem;padding:.2rem!important}
+ #screen-game[data-piece-type="cribbage"] .crib-hole{min-height:.48rem}
+}
+
+@media(max-width:599px) and (max-height:400px) and (orientation:landscape){
+ #screen-game[data-piece-type="cribbage"] #table-seats{
+  display:grid!important;grid-auto-flow:row;align-items:stretch;justify-content:stretch;align-content:stretch;
+ }
+ #screen-game[data-piece-type="cribbage"] #table-seats>.table-seat{
+  height:100%!important;min-height:0!important;max-height:100%!important;align-content:center;
+ }
+}
+
+/* Give the smallest landscape Cribbage peg board and seat labels clearance. */
+@media(max-width:599px) and (max-height:400px) and (orientation:landscape){
+ #screen-game[data-piece-type="cribbage"] .crib-board{padding:.1rem .2rem}
+ #screen-game[data-piece-type="cribbage"] .crib-hole{min-height:.43rem}
+ #screen-game[data-piece-type="cribbage"] #table-seats>.table-seat.studio-seat{--seat-pet-size:1.6rem;padding:.1rem!important}
+ #screen-game[data-piece-type="cribbage"] #table-seats>.table-seat.studio-seat>.studio-pet{right:5px!important;top:3px!important}
+}
+@media(max-width:599px) and (max-height:400px) and (orientation:landscape){
+ #screen-game[data-piece-type="cribbage"] .crib-board{zoom:.92!important}
+ #screen-game[data-piece-type="cribbage"] #table-seats>.table-seat .player-status-header{zoom:.87!important}
 }

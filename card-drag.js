@@ -10,6 +10,20 @@
   const hand=()=>$('card-hand-dock')?.querySelector(':scope > .castle-panel')||panels().at(-1);
   const table=()=>panels()[0];
   const within=FGDrag.within;
+  // A card's corners are rendered from data-rank/data-suit, not its inner
+  // artwork. Converting a face to a drag/select button must preserve all
+  // presentation and accessible identity attributes, but not stale controls.
+  function cardAsButton(old) {
+    const button=document.createElement('button');
+    const transient=new Set(['type','disabled','aria-disabled','aria-pressed','draggable','tabindex','data-fg-drag','data-fg-selected','data-fg-draft-key']);
+    for(const {name,value} of old.attributes) {
+      if(!transient.has(name)&&!name.startsWith('on'))button.setAttribute(name,value);
+    }
+    button.type='button';
+    button.append(...old.childNodes);
+    old.replaceWith(button);
+    return button;
+  }
   function bindClick(b,target){FGDrag.bind(b,el=>within(el,target),()=>b.click());}
   function standard(name,setup){
     const original=window[name];if(typeof original!=='function')return;
@@ -157,7 +171,7 @@
     function send(ids,back){if(ids.length)sendAction({type:'pinoStage',round:v.id,turn:v.turn,ids,back});}
     const refresh=()=>visible.forEach((b,i)=>{b.toggleAttribute('data-fg-selected',picked.has(rack[i].id));b.setAttribute('aria-pressed',String(picked.has(rack[i].id)));});
     visible.forEach((old,i)=>{
-      const c=rack[i];let b=old;if(old.tagName!=='BUTTON'){b=document.createElement('button');b.className=old.className;b.innerHTML=old.innerHTML;old.replaceWith(b);visible[i]=b;}
+      const c=rack[i];let b=old;if(old.tagName!=='BUTTON'){b=cardAsButton(old);visible[i]=b;}
       b.type='button';b.onclick=()=>{if(picked.has(c.id))picked.delete(c.id);else if(picked.size+v.selectedPass.length<4)picked.add(c.id);refresh();};
       FGDrag.bind(b,el=>within(el,draft),()=>send(picked.has(c.id)?[...picked]:[c.id],false),()=>picked.has(c.id)?visible.filter((_,j)=>picked.has(rack[j].id)):[b],()=>{picked.clear();refresh();});
     });
@@ -177,12 +191,12 @@
   function golfDrag(v){
     const panel=table(),h=hand(),row=panel.querySelector('[data-back-owner="'+CSS.escape(myPlayerId)+'"] .family-grid');
     const submit=i=>sendAction({type:'familyMove',round:v.id,turn:v.turn,choice:i});
-    const stock=panel.querySelector('.castle-pile-pair .counted-pile'),discard=Array.from(panel.querySelectorAll('.labeled-hand')).find(n=>n.textContent.includes('Discard'))?.querySelector('.castle-card');
+    const stock=panel.querySelector('.castle-pile-pair .counted-pile'),discard=panel.querySelector('.golf-discard-face')||Array.from(panel.querySelectorAll('.labeled-hand')).find(n=>n.textContent.includes('Discard'))?.querySelector('.castle-card');
     const draw=v.choices.findIndex(c=>c.label==='Draw from stock'),take=v.choices.findIndex(c=>c.label.startsWith('Take '));
     if(stock&&draw>=0)FGDrag.bind(stock,hit=>within(hit,h)||within(hit,$('card-hand-dock')),()=>submit(draw));
     if(discard&&take>=0)FGDrag.bind(discard,hit=>within(hit,h)||within(hit,$('card-hand-dock')),()=>submit(take));
     if(v.phase!=='Place card'||!row)return;
-    const drawn=h.querySelector('.castle-row .castle-card'),slots=[...row.querySelectorAll('.castle-card')];
+    const drawn=panel.querySelector('.golf-drawn .castle-card')||h.querySelector('.castle-row .castle-card'),slots=[...row.querySelectorAll('.castle-card')];
     const moves=slots.map((cell,i)=>({cell,i:v.choices.findIndex(c=>c.label==='Replace '+(i<3?'Top ':'Bottom ')+['left','middle','right'][i%3])})).filter(m=>m.i>=0);
     if(drawn)FGDrag.bind(drawn,hit=>moves.find(m=>hit&&m.cell.contains(hit))?.cell||null,cell=>submit(moves.find(m=>m.cell===cell).i));
   }
@@ -323,10 +337,8 @@
         confirm.textContent=draftIds.length?'Play staged cards':'Play selected cards';
       }
       visible.forEach((old,i)=>{
-        const id=ids[i], button=document.createElement('button');
-        button.type='button';button.className=old.className;
-        button.innerHTML=old.innerHTML;button.title=old.title;button.dataset.piece=id;
-        old.replaceWith(button);visible[i]=button;
+        const id=ids[i], button=cardAsButton(old);
+        button.dataset.piece=id;visible[i]=button;
         const group=()=>chosen.includes(id)?chosen:[id];
         button.onclick=()=>{
           if(chosen.length && draftIds.includes(chosen[0])!==draftIds.includes(id))chosen=[];

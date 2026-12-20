@@ -159,7 +159,7 @@ window.addEventListener('DOMContentLoaded', () => {
   ["Winner medals", "Open Scrapbook to replay an earned medal. In the seven-second winner scene the medal rises first. Confetti, petals or balloons in their themed scenes start at 0.65 seconds and clear before the scene closes."],
   [
     "Seat mascots",
-    "Everyone starts with free Smiley. Adopt a mascot for 200,000 Family Coins to replace it. Unequip all purchased mascots to restore Smiley. Choose Equip or Unequip to equip up to four in a horizontal row, each at full single-mascot size. Everyone sees the group. Only you see its encouragement. About every 90–150 seconds, one randomly chosen equipped mascot speaks for seven seconds."
+    "Everyone starts with free Smiley. Adopt a mascot for 200,000 Family Coins to replace it. Unequip all purchased mascots to restore Smiley. Choose Equip or Unequip to equip up to four in a horizontal row, each at full single-mascot size. Everyone sees the group. Only you see your encouragement popups. About every 90–150 seconds, the free Smiley speaks for seven seconds, regardless of equipped mascots."
   ],
   [
     "Achievement cheers",
@@ -167,7 +167,7 @@ window.addEventListener('DOMContentLoaded', () => {
   ],
   [
     "What you’ll see",
-    "Timed encouragement and achievements use the same large, responsive mascot and speech bubble. One of your equipped mascots is randomly selected for each seven-second visit. Each achievement cycles through 16 appropriate lines. With motion paused, you still see the words."
+    "Timed encouragement and achievements always use Smiley with a responsive speech bubble, regardless of equipped mascots. Each achievement cycles through 16 appropriate lines. With motion paused, you still see the words."
   ]
 ]) {
       cardElement(parent,'h4',heading);

@@ -147,6 +147,7 @@
         ),
       );
     },
+    rooms, people, objects,
     display: (t) =>
       rooms.map(
         (v, i) =>

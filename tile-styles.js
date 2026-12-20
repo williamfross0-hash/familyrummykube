@@ -160,7 +160,7 @@
     const board = $('castle-table');
     if (!board.hidden && area.clientHeight && !tableGames.get(gameState.mode)?.domino) {
       const fits = () => [area, dock].every(el => el.hidden ||
-        (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1));
+        (el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth));
       const current = Number(screen.style.getPropertyValue('--layout-zoom')) || 1;
       const limit = Math.min(1.4, Math.max(1, Math.sqrt(window.tableSizingArea(screen) / 1250000)));
       const key = [gameState.mode, gameState.roundNumber, innerWidth, innerHeight,
@@ -195,14 +195,13 @@
       }
     } else if (tableGames.get(gameState.mode)?.domino) {
       const rack = $('card-hand-dock');
-      const counter = screen.querySelector('.domino-count');
-      if (!counter) return;
-      const seat = counter.parentElement;
+      const counters = [...screen.querySelectorAll('.domino-seats .domino-count')];
+      if (!counters.length) return;
       const area = $('tabletop-area');
       const chain = screen.querySelector('.domino-chain');
-      const fitsSeat = () => counter.getBoundingClientRect().width <= seat.getBoundingClientRect().width &&
-        (!chain || (area.scrollHeight <= area.clientHeight + 1 && area.scrollWidth <= area.clientWidth + 1));
-      const signature = [scale, rack.querySelectorAll('.domino-piece').length, seat.clientWidth, chain?.childElementCount, area.clientHeight].join('/');
+      const fitsSeat = () => counters.every(counter => counter.getBoundingClientRect().width <= counter.parentElement.getBoundingClientRect().width) &&
+        (!chain || (area.scrollHeight <= area.clientHeight && area.scrollWidth <= area.clientWidth));
+      const signature = [scale, rack.querySelectorAll('.domino-piece').length, counters.map(counter=>counter.parentElement.clientWidth).join(','), chain?.childElementCount, area.clientHeight].join('/');
       fit(rack, '--domino-fit', signature, screen, fitsSeat);
     }
   };

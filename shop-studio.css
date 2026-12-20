@@ -111,7 +111,6 @@
 .cheer-pet img {display:block;width:100%;height:100%;object-fit:contain}
 @media(prefers-reduced-motion:no-preference){
   .mascot-cheer[data-still=false] {animation:cheer-arrive .36s cubic-bezier(.2,.9,.32,1.28)}
-  .mascot-cheer[data-still=false] img {content:var(--animal-motion-image,normal)}
 }
 @keyframes cheer-arrive {from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @media(max-width:600px),(max-height:500px){
@@ -390,4 +389,54 @@
 #screen-game :is(.hearts-seats,.extra-seats,.at-seats,.disc-player,.candy-seat,.word-side > [data-back-owner],.estate-player-name),
 #screen-game:not([data-piece-type="tile"]) .table-seats {
   zoom:var(--compact-status-zoom,1);
+}
+
+/* Owner-specific visual placement, without changing turn order, array indexes
+   or the underlying DOM order used by card and seat interactions. */
+#screen-game [data-fg-seat-order="first"]{order:-1!important}
+#screen-game [data-fg-seat-order="last"]{order:1!important}
+
+#screen-game [data-fg-seat-order="ranked"]{order:var(--fg-seat-rank,0)!important}
+
+/* Independent status rosters fill the available region, not the boxes.
+   Existing responsive seat dimensions are captured before anchoring. */
+#screen-game [data-fg-seat-anchor="horizontal"]{
+  display:flex!important;flex-flow:row wrap!important;justify-content:flex-end!important;
+  align-items:stretch;box-sizing:border-box;width:100%!important;max-width:none!important;
+  min-width:0;margin-inline:0!important;
+}
+#screen-game [data-fg-seat-anchor="horizontal"]>[data-fg-seat-order]{
+  --fg-seat-fit:min(var(--fg-seat-width),calc((100% - (var(--fg-seat-columns,1) - 1) * var(--fg-seat-gap,0px)) / var(--fg-seat-columns,1)));
+  box-sizing:border-box;flex:0 1 var(--fg-seat-fit)!important;
+  width:var(--fg-seat-fit)!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;min-height:var(--fg-seat-height);
+  margin-inline:0!important;
+}
+#screen-game [data-fg-seat-anchor="horizontal"]>[data-fg-seat-local]{margin-inline-end:auto!important}
+#screen-game [data-fg-seat-anchor="vertical"]{
+  display:flex!important;flex-flow:column nowrap!important;justify-content:flex-start!important;
+  align-self:stretch;min-height:0;
+}
+#screen-game [data-fg-seat-anchor="vertical"]>[data-fg-seat-order]{
+  box-sizing:border-box;flex:0 1 var(--fg-seat-height)!important;
+  height:var(--fg-seat-height)!important;min-height:0;
+  margin-block:0!important;
+}
+#screen-game [data-fg-seat-anchor="vertical"]>[data-fg-seat-local]{margin-block-start:auto!important}
+
+/* The original roster size is a preferred size, not permission to consume
+   an entire half of the felt. Cap generic horizontal card-game panels at
+   a practical content width; smaller measured seats retain their size.
+   Dedicated board rails, individual domino sizing, and tile racks are not
+   changed by this rule. Allow extra width when multiple mascots are shown. */
+@media(min-width:951px) and (min-height:750px){
+ #screen-game:not([data-piece-type="tile"]) [data-fg-seat-anchor="horizontal"]:is(.hearts-seats,.extra-seats:not(.domino-seats),.table-seats,.skipbo-players,.special-seats)>[data-fg-seat-order]{
+  --fg-generic-seat-cap:clamp(12rem,22vw,23rem);
+  width:min(var(--fg-seat-fit),var(--fg-generic-seat-cap))!important;
+  flex-basis:min(var(--fg-seat-fit),var(--fg-generic-seat-cap))!important;
+  min-height:0!important;
+ }
+ #screen-game[data-wide-mascots]:not([data-piece-type="tile"]) [data-fg-seat-anchor="horizontal"]:is(.hearts-seats,.extra-seats:not(.domino-seats),.table-seats,.skipbo-players,.special-seats)>[data-fg-seat-order]{
+  --fg-generic-seat-cap:clamp(14rem,25vw,26rem);
+ }
 }

@@ -86,7 +86,9 @@
     ['havana','Havana Mosaic','#e3d9a7','#685642','Mosaic glass','life-art/havana']
   ];
   function skin(el,t){
+    el.style.removeProperty('--fg-grid-scene');
     if (paintCartoonBoard(el,t[0])) return;
+    if(t[5].startsWith('life-art/'))el.style.setProperty('--fg-grid-scene','url("'+t[5]+'-road.webp")');
     el.style.setProperty('--estate-scene','url("'+t[5]+'.webp")');
     el.style.setProperty('--estate-dark',t[3]);el.style.setProperty('--go-surface',t[2]);
   }
@@ -152,6 +154,12 @@
       gameState.players.forEach((p,i)=>{
         const row=cardElement(side,'div','','disc-player');row.dataset.backOwner=p.id;bowl(row,i+1);
         cardElement(row,'strong',p.name);cardElement(row,'span',color[i+1]+' · '+t.taken[i]+' captured');
+        if(t.taken[i]){
+          const captured=cardElement(row,'span','','go-captured-pile');
+          captured.setAttribute('role','img');captured.setAttribute('aria-label',p.name+' captured '+t.taken[i]+' '+color[2-i].toLowerCase()+' stones');
+          for(let k=0;k<Math.min(3,t.taken[i]);k++)stone(captured,2-i);
+          cardElement(captured,'small',String(t.taken[i]),'go-captured-count');
+        }
         if(p===me&&v.choices.some(m=>typeof m.target==='number')&&!isHostDisconnected){
           const piece=row.querySelector('.go-stone');
           FGDrag.bind(piece,el=>{

@@ -147,10 +147,55 @@ const {current,skin}=editionLooks.get(id);
     return board;
   }
 
+    function cluePawn(el,seat){
+      const figure=A.el(el,"div","","clue-pawn");
+      figure.style.setProperty("--clue-piece-x",seat%3*50+"%");
+      figure.style.setProperty("--clue-piece-y",Math.floor(seat/3)*100+"%");
+      figure.setAttribute("role","img");
+      figure.setAttribute("aria-label",gameState.players[seat].name+" detective");
+      figure.title=gameState.players[seat].name;
+      return figure;
+    }
+    function clueEvidence(panel,cards,notes){
+      const group=A.el(panel,"div","","clue-evidence");
+      A.el(group,"h4","Your evidence");
+      const hand=A.el(group,"div","","clue-evidence-hand");
+      cards.forEach(name=>{
+        const card=A.el(hand,"div","","clue-evidence-card");
+        const category=cfg.people.includes(name)?"Suspect":cfg.objects.includes(name)?"Object":"Room";
+        A.el(card,"small",category);
+        A.el(card,"strong",name);
+      });
+      if(notes?.length){
+        const found=A.el(group,"div","","clue-deductions");
+        A.el(found,"h4","Ruled out");
+        const list=A.el(found,"div","","clue-deduction-list");
+        [...new Set(notes)].forEach(note=>A.el(list,"span",note));
+      }
+    }
     function show(el, t, s = 0) {
       const grid = A.el(el, "div", "", "classic-grid");
       grid.style.setProperty("--classic-cols", cfg.cols);
       grid.dataset.mode = id;
+      if(id==="clue"){
+        cfg.rooms.forEach((name,i)=>{
+          const cell=A.el(grid,"span","","clue-room");cell.dataset.edCell=i;
+          // The generated artwork has slightly unequal row boundaries. Crop
+          // each room to its actual interior rather than showing a neighbor.
+          const edgeX=[0,418,837,1254],edgeY=[0,394,817,1254],col=i%3,row=Math.floor(i/3);
+          for(const [axis,edges,n] of [["x",edgeX,col],["y",edgeY,row]]){
+            const start=edges[n]+2,length=edges[n+1]-edges[n]-4;
+            cell.style.setProperty("--clue-room-"+axis,start/(1254-length)*100+"%");
+            cell.style.setProperty("--clue-room-size-"+axis,1254/length*100+"%");
+          }
+          const occupants=t.pos.flatMap((p,j)=>p===i?[j]:[]);
+          cell.setAttribute("aria-label",name+(occupants.length?" · "+occupants.map(j=>gameState.players[j].name).join(", "):""));
+          A.el(cell,"strong",name,"clue-room-label");
+          const figures=A.el(cell,"div","","clue-pawns");
+          occupants.forEach(j=>cluePawn(figures,j));
+        });
+        return grid;
+      }
       cfg.display(t, s).forEach((label, i) => {
         const cell = A.el(grid, "span", label);cell.dataset.edCell=i;
         const occupied =
@@ -257,7 +302,7 @@ Object.assign(tableGames.get(id),{
           panel = cardPanel(root, title);
         skin(panel, theme);
         panel.classList.add("classic-panel");
-        A.el(panel, "strong", gameState.players[active].name + " · " + v.phase);
+        if(id!=="clue")A.el(panel, "strong", gameState.players[active].name + " · " + v.phase);
         A.el(panel, "small", theme[1]);
         let tableBoard=boardMap(panel, id, t, s);
         if (["clue","labyrinth"].includes(id)) tableBoard=show(panel, t, active);
@@ -282,10 +327,11 @@ Object.assign(tableGames.get(id),{
               t.found[active] +
               "/3",
           );
-        if (v.evidence)
-          A.text(panel, "Your evidence · " + v.evidence.join(", "));
-        if (v.notes)
-          A.text(panel, "Ruled out · " + [...new Set(v.notes)].join(", "));
+        if(id==="clue"&&v.evidence)clueEvidence(panel,v.evidence,v.notes);
+        else {
+          if(v.evidence)A.text(panel,"Your evidence · "+v.evidence.join(", "));
+          if(v.notes)A.text(panel,"Ruled out · "+[...new Set(v.notes)].join(", "));
+        }
         if (t.hands)
           A.text(
             panel,
@@ -365,8 +411,9 @@ Object.assign(tableGames.get(id),{
             if(child!==stage&&child!==tools&&child!==tableBoard)tools.append(child);
           }
           FGBoardTable.surround(stage,tableBoard,gameState.players,s,active,(heading,i)=>{
-            const img=A.el(heading,"img");img.src="classics-art/"+id+"-piece-"+panel.dataset.finish+".webp";img.alt="";
-          },null,null,{detail:i=>t.totals?String(t.totals[i])+" points":id==="sorry"?t.pawns[i].filter(v=>v===64).length+" home":id==="labyrinth"?t.found[i]+"/3 treasures":id==="clue"?"Room "+(t.pos[i]+1):""});
+            if(id==="clue")cluePawn(heading,i);
+            else {const img=A.el(heading,"img");img.src="classics-art/"+id+"-piece-"+panel.dataset.finish+".webp";img.alt="";}
+          },null,null,{detail:i=>t.totals?String(t.totals[i])+" points":id==="sorry"?t.pawns[i].filter(v=>v===64).length+" home":id==="labyrinth"?t.found[i]+"/3 treasures":id==="clue"?cfg.rooms[t.pos[i]]:""});
           const status=A.el(tools,'strong',gameState.players[active].name+' · '+v.phase);tools.prepend(status);
           FGBoardTable.tools(stage,tools);
         }

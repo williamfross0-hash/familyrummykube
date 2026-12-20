@@ -92,7 +92,7 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
 (()=>{
  const shop=$('modal-shop'),content=$('shop-content');
  const guide=$('help-panel-howto');
- if(guide){const p=document.createElement('p');p.textContent='Family editions list their rule changes in the lobby. Choose Sets for this game to visit its shop section. Each shop category shows items your profile owns first. Use Owned for all your sets or Equipped for the set currently in use. Select Try on table to see full-size artwork.';guide.append(p);}
+ if(guide){const p=document.createElement('p');p.textContent='Family editions list their rule changes in the lobby. Choose Shop to visit the current game’s shop section. Each shop category shows items your profile owns first. Use Owned for all your sets or Equipped for the set currently in use. Select Try on table to see full-size artwork.';guide.append(p);}
  const picker=document.createElement('select');picker.setAttribute('aria-label','Filter shop items');
  for(const [value,label] of [['all','All items'],['owned','Owned'],['equipped','Equipped']])picker.add(new Option(label,value));
  const label=document.createElement('label');label.className='family-tool-link';label.append('Show ',picker);content.before(label);
@@ -117,7 +117,7 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
  }
  picker.onchange=filter;new MutationObserver(filter).observe(content,{childList:true,subtree:true});
  new MutationObserver(filter).observe(shop,{attributes:true,attributeFilter:['data-section','class']});
- const shortcut=document.createElement('button');shortcut.type='button';shortcut.textContent='Sets for this game';shortcut.className='castle-action';$('btn-open-shop-lobby').after(shortcut);
+ const shortcut=document.createElement('button');shortcut.type='button';shortcut.textContent='Shop';shortcut.className='castle-action';$('btn-open-shop-lobby').after(shortcut);
  const note=document.createElement('p');note.className='text-sm text-amber-100';$('lobby-mode-badge').parentElement.after(note);
  window.updateEditionLobby=mode=>{
   const tab=document.querySelector('[data-shop-tab="sets-'+CSS.escape(mode)+'"]');shortcut.hidden=!tab;

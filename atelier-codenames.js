@@ -67,11 +67,11 @@
       const t=v.table;const board=A.el(stage,'div','','at-words');t.words.forEach((w,i)=>{
         const k=A.key(i%5,i/5|0),c=t.revealed[i]??v.intel?.[i];
         const b=A.el(board,stage.inert?'div':'button',w,'at-word');b.disabled=!sites.includes(k)||isHostDisconnected;b.onclick=()=>pick(k);
-        if(c!=null){b.dataset.agent=c;A.el(b,'small',(t.revealed[i]===null?'Key · ':'')+['Red','Blue','Civilian','Assassin'][c]);}
+        if(c!=null){b.dataset.agent=c;const revealed=t.revealed[i]!==null&&t.revealed[i]!==undefined;if(revealed)b.dataset.revealed='true';A.el(b,'small',(revealed?'Revealed · ':'Key · ')+['Red','Blue','Civilian','Assassin'][c]);}
       });
       if(!side)return;
-      A.text(side,'Agents left · Red '+t.remaining[0]+' / Blue '+t.remaining[1]);
-      A.text(side,'Red spymaster · '+gameState.players[0].name+' / Blue spymaster · '+gameState.players[1].name);
+      const counts=A.el(side,'div','','at-agent-counts');
+      ['Red','Blue'].forEach((team,i)=>{const item=A.el(counts,'div','','at-agent-count');item.dataset.team=team.toLowerCase();A.el(item,'small',team+' left');A.el(item,'strong',String(t.remaining[i]));});
       if(t.clue)A.text(side,'Clue · '+t.clue+' '+(t.number===10?'unlimited':t.number)+' · '+t.guesses+' guessed');
       if(v.phase==='Give a clue'&&v.choices.length){const form=A.el(side,'form');const label=A.el(form,'label','One-word clue '),input=A.el(label,'input');input.required=true;input.maxLength=32;
         if(draftTurn!==v.id+'/'+v.turn){draftTurn=v.id+'/'+v.turn;draftWord='';draftCount=1;}input.value=draftWord;input.oninput=()=>draftWord=input.value;

@@ -4,7 +4,7 @@ import statistics
 import time
 from playwright.sync_api import sync_playwright
 
-base = os.getenv('FAMILY_GAMES_URL','https://williamfross0-hash.github.io/familyrummykube/')
+base = os.getenv('FAMILY_GAMES_URL','https://williamfross0-hash.github.io/familygamesadv/')
 samples = []
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch()

@@ -97,3 +97,27 @@ require('./tile-undo-order.cjs');
 require('./board-roll-pause.cjs');
 
 require('./active-turn.cjs');
+
+// Interactive hand-card conversion retains the face's CSS corner metadata.
+{
+  const drag=read('card-drag.js');
+  const helper=drag.match(/function cardAsButton\(old\) \{[\s\S]*?\n  \}/)?.[0];
+  assert(helper,'Missing card button conversion');
+  const attrs=new Map();
+  const child={art:true};let replacement;
+  const fake={attributes:[{name:'class',value:'castle-card red'},{name:'data-rank',value:'J'},{name:'data-suit',value:'♥'},{name:'aria-label',value:'jack of hearts'},{name:'data-fg-drag',value:''},{name:'disabled',value:''}],childNodes:[child],replaceWith(b){replacement=b;}};
+  const b=vm.runInNewContext('('+helper+')(old)',{old:fake,document:{createElement(){return {setAttribute(k,v){attrs.set(k,v);},append(...children){this.children=children;}};}}});
+  assert.equal(b,replacement);
+  assert.equal(attrs.get('data-rank'),'J');
+  assert.equal(attrs.get('data-suit'),'♥');
+  assert.equal(attrs.get('aria-label'),'jack of hearts');
+  assert.equal(b.children[0],child);
+  assert.equal(attrs.has('disabled'),false);
+  assert.equal(attrs.has('data-fg-drag'),false);
+  assert.equal((drag.match(/cardAsButton\(old\)/g)||[]).length,3);
+  console.log('PASS selectable card face rank, suit and artwork preserved');
+}
+
+require('./smiley-cheer.cjs');
+
+require('./local-seat-order.cjs');

@@ -29,3 +29,13 @@
   .sol-wrap details,.sol-status {margin:.15rem 0}
   .sol-lane {--step:clamp(10px,calc((100dvh - 33cqw - 168px)/var(--spread-units)),28px)}
 }
+
+/* Keep the actual tableau in bounds on short landscape screens; preserve desktop layout. */
+@media (orientation:landscape) and (max-height:540px) {
+ #screen-solitaire .sol-wrap header {gap:.25rem; padding:.18rem .25rem; font-size:.76rem; line-height:1.15;}
+ #screen-solitaire .sol-wrap h1 {font-size:1.05rem; line-height:1.15;}
+ #screen-solitaire .sol-actions {gap:.2rem; margin-left:auto;}
+ #screen-solitaire .sol-actions button {font-size:.73rem; line-height:1.15; padding:.28em .42em; min-height:40px; min-width:44px;}
+ #screen-solitaire .sol-wrap details {font-size:.76rem; line-height:1.2; margin:.15rem 0;}
+ #screen-solitaire .sol-status {font-size:.76rem; line-height:1.2; min-height:2.4em; margin:.15rem 0;}
+}

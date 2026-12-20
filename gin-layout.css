@@ -1,0 +1,89 @@
+/* Gin Rummy: equal compact hand-count boxes, a single shared stock and stable discard station. */
+#screen-game[data-piece-type="gin"] #table-seats{
+ flex:none;align-items:stretch;background:transparent;border-color:transparent;gap:clamp(5px,1vw,12px);padding:5px;
+}
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats>.table-seat{
+ width:min(var(--fg-seat-fit,21rem),21rem)!important;flex-basis:min(var(--fg-seat-fit,21rem),21rem)!important;
+ height:auto!important;min-height:0!important;padding:.55rem!important;
+ display:flex;align-items:center;justify-content:center;
+}
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .player-status-header{
+ display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1.8rem auto auto;
+ align-items:center;align-content:center;justify-content:start;gap:.2rem .65rem;width:100%;min-height:0;
+}
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .player-status-header>.status-deck{
+ grid-column:1;grid-row:1/4;align-self:center;margin:0 .25rem 0 0;
+}
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .table-seat-name{
+ grid-column:2;grid-row:2;font-size:1.02rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere;align-self:center;
+}
+#screen-game[data-piece-type="gin"] #table-seats .gin-seat-score{grid-column:2;grid-row:3;font-size:.9rem;line-height:1.2}
+#screen-game[data-piece-type="gin"] #castle-table{display:flex;flex:1 1 auto;min-height:0;min-width:0}
+#screen-game[data-piece-type="gin"] #castle-table>.castle-panel{display:flex;flex-flow:column;flex:1;min-width:0;min-height:0;gap:.3rem}
+#screen-game[data-piece-type="gin"] #castle-table>.castle-panel>p{margin:0;text-align:center;overflow-wrap:anywhere}
+#screen-game[data-piece-type="gin"] #castle-table .castle-pile-summary{
+ display:flex;align-items:center;justify-content:center;gap:clamp(.55rem,2vw,1.5rem);
+ margin:auto;max-width:100%;padding:.3rem;
+}
+#screen-game[data-piece-type="gin"] .gin-discard-pile{
+ display:flex;flex-flow:column;align-items:center;justify-content:center;gap:.2rem;min-width:0;
+}
+#screen-game[data-piece-type="gin"] .gin-pile-label{font-size:.8rem;font-weight:650}
+#screen-game[data-piece-type="gin"] .gin-empty-discard{
+ box-sizing:border-box;width:var(--piece-width,2.75rem);height:var(--piece-height,3.8rem);zoom:var(--table-card-scale,1);
+ border:1px dashed #b9d1b6;border-radius:.4rem;
+}
+#screen-game[data-piece-type="gin"] #castle-table>.castle-panel>.castle-row{justify-content:center;margin-block:0}
+#screen-game[data-piece-type="gin"] #castle-table>.castle-panel>.castle-row:has(>.castle-action){margin-block-end:.6rem}
+#screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;
+ align-content:start;align-items:center;gap:.18rem .4rem;min-height:0!important;
+}
+#screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel>h3{grid-column:1;grid-row:1;min-width:0;min-block-size:0;margin:0}
+#screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{
+ grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0;
+}
+#screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel>.dock-cards{
+ grid-column:1/-1;grid-row:2;justify-content:center;margin-block:0!important;margin-inline:auto!important;
+}
+#screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel>.dock-details{
+ grid-column:1/-1;grid-row:3;margin-block:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.25rem .6rem;
+}
+#screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel>.dock-details>p{margin:0;overflow-wrap:anywhere}
+#screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel>.dock-details>.hand-action-slot{margin:0}
+@media(max-width:600px) and (min-height:551px){
+ #screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats:not(:has(>.table-seat:nth-child(3)))>.table-seat{
+  width:calc((100% - var(--fg-seat-gap,10px))/2)!important;
+  flex-basis:calc((100% - var(--fg-seat-gap,10px))/2)!important;padding:.35rem!important;
+ }
+ #screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .player-status-header{gap:.12rem .35rem;grid-template-rows:1.4rem auto auto}
+ #screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .table-seat-name{font-size:1rem}
+ #screen-game[data-piece-type="gin"] #table-seats .gin-seat-score{font-size:.86rem}
+ #screen-game[data-piece-type="gin"] #castle-table .castle-pile-summary{gap:.55rem;padding:.15rem}
+ #screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{flex-wrap:wrap;justify-content:flex-end;max-width:7rem}
+}
+
+/* Once the duplicate stock disappears, both status headers use exactly the
+   same side-by-side layout. The name and score remain adjacent. */
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .player-status-header{
+ grid-template-columns:auto minmax(0,1fr)!important;
+ grid-template-rows:minmax(1.5rem,1fr) min-content min-content minmax(.1rem,1fr)!important;
+}
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .player-status-header>.status-deck{grid-column:1!important;grid-row:1/5!important}
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .table-seat-name{grid-column:2!important;grid-row:2!important}
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .gin-seat-score{grid-column:2!important;grid-row:3!important}
+@media(max-width:600px) and (min-height:551px){
+ #screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats:not(:has(>.table-seat:nth-child(3))) .status-deck .counted-deck{
+  width:var(--piece-width,2.75rem)!important;height:var(--piece-height,3.8rem)!important;
+  min-width:0;max-width:none!important;max-height:none!important;
+  zoom:calc(var(--table-card-scale,1)/var(--compact-status-zoom,1))!important;
+ }
+ #screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .table-seat-name{font-size:clamp(12px,3.3vw,14px)}
+ #screen-game[data-piece-type="gin"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{max-width:none;flex-wrap:nowrap;gap:.25rem}
+ #screen-game[data-piece-type="gin"] #card-hand-dock .fg-hand-sorts>button{padding:.35rem .4rem;min-height:2.1rem;font-size:.8rem}
+}
+
+/* Compact control header and partnership status grid. */
+@media(max-height:400px) and (orientation:landscape){#screen-game[data-piece-type="gin"]>header{padding:2px 4px!important;gap:2px!important}#screen-game[data-piece-type="gin"]>header>div,#screen-game[data-piece-type="gin"]>header .poke-tools{gap:2px!important}#screen-game[data-piece-type="gin"]>header :is(button,select){font-size:10.5px!important;min-height:22px!important;padding:2px 4px!important;line-height:1.1!important}#screen-game[data-piece-type="gin"]>header .poke-tools select:disabled{display:none}#screen-game[data-piece-type="gin"]{--fg-dock-height:clamp(5rem,28dvh,7rem)!important}#screen-game[data-piece-type="gin"] #tabletop-area{gap:2px!important;padding:2px!important}}
+@media(max-width:700px){#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats:has(>.table-seat:nth-child(3)){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px!important}#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats:has(>.table-seat:nth-child(3))>.table-seat{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;flex:none!important}#screen-game[data-piece-type="gin"] .table-seat.studio-seat>.studio-pet{right:7px!important;top:4px!important}}@media(max-width:700px) and (orientation:landscape){#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats:has(>.table-seat:nth-child(3)){grid-template-columns:repeat(4,minmax(0,1fr))}}#screen-game[data-piece-type="gin"] .table-seat.studio-seat>.studio-pet{right:8px!important;top:5px!important}
+@media(max-width:700px) and (orientation:portrait){#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats:has(>.table-seat:nth-child(3)){display:grid!important;grid-auto-flow:row!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto auto!important;align-content:center!important;justify-items:stretch!important}#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats:has(>.table-seat:nth-child(3))>[data-fg-seat-local]{order:999!important;margin:0!important}#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats:has(>.table-seat:nth-child(3))>.table-seat{grid-column:auto!important;grid-row:auto!important;justify-self:stretch!important}}

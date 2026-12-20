@@ -447,3 +447,419 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
     margin-block:0;
   }
 }
+
+/* Chicken Foot is a connected domino tree, not independent text-labelled rows. */
+#screen-game #castle-table > .fg-domino-table:has(> .chicken-branches) {
+  display:flex;flex-direction:column;min-width:0;gap:.35rem;
+}
+#screen-game #castle-table > .fg-domino-table > .chicken-branches {
+  position:relative;display:block;container-type:size;
+  width:100%;min-height:min(27dvh,190px);flex:1 1 190px;
+  align-self:stretch;margin:0!important;overflow:hidden;
+  --foot-unit:min(calc((100cqw - 12px) / var(--foot-width)),calc((100cqh - 12px) / var(--foot-height)),calc(1.75rem * 2 * var(--domino-fit,1)));
+}
+#screen-game .chicken-branches > :is(.chicken-table-tile,.chicken-toe-slot,.chicken-link) {
+  position:absolute;left:calc(50% + var(--foot-x) * var(--foot-unit));top:calc(50% + var(--foot-y) * var(--foot-unit));
+  transform:translate(-50%,-50%) rotate(var(--foot-angle));margin:0;zoom:1!important;
+  box-sizing:border-box;width:calc(2 * var(--foot-unit));height:var(--foot-unit);
+}
+#screen-game .chicken-branches > .chicken-table-tile {
+  border-radius:calc(var(--foot-unit) * .10);padding:0;
+}
+#screen-game .chicken-branches .pip-half {padding:calc(var(--foot-unit) * .075)}
+#screen-game .chicken-branches .domino-pip {
+  width:calc(var(--foot-unit) * .16);height:calc(var(--foot-unit) * .16);
+  box-shadow:0 0 0 calc(var(--foot-unit) * .026) #fff,0 0 calc(var(--foot-unit) * .038) calc(var(--foot-unit) * .032) #241c1570;
+}
+#screen-game .chicken-branches > .chicken-toe-slot {
+  border:1px dashed #c7e7c540;border-radius:calc(var(--foot-unit) * .09);background:#133c2f20;
+}
+#screen-game .chicken-branches > .chicken-toe-slot.chicken-legal {border-color:#ffdb7380}
+#screen-game .chicken-branches > button.chicken-toe-slot {border-color:#ffdb73;cursor:pointer}
+#screen-game .chicken-branches > .chicken-link {
+  width:calc(var(--foot-gap) * var(--foot-unit));height:2px;background:#c7e7c580;pointer-events:none;
+}
+#screen-game .chicken-boneyard {display:inline-flex;align-items:center;gap:.4rem;padding:.15rem .3rem;background:transparent;border:0}
+@media(max-width:600px) {
+  #screen-game #castle-table > .fg-domino-table > .chicken-branches {min-height:25dvh;flex-basis:25dvh}
+}
+
+/* Concentration is a 24-card tabletop board, with a full-sized centered
+   memory grid and the actions at its lower right instead of an empty rack. */
+#screen-game:not(.hidden):has(.fg-memory-table) {
+  display:grid;height:100dvh;min-height:0;grid-template:"header" auto "board" minmax(0,1fr)/minmax(0,1fr)!important;
+}
+#screen-game:has(.fg-memory-table)>header {grid-area:header}
+#screen-game:has(.fg-memory-table) :is(#tabletop-area,#castle-table) {display:contents!important}
+#screen-game .fg-memory-table {
+  grid-area:board;min-width:0;min-height:0;max-height:none;display:flex;flex-direction:column;width:100%;height:100%;overflow:visible;padding:8px;box-sizing:border-box;zoom:1!important;
+}
+.fg-memory-stage {flex:1;min-width:0;min-height:0;container-type:size;display:grid;place-items:center}
+#screen-game .fg-memory-table .fg-board-field>.memory-grid {
+  --memory-columns:6;--memory-rows:4;--memory-gap:clamp(2px,.75cqw,8px);
+  --memory-ratio:1.4;
+  --memory-card-w:min(calc((100cqw - (var(--memory-columns) - 1)*var(--memory-gap))/var(--memory-columns)),calc((100cqh - (var(--memory-rows) - 1)*var(--memory-gap))/var(--memory-rows)/var(--memory-ratio)));
+  display:grid;grid-template-columns:repeat(var(--memory-columns),var(--memory-card-w));grid-template-rows:repeat(var(--memory-rows),calc(var(--memory-card-w)*var(--memory-ratio)));
+  width:max-content;max-width:100%;margin:0;gap:var(--memory-gap);justify-content:center;
+}
+#screen-game .fg-memory-table .memory-grid>.extra-cell {
+  box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;flex:none;white-space:normal;padding:2px;position:relative;
+  border-radius:5px;
+}
+.memory-piece[data-memory-state="down"],.deal-flight .memory-piece[data-memory-state="down"] {
+  background:var(--memory-back,linear-gradient(135deg,#314e80,#172a4d)) center/cover!important;
+  border:3px solid #ece4d2!important;box-shadow:inset 0 0 0 1px #141e2b,0 2px 4px #0006;
+}
+.memory-piece[data-memory-state="up"],.deal-flight .memory-piece[data-memory-state="up"] {
+  background:linear-gradient(140deg,#fff9e8,#e6d6b7)!important;color:#302416!important;
+  border:2px solid #ad9569!important;box-shadow:inset 0 0 0 2px #fff8,0 2px 5px #0006;
+}
+.memory-piece[data-memory-state="up"] img {width:90%;height:75%;object-fit:contain;pointer-events:none}
+.memory-caption {font:bold clamp(8px,1.4vmin,15px)/1.1 Georgia,serif;text-transform:capitalize;pointer-events:none}
+#screen-game .fg-memory-table .memory-grid>[data-memory-state="collected"] {border:1px dashed #abd9b933;background:transparent;box-shadow:none;pointer-events:none}
+#screen-game .fg-memory-table .memory-grid>button:enabled:hover {outline:3px solid #ffdc75;outline-offset:-3px}
+#screen-game[data-piece-type]:not([data-piece-type="tile"]):has(.fg-memory-table) #card-hand-dock:not([hidden]):not(:has(.at-table,.classic-panel)) {
+  position:absolute!important;grid-area:auto!important;left:var(--fg-dock-left,75%);right:auto;bottom:var(--fg-dock-bottom,4px);top:auto;
+  width:var(--fg-dock-width,24%)!important;height:auto!important;min-height:0!important;max-height:var(--fg-rail-height,90dvh)!important;flex:0 1 auto!important;
+  border:1px solid #b49a68;border-radius:9px;box-sizing:border-box;z-index:5;padding:.35rem!important;
+  overflow:auto!important;scrollbar-gutter:auto;overscroll-behavior:contain;min-width:0;
+}
+#screen-game:has(.fg-memory-table) #card-hand-dock .stable-card-panel {min-height:0;max-width:100%;padding:.35rem;margin:0}
+#screen-game:has(.fg-memory-table) #card-hand-dock .dock-cards {display:none}
+#screen-game:has(.fg-memory-table) #card-hand-dock .dock-controls {min-height:0;max-height:none;height:auto;overflow:visible}
+#screen-game:has(.fg-memory-table) #card-hand-dock .dock-controls .castle-row {flex-wrap:wrap;min-height:0;height:auto}
+@media(max-width:650px) and (orientation:portrait) {
+  #screen-game .fg-memory-table {padding:2px}
+  #screen-game .fg-memory-table .fg-board-table {grid-template:"left board" minmax(0,1fr) "left right" minmax(0,30cqh)/minmax(82px,28%) minmax(0,1fr)}
+  #screen-game .fg-memory-table .fg-board-field>.memory-grid {--memory-columns:4;--memory-rows:6}
+  #screen-game .fg-memory-table .memory-grid>.extra-cell {border-radius:3px}
+  .memory-piece[data-memory-state="down"] {border-width:2px!important}
+  .memory-caption {font-size:clamp(6px,1.2vmin,11px)}
+}
+
+/* Coordinated deck art: the same back for all covered cards and full-face
+   matching illustrations. Existing table finish stays visible for House. */
+#screen-game .fg-memory-table[data-memory-theme]:not([data-memory-theme="basic"]) {
+  background:linear-gradient(#10291e66,#10291e88),var(--estate-scene) center/cover;
+}
+.memory-piece[data-memory-state="up"]:not([data-memory-theme="basic"]) {padding:0!important;overflow:hidden}
+.memory-piece[data-memory-state="up"]:not([data-memory-theme="basic"]) img {width:100%;height:100%;object-fit:contain;display:block}
+.memory-shop-preview {
+  width:min(100%,calc(100cqh*2.4));max-height:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:clamp(3px,1cqw,10px);align-self:center;justify-self:center;padding:5px;
+}
+.memory-preview-card {display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:0;aspect-ratio:5/7;border-radius:5px;overflow:hidden;box-sizing:border-box;padding:2px}
+.memory-preview-card .memory-caption {font-size:clamp(6px,1.2cqw,14px)}
+.memory-preview-card img {min-height:0}
+
+/* Visible artwork is centered and enlarged without distorting the source.
+   The clip window contains the complete nontransparent original emblem. */
+.memory-piece[data-memory-theme="basic"] .memory-emblem-window {position:relative;display:block;flex:none;width:86%;aspect-ratio:1;overflow:hidden;max-height:75%}
+.memory-piece[data-memory-theme="basic"] .memory-emblem-window>img {
+  position:absolute;display:block;width:265.957%;height:382.979%;max-width:none;max-height:none;
+  left:-82.979%;top:-93.617%;object-fit:contain;pointer-events:none;
+}
+
+/* Draw/rack counts remain readable without revealing any private faces.
+   Match the domino dimensions used on the public chain and the rack. */
+#screen-game .domino-boneyard {
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  padding:.25rem .45rem .35rem;background:transparent;border:0;white-space:nowrap;
+}
+#screen-game .domino-yard-stack {position:relative;isolation:isolate;margin:0 .15rem .12rem 0}
+#screen-game .domino-yard-stack[data-stack="many"] {
+  box-shadow:2px 2px 0 #a79880,3px 4px 0 #40392c,5px 6px 0 #c4b8a1,6px 7px 2px #071e17aa;
+}
+#screen-game .domino-yard-stack[data-stack="single"] {box-shadow:1px 2px 3px #071e1788}
+#screen-game .domino-yard-stack[data-stack="empty"] {
+  background:transparent!important;border:1px dashed #f1e6cd8a;color:#fff5df;
+  -webkit-text-stroke:0;text-shadow:none;
+}
+/* All two-to-four-player domino modes share the compact anchored status
+   layout. The seat anchor changes the roster to flex, so cap the actual
+   flex item instead of relying on grid-auto-columns. */
+@media(min-width:951px) and (min-height:750px){
+ #screen-game:not([data-wide-mascots]) #castle-table .fg-domino-table .draw-domino-seats > .extra-seat{
+  width:min(var(--fg-seat-fit,19rem),clamp(11rem,21vw,19rem))!important;
+  flex-basis:min(var(--fg-seat-fit,19rem),clamp(11rem,21vw,19rem))!important;
+  height:auto!important;min-height:0!important;
+  grid-template-rows:2.55rem auto 2.55rem;
+ }
+}
+#screen-game #castle-table .fg-domino-table .domino-score {
+  grid-row:3;align-self:start;line-height:1.2;font-size:.85em;
+}
+@media(max-width:600px) and (min-height:551px){
+ #screen-game:not([data-wide-mascots]) #castle-table .fg-domino-table .draw-domino-seats > .extra-seat{
+  height:auto!important;min-height:0!important;
+ }
+}
+
+@media(max-width:600px),(max-height:550px){
+ #screen-game .domino-boneyard{gap:.25rem;padding:.12rem .25rem}
+ #screen-game .domino-yard-stack[data-stack="many"]{box-shadow:1px 2px 0 #a79880,2px 3px 0 #40392c}
+}
+
+
+/* Match the tile sizes across all domino rosters. On minimum-width
+   many-player phones the existing compact status representation remains
+   appropriate; otherwise the shared fit pass keeps all full-size tiles equal. */
+@media(min-width:601px){
+ #screen-game #castle-table .fg-domino-table .domino-seats .domino-count{
+   zoom:calc(2 * var(--domino-fit,1) / var(--compact-status-zoom,1));
+ }
+}
+@media(max-width:600px){
+ #screen-game #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) .domino-count{
+   zoom:calc(2 * var(--domino-fit,1) / var(--compact-status-zoom,1));
+ }
+}
+@media(min-width:601px) and (min-height:551px){
+ #screen-game:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="5"],[data-seat-count="6"],[data-seat-count="7"],[data-seat-count="8"])>.extra-seat{
+   grid-template-rows:minmax(1.6rem,1fr) auto minmax(1.6rem,1fr);padding:.3rem!important;
+ }
+ #screen-game:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="5"],[data-seat-count="6"],[data-seat-count="7"],[data-seat-count="8"])>.extra-seat>strong{
+   align-self:end;max-width:calc(100% - var(--domino-pet-space));
+ }
+}
+@media(max-width:600px) and (min-height:551px){
+ /* Linear games keep the public chain in the middle of the free felt.
+    Do not reinterpret the separate Chicken Foot branch geometry. */
+ #screen-game #tabletop-area > #castle-table:has(> .fg-domino-table > .domino-chain:not(.chicken-branches)){
+   flex:1 0 auto;grid-template-columns:minmax(0,1fr);align-content:stretch;
+ }
+ #screen-game #castle-table>.fg-domino-table:has(>.domino-chain:not(.chicken-branches)){
+   display:flex;flex-direction:column;min-width:0;gap:.3rem;
+ }
+ #screen-game #castle-table>.fg-domino-table>.domino-chain:not(.chicken-branches):not(:empty){
+   margin-block:auto;margin-inline:auto;max-width:100%;justify-content:center;
+ }
+ #screen-game #castle-table>.fg-domino-table>.extra-board{align-items:center}
+ #screen-game:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat{
+   grid-template-rows:minmax(2rem,1fr) auto minmax(2rem,1fr);padding:.25rem!important;
+ }
+ #screen-game:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat>strong{
+   align-self:end;max-width:calc(100% - var(--domino-pet-space));
+ }
+}
+
+/* The number-card status decks use the same physical card dimensions as
+   the hand when there is space, keeping the reserved score-card geometry
+   and a small-phone compact rendering. Never enlarge beyond the old slot. */
+@media(min-width:1024px) and (min-height:650px){
+ #screen-game .fg-stable-extra-seats .nn-hand .counted-deck{
+  --nn-actual-card:calc(var(--piece-width,2.8rem) * var(--table-card-scale,1) / var(--compact-status-zoom,1));
+  width:min(var(--nn-card),var(--nn-actual-card),calc(100cqw - .5rem))!important;
+  height:auto!important;
+ }
+}
+
+/* Short linear-domino rack: put sorting beside the turn status. A large
+   hand can still wrap and the existing fit pass scales all tiles together. */
+@media(min-width:951px) and (min-height:750px){
+ #screen-game[data-piece-type]:is([data-piece-type="drawdominoes"],[data-piece-type="fivesandthrees"],[data-piece-type="muggins"],[data-piece-type="bergen"],[data-piece-type="blockdominoes"]){
+  --fg-dock-height:clamp(11rem,23dvh,17rem);
+ }
+}
+#screen-game:has(#castle-table>.fg-domino-table) #card-hand-dock .stable-card-panel{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;
+ align-content:start;align-items:center;gap:.25rem .5rem;
+}
+#screen-game:has(#castle-table>.fg-domino-table) #card-hand-dock .stable-card-panel>h3{
+ grid-column:1;grid-row:1;min-width:0;min-block-size:0;margin:0;
+}
+#screen-game:has(#castle-table>.fg-domino-table) #card-hand-dock .stable-card-panel>.fg-hand-sorts{
+ grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0;
+}
+#screen-game:has(#castle-table>.fg-domino-table) #card-hand-dock .stable-card-panel>.dock-cards{
+ grid-column:1/-1;grid-row:2;justify-content:center;margin-block:0!important;
+}
+#screen-game:has(#castle-table>.fg-domino-table) #card-hand-dock .stable-card-panel>.dock-details{
+ grid-column:1/-1;grid-row:3;margin-block:0;
+}
+
+/* The standard small-player card rosters no longer reserve a tall empty
+   mascot/action row. Keep a full-sized hand back beside the readable stats.
+   Preserve the specialised memory/number-card and multi-mascot layouts. */
+#screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]){
+ width:min(100%,calc(var(--nn-columns)*18rem + (var(--nn-columns) - 1)*var(--nn-gap)));
+ margin:.3rem auto .45rem;
+}
+#screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat{
+ grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(1.8rem,auto) auto auto auto;
+ align-items:center;align-content:center;gap:.2rem .55rem;padding:.4rem!important;
+ min-height:0!important;text-align:left;
+}
+#screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat>.nn-hand{
+ grid-column:1;grid-row:1/5;width:auto;height:auto;margin:0 .25rem 0 0;
+}
+#screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) .nn-name{
+ grid-column:2;grid-row:2;justify-content:flex-start;min-width:0;height:auto;overflow:visible;
+}
+#screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) .nn-stats{
+ grid-column:2;grid-row:3;grid-template-rows:auto;justify-items:start;white-space:normal;
+}
+#screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) .nn-seat-action{
+ grid-column:2;grid-row:4;width:auto;height:auto;justify-self:start;
+}
+#screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) .nn-seat-action:empty{display:none}
+@media(min-width:701px) and (min-height:551px){
+ #screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) .nn-hand .counted-deck{
+  width:var(--piece-width,2.75rem)!important;height:var(--piece-height,3.8rem)!important;
+  zoom:calc(var(--table-card-scale,1)/var(--compact-status-zoom,1))!important;max-width:none;max-height:none;
+ }
+}
+@media(max-width:700px),(max-height:550px){
+ #screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat{
+  grid-template-rows:minmax(1.4rem,auto) auto auto auto;gap:.15rem .3rem;padding:.25rem!important;
+ }
+ #screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats)[data-seat-count="2"] .nn-hand .counted-deck{
+  width:var(--piece-width,2.75rem)!important;height:var(--piece-height,3.8rem)!important;
+  zoom:calc(var(--table-card-scale,1)/var(--compact-status-zoom,1))!important;max-width:none;max-height:none;
+ }
+}
+
+/* German Whist: a real face-down stock and face-up prize, plus the current
+   trick, using the same artwork and dimensions as the private hand. */
+#screen-game[data-piece-type="germanwhist"] #castle-table{display:flex;flex:1 1 auto;min-height:0}
+#screen-game[data-piece-type="germanwhist"] #castle-table>.castle-panel{display:flex;flex-flow:column;flex:1;min-width:0;min-height:0;gap:.3rem}
+#screen-game[data-piece-type="germanwhist"] .whist-board{
+ display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) minmax(0,1.3fr);
+ align-items:center;gap:clamp(.4rem,1.5vw,1.5rem);flex:1;min-height:0;min-width:0;
+}
+#screen-game[data-piece-type="germanwhist"] .whist-supply{display:flex;align-items:center;justify-content:center;gap:.55rem;min-width:0}
+#screen-game[data-piece-type="germanwhist"] :is(.whist-prize,.whist-stock,.whist-play){display:flex;flex-flow:column;align-items:center;justify-content:center;gap:.3rem;text-align:center}
+#screen-game[data-piece-type="germanwhist"] .whist-pile-label{font-size:.8rem;font-weight:600}
+#screen-game[data-piece-type="germanwhist"] .whist-field{display:flex;flex-flow:column;align-items:center;justify-content:center;gap:.5rem;min-width:0}
+#screen-game[data-piece-type="germanwhist"] .whist-trump{margin:0;text-align:center;font-weight:650}
+#screen-game[data-piece-type="germanwhist"] .whist-trick{display:flex;justify-content:center;gap:.8rem;min-height:calc(var(--piece-height,3.8rem)*var(--table-card-scale,1) + 1.3rem)}
+#screen-game[data-piece-type="germanwhist"] .whist-play{max-width:12rem;overflow-wrap:anywhere}
+#screen-game[data-piece-type="germanwhist"] .whist-face{flex:none;margin:0;pointer-events:none}
+#screen-game[data-piece-type="germanwhist"] #castle-table>.castle-panel>p{margin-block:0;text-align:center}
+#screen-game[data-piece-type="germanwhist"] #card-hand-dock .stable-card-panel{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;
+ align-content:start;align-items:center;gap:.2rem .4rem;
+}
+#screen-game[data-piece-type="germanwhist"] #card-hand-dock .stable-card-panel>h3{grid-column:1;grid-row:1;min-width:0;min-block-size:0;margin:0}
+#screen-game[data-piece-type="germanwhist"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0}
+#screen-game[data-piece-type="germanwhist"] #card-hand-dock .stable-card-panel>.dock-cards{grid-column:1/-1;grid-row:2;justify-content:center;margin-block:0!important;margin-inline:auto!important}
+#screen-game[data-piece-type="germanwhist"] #card-hand-dock .stable-card-panel>.dock-details{grid-column:1/-1;grid-row:3;margin-block:0}
+@media(max-width:700px),(max-height:550px){
+ #screen-game[data-piece-type="germanwhist"] .whist-board{display:flex;flex-direction:column;justify-content:center;gap:.4rem}
+ #screen-game[data-piece-type="germanwhist"] .whist-field{gap:.25rem}
+ #screen-game[data-piece-type="germanwhist"] .whist-trick{min-height:0;gap:.45rem}
+}
+
+/* Two phone seats occupy the available tabletop width, rather than leaving
+   empty felt between very small type. Reserve clearance for the stack edge. */
+@media(max-width:600px) and (min-height:551px){
+ #screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats)[data-seat-count="2"]>.extra-seat{
+  width:calc((100% - var(--fg-seat-gap,10px))/2)!important;
+  flex-basis:calc((100% - var(--fg-seat-gap,10px))/2)!important;
+  font-size:clamp(15px,4vw,17px)!important;padding:.35rem!important;
+ }
+ #screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats)[data-seat-count="2"] .nn-name,
+ #screen-game:not([data-wide-mascots]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats)[data-seat-count="2"] .nn-stats{
+  font-size:inherit;line-height:1.13;
+ }
+}
+#screen-game[data-piece-type="germanwhist"] #card-hand-dock .stable-card-panel{
+ min-height:0!important;padding-block-end:.25rem!important;
+}
+
+/* Go Fish: full-size public fishing pile on the felt; hand counters next to
+   the player details, never over the name or score. */
+#screen-game[data-piece-type="gofish"] #castle-table{display:flex;flex:1 1 auto;min-height:0;min-width:0}
+#screen-game[data-piece-type="gofish"] #castle-table>.castle-panel{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;gap:.3rem}
+#screen-game[data-piece-type="gofish"] #castle-table>.castle-panel>.counted-pile{align-self:center;margin:auto;max-width:100%;padding:.25rem}
+#screen-game[data-piece-type="gofish"] #castle-table>.castle-panel>p{margin:0;text-align:center;overflow-wrap:anywhere}
+#screen-game[data-piece-type="gofish"] #castle-table .hearts-seats{flex:none;align-items:stretch;gap:clamp(5px,1vw,12px);padding:4px;min-width:0}
+#screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seat{
+ width:min(var(--fg-seat-fit,19rem),19rem)!important;flex-basis:min(var(--fg-seat-fit,19rem),19rem)!important;
+ height:auto!important;min-height:0!important;
+ display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(1.8rem,auto) auto auto auto;
+ align-items:center;align-content:center;gap:.12rem .55rem;padding:.4rem!important;text-align:left;
+}
+#screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seat>.status-deck{
+ grid-column:1;grid-row:1/5;min-width:0;min-height:0;width:auto;height:auto;align-self:center;margin:0 .25rem .2rem 0;
+}
+#screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seat>strong{grid-column:2;grid-row:2;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seat>small{grid-column:2;white-space:normal;line-height:1.15}
+#screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seat>small:nth-of-type(1){grid-row:3}
+#screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seat>small:nth-of-type(2){grid-row:4}
+#screen-game[data-piece-type="gofish"] #card-hand-dock .stable-card-panel{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-content:start;align-items:center;gap:.15rem .4rem;min-height:0!important;
+}
+#screen-game[data-piece-type="gofish"] #card-hand-dock .stable-card-panel>h3{grid-column:1;grid-row:1;min-width:0;min-block-size:0;margin:0}
+#screen-game[data-piece-type="gofish"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0}
+#screen-game[data-piece-type="gofish"] #card-hand-dock .stable-card-panel>.dock-cards{grid-column:1/-1;grid-row:2;justify-content:center;margin-block:0!important;margin-inline:auto!important}
+#screen-game[data-piece-type="gofish"] #card-hand-dock .stable-card-panel>.dock-details{grid-column:1/-1;grid-row:3;margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.25rem .5rem}
+#screen-game[data-piece-type="gofish"] #card-hand-dock .dock-details>p{margin:0;overflow-wrap:anywhere}
+@media(max-width:700px),(max-height:550px){
+ #screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seat{grid-template-rows:minmax(1.3rem,auto) auto auto auto;gap:.12rem .25rem;padding:.25rem!important}
+ #screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seats:not(:has(>.hearts-seat:nth-child(3)))>.hearts-seat{width:calc((100% - var(--fg-seat-gap,10px))/2)!important;flex-basis:calc((100% - var(--fg-seat-gap,10px))/2)!important}
+ #screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seats:has(>.hearts-seat:nth-child(3)) .status-deck .counted-deck{width:1.65rem!important;height:2.15rem!important;zoom:1!important}
+ #screen-game[data-piece-type="gofish"]:not([data-wide-mascots]) #castle-table .hearts-seat>strong{font-size:clamp(11px,3.2vw,14px)}
+ #screen-game[data-piece-type="gofish"] #card-hand-dock .fg-hand-sorts>button{min-height:2rem;padding:.3rem .4rem;font-size:.8rem}
+}
+
+/* Go Fish: free actual tabletop height at very short landscape sizes. */
+@media(max-height:400px) and (orientation:landscape){
+ #screen-game[data-piece-type="gofish"]>header{padding:3px 5px!important;gap:3px!important}
+ #screen-game[data-piece-type="gofish"]>header>div{gap:3px!important}
+ #screen-game[data-piece-type="gofish"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="gofish"]>header .poke-tools select:disabled{display:none}
+}
+#screen-game[data-piece-type="gofish"] .hearts-seat.studio-seat>.studio-pet{right:5px!important;top:5px!important}
+
+/* Castle's three tabletop positions must remain visible for every seat.
+   Use a single row on landscape and three columns on medium tablets. */
+@media(max-width:700px),(max-height:550px){
+#screen-game[data-piece-type="castle"] #castle-table>.castle-panel[data-back-owner]{
+ padding-block-start:.5rem!important;gap:.15rem;min-height:0;
+}
+#screen-game[data-piece-type="castle"] #castle-table>.castle-panel[data-back-owner] .castle-seat-header{
+ align-items:center;min-width:0;gap:.3rem;
+}
+#screen-game[data-piece-type="castle"] #castle-table>.castle-panel[data-back-owner] .studio-pet{
+ top:.25rem;right:.25rem;transform:scale(.9);
+}
+}
+@media(max-width:700px),(max-height:550px){
+ #screen-game[data-piece-type="castle"]>header{padding:3px 5px!important;gap:3px!important}
+ #screen-game[data-piece-type="castle"]>header>div{gap:3px!important}
+ #screen-game[data-piece-type="castle"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="castle"]>header .poke-tools select:disabled{display:none}
+ #screen-game[data-piece-type="castle"] #tabletop-area{padding:4px!important;gap:3px}
+ #screen-game[data-piece-type="castle"] #castle-table:not([hidden]){gap:5px!important}
+ #screen-game[data-piece-type="castle"] #castle-table>.castle-panel{padding:.3rem!important}
+ #screen-game[data-piece-type="castle"] #castle-table>.castle-panel[data-back-owner]{padding-block-start:.3rem!important}
+ #screen-game[data-piece-type="castle"] #castle-table>.castle-panel[data-back-owner] .castle-row{gap:.15rem;margin:0}
+ #screen-game[data-piece-type="castle"] #castle-table .castle-pile-summary{gap:.3rem;padding:.15rem!important}
+}
+@media(max-width:1023px) and (min-width:701px) and (orientation:portrait){
+ #screen-game[data-piece-type="castle"] #castle-table:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #screen-game[data-piece-type="castle"] #castle-table:not([hidden]){grid-template-columns:repeat(var(--round-seats,2),minmax(0,1fr))!important}
+ #screen-game[data-piece-type="castle"] #castle-table>.castle-panel[data-back-owner] .castle-row>.castle-card{max-width:29%!important}
+ #screen-game[data-piece-type="castle"] #castle-table .castle-pile-summary{flex-wrap:nowrap}
+}
+
+/* Preserve legible Draw Dominoes tiles on the shortest landscape phone:
+   free felt height before the shared equal-size tile fit pass runs. */
+@media(max-height:550px) and (orientation:landscape){
+ #screen-game[data-piece-type="drawdominoes"]>header{padding:3px 5px!important;gap:3px!important}
+ #screen-game[data-piece-type="drawdominoes"]>header>div{gap:3px!important}
+ #screen-game[data-piece-type="drawdominoes"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="drawdominoes"]>header .poke-tools select:disabled{display:none}
+ #screen-game[data-piece-type="drawdominoes"] #tabletop-area{padding:4px!important;gap:3px}
+ #screen-game[data-piece-type="drawdominoes"] #castle-table>.fg-domino-table{padding:.3rem!important;gap:.2rem}
+}
+
+/* Draw Dominoes: preserve equal, usable pieces and a stable compact side dock. */
+#screen-game[data-piece-type="drawdominoes"] .domino-seats .extra-seat.studio-seat>.studio-pet{right:9px!important;top:6px!important}
+@media(max-width:600px) and (orientation:portrait){#screen-game[data-piece-type="drawdominoes"]:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-template-rows:none!important;grid-auto-rows:auto!important;gap:3px!important}#screen-game[data-piece-type="drawdominoes"]:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat{width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;grid-template-rows:auto auto auto!important;gap:1px!important;padding:3px!important;margin:0!important}#screen-game[data-piece-type="drawdominoes"]:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat>strong{align-self:center!important;max-width:calc(100% - var(--domino-pet-space))!important}#screen-game[data-piece-type="drawdominoes"]:not([data-wide-mascots]) #castle-table .fg-domino-table .domino-seats:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat[data-fg-seat-local]{order:999!important}}
+@media(max-height:430px) and (orientation:landscape){#screen-game[data-piece-type="drawdominoes"]{--fg-dock-height:calc(clamp(5.5rem,34dvh,13rem) + 3px)!important}#screen-game[data-piece-type="drawdominoes"]>header{padding:2px 4px!important;gap:2px!important}#screen-game[data-piece-type="drawdominoes"]>header>div,#screen-game[data-piece-type="drawdominoes"]:has(.fg-domino-table)>header .poke-tools{gap:2px!important}#screen-game[data-piece-type="drawdominoes"]:has(.fg-domino-table)>header :is(button,select){font-size:10.5px!important;min-height:22px!important;padding:2px 4px!important;line-height:1.1!important}#screen-game[data-piece-type="drawdominoes"]:has(.fg-domino-table)>header .poke-tools select:disabled{display:none}#screen-game[data-piece-type="drawdominoes"]:has(.fg-domino-table) #tabletop-area{padding:2px!important;gap:2px!important}}
+@media(max-width:599px) and (orientation:landscape){#screen-game[data-piece-type="drawdominoes"][data-piece-type="drawdominoes"]>header{padding:2px 4px!important;gap:2px!important}#screen-game[data-piece-type="drawdominoes"][data-piece-type="drawdominoes"]>header>div,#screen-game[data-piece-type="drawdominoes"][data-piece-type="drawdominoes"]>header .poke-tools{gap:2px!important}#screen-game[data-piece-type="drawdominoes"][data-piece-type="drawdominoes"]>header :is(button,select){font-size:10.5px!important;min-height:22px!important;padding:2px 4px!important;line-height:1.1!important}#screen-game[data-piece-type="drawdominoes"][data-piece-type="drawdominoes"] #tabletop-area{padding:2px!important;gap:2px!important}#screen-game[data-piece-type="drawdominoes"][data-piece-type="drawdominoes"] #castle-table>.fg-domino-table{padding:2px!important;gap:2px!important}}
+@media(max-width:599px) and (orientation:landscape){#screen-game[data-piece-type="drawdominoes"][data-piece-type="drawdominoes"]{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(148px,31%);grid-template-rows:auto minmax(0,1fr);--fg-dock-height:100%!important}#screen-game[data-piece-type="drawdominoes"]>header{grid-column:1/-1;grid-row:1}#screen-game[data-piece-type="drawdominoes"] #tabletop-area{grid-column:1;grid-row:2;min-height:0!important;min-width:0!important}#screen-game[data-piece-type="drawdominoes"][data-piece-type="drawdominoes"][data-piece-type="drawdominoes"] #card-hand-dock:not([hidden]){grid-column:2;grid-row:2;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important}#screen-game[data-piece-type="drawdominoes"] #castle-table .domino-seats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;grid-template-rows:none!important;grid-auto-rows:auto!important;gap:3px!important}#screen-game[data-piece-type="drawdominoes"] #castle-table .domino-seats>.extra-seat{width:100%!important;min-height:0!important;grid-template-rows:auto auto auto!important;gap:1px!important;padding:3px!important;margin:0!important}#screen-game[data-piece-type="drawdominoes"] #card-hand-dock .stable-card-panel{min-height:0!important;gap:2px!important}#screen-game[data-piece-type="drawdominoes"] #card-hand-dock .dock-cards{flex-wrap:wrap!important;justify-content:center!important;gap:2px!important;min-height:0!important}}

@@ -35,22 +35,22 @@
   }
   function identity(el) {
     const d=el.dataset;
+    if(d.memoryCard!==undefined)return 'memory/'+d.memoryCard;
     if (el.matches('.counted-deck,.back,.table-seat-card')) return 'back';
     return d.piece || (d.rank && d.rank+d.suit) || d.value ||
       el.getAttribute('aria-label') || el.textContent;
   }
-  // A few compact games print ranks inline. Keep their layout and controls.
+  // A few games print public card ranks inline. Identify only exact standard
+  // card labels for face-up desktop styling; keep compact phone labels and
+  // non-card tokens (dominoes, Sevens ranges, scores) untouched.
   function markPlays(root,mode) {
     const cells=root.querySelectorAll('.extra-board:not(.sequence-layout) .extra-cell');
     if(mode==='war' || mode==='slapjack') {
       for(const deck of root.querySelectorAll('.hearts-seat .counted-deck:not(.empty)'))
         deck.classList.add('deal-stack');
     }
-    if(mode==='idoubtit' && cells[1] && !cells[1].textContent.endsWith('· 0')){
-      cells[1].classList.add('deal-stack');
-    }
     if(mode==='concentration') {
-      for(const c of cells) if(c.textContent!=='✓') c.classList.add('memory-piece');
+      for(const c of cells) if(c.dataset.memoryState!=='collected') c.classList.add('memory-piece');
     }
     for(const el of root.querySelectorAll('.live-play,.extra-board:not(.sequence-layout) .extra-cell')) {
       if(el.children.length || el.classList.contains('memory-piece')) continue;
@@ -64,6 +64,15 @@
         const token=document.createElement('span');
         token.className='deal-token';
         token.textContent=m[0];
+        const face=m[0].match(/^(10|[2-9JQKA])([♣♦♥♠])$/);
+        if (face || m[0]==='Joker') {
+          token.dataset.publicCard='true';
+          token.dataset.cardRank=face?face[1]:'JOKER';
+          token.dataset.cardSuit=face?face[2]:'★';
+          token.dataset.cardInk=face&&/[♥♦]/.test(face[2])?'red':'black';
+          token.setAttribute('role','img');
+          token.setAttribute('aria-label',m[0]);
+        }
         el.append(s.slice(last,m.index),token);
         last=m.index+m[0].length;
       }

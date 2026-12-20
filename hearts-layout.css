@@ -1,0 +1,122 @@
+/* Hearts: a compact roster plus a genuine four-card trick on the felt. */
+#screen-game[data-piece-type="hearts"] #castle-table{display:flex;flex:1 1 auto;min-height:0;min-width:0}
+#screen-game[data-piece-type="hearts"] #castle-table>.castle-panel{
+ display:flex;flex-flow:column;flex:1;min-width:0;min-height:0;gap:.35rem;
+}
+#screen-game[data-piece-type="hearts"] #castle-table .hearts-seats{flex:none;gap:clamp(5px,1vw,12px);padding:4px;min-width:0;align-items:stretch}
+#screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat{
+ width:min(var(--fg-seat-fit,18rem),18rem)!important;flex-basis:min(var(--fg-seat-fit,18rem),18rem)!important;
+ height:auto!important;min-height:0!important;min-width:0;display:grid;
+ grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(1.75rem,1fr) auto auto auto minmax(.1rem,1fr);
+ align-items:center;align-content:center;gap:.15rem .5rem;padding:.4rem!important;
+}
+#screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat>.player-status-header{display:contents!important}
+#screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat .status-deck{
+ grid-column:1;grid-row:1/6;align-self:center;min-width:0;min-height:0;margin:0 .25rem .25rem 0;
+}
+#screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat .table-seat-name{
+ grid-column:2;grid-row:2;align-self:center;font-size:1rem;line-height:1.15;white-space:normal;overflow-wrap:anywhere;min-width:0;text-align:left;
+}
+#screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat>.live-play{
+ grid-column:2;grid-row:3;min-height:0;margin:0;font-size:.9rem;text-align:left;line-height:1.15;
+}
+#screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat>small{
+ grid-column:2;grid-row:4;line-height:1.12;font-size:.85rem;white-space:normal;overflow-wrap:anywhere;text-align:left;
+}
+#screen-game[data-piece-type="hearts"] .hearts-seat>.live-play[data-hearts-moved]{display:none!important}
+#screen-game[data-piece-type="hearts"] #castle-table>.castle-panel>small{text-align:center;flex:none;margin:0}
+#screen-game[data-piece-type="hearts"] .hearts-trick{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;justify-items:center;
+ gap:clamp(.3rem,1.3vw,1.3rem);width:min(100%,calc(4 * var(--piece-width,2.75rem) * var(--table-card-scale,1) + 8rem));min-width:0;
+ margin:auto;min-height:calc(var(--piece-height,3.8rem)*var(--table-card-scale,1) + 1.6rem);
+}
+#screen-game[data-piece-type="hearts"] .hearts-trick-play{display:flex;flex-flow:column;align-items:center;justify-content:center;gap:.25rem;min-width:0;text-align:center}
+#screen-game[data-piece-type="hearts"] .hearts-trick-play>small{font-size:.82rem;overflow-wrap:anywhere;line-height:1.15}
+#screen-game[data-piece-type="hearts"] .hearts-trick-play>.castle-card{margin:0;flex:none;pointer-events:none}
+#screen-game[data-piece-type="hearts"] #castle-table>.castle-panel>.castle-row{justify-content:center;margin-block:auto}
+#screen-game[data-piece-type="hearts"] #castle-table>.castle-panel>.castle-panel:empty{display:none}
+#screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto auto;
+ align-content:start;align-items:center;gap:.25rem .4rem;min-height:0!important;
+}
+#screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>h3{grid-column:1;grid-row:1;min-width:0;min-block-size:0;margin:0}
+#screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>.fg-hand-sorts{grid-column:2;grid-row:1;justify-self:end;margin:0}
+#screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>.dock-cards{grid-column:1/-1;grid-row:2;justify-content:center;margin-block:0!important;margin-inline:auto!important}
+#screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>.dock-controls{grid-column:3;grid-row:1;justify-self:end;min-width:0;margin:0}
+#screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>.dock-controls:empty{display:none}
+@media(min-width:951px) and (min-height:750px){
+ #screen-game[data-piece-type="hearts"]{--fg-dock-height:clamp(12rem,24dvh,17rem)!important}
+}
+@media(max-width:700px) and (orientation:portrait){
+ #screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat{
+  width:calc((100% - 5px)/2)!important;flex-basis:calc((100% - 5px)/2)!important;grid-template-rows:auto auto auto auto auto;gap:.12rem .25rem;padding:.3rem!important;
+ }
+ #screen-game[data-piece-type="hearts"] #castle-table .hearts-seats{gap:5px;padding:3px}
+ #screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat .table-seat-name{font-size:clamp(11px,3.2vw,14px)}
+ #screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat>.live-play,
+ #screen-game[data-piece-type="hearts"]:not([data-wide-mascots]) #castle-table .hearts-seat>small{font-size:clamp(10px,2.7vw,12px)}
+ #screen-game[data-piece-type="hearts"] .hearts-trick{width:100%;gap:.2rem}
+ #screen-game[data-piece-type="hearts"] .hearts-trick-play>small{font-size:.65rem}
+ #screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto}
+ #screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>.dock-controls{grid-column:1/-1;grid-row:3;justify-self:center}
+ #screen-game[data-piece-type="hearts"] #card-hand-dock .fg-hand-sorts>button{padding:.3rem .4rem;min-height:2rem;font-size:.8rem}
+}
+
+/* The trick remains aligned even when a player's name wraps to two lines. */
+#screen-game[data-piece-type="hearts"] .hearts-trick{align-items:start;align-content:center}
+/* On a portrait phone, the largest hand fits in two fully exposed rows.
+   Avoid the old fan overlap that can intercept taps aimed at another rank. */
+@media(max-width:700px) and (orientation:portrait){
+ #screen-game[data-piece-type="hearts"]{--table-card-scale:1.04!important}
+ #screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>.dock-cards.fitted-hand{
+  display:grid!important;grid-template-columns:repeat(7,max-content)!important;grid-template-rows:none!important;grid-auto-rows:max-content;grid-auto-flow:row!important;
+  width:max-content!important;max-width:100%;height:auto!important;min-height:0!important;gap:8px 3px!important;padding:7px 2px 2px!important;
+  align-content:start;justify-content:center;
+ }
+ #screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>.dock-cards.fitted-hand:not(:has(>.castle-card:nth-child(8))){grid-template-columns:repeat(var(--hand-count,7),max-content)!important}
+ #screen-game[data-piece-type="hearts"] #card-hand-dock .dock-cards.fitted-hand>.castle-card{grid-column:auto!important;grid-row:auto!important;margin:0!important;position:relative;inset:auto!important}
+}
+@media(max-width:360px) and (orientation:portrait){
+ #screen-game[data-piece-type="hearts"]{--table-card-scale:.86!important}
+ #screen-game[data-piece-type="hearts"] #card-hand-dock .stable-card-panel>.dock-cards.fitted-hand{gap:6px 2px!important}
+}
+
+/* Center the currently played cards while keeping rank order left to right. */
+#screen-game[data-piece-type="hearts"] .hearts-trick{
+ grid-template-columns:repeat(var(--hearts-trick-count,4),minmax(0,1fr));
+ width:min(100%,calc(var(--hearts-trick-count,4) * (var(--piece-width,2.75rem)*var(--table-card-scale,1) + 2rem)));
+}
+
+/* Preserve the tabletop in exceptionally short landscape viewports.
+   Keep all utility actions available; disabled selectors never need a row of
+   their own. Reserve enough room for the complete trick, not a scroll area. */
+@media(max-height:400px) and (orientation:landscape){
+ #screen-game[data-piece-type="hearts"]{--fg-dock-height:clamp(4.6rem,27dvh,7rem)!important}
+ #screen-game[data-piece-type="hearts"]>header{padding:3px 5px!important;gap:3px!important}
+ #screen-game[data-piece-type="hearts"]>header>div{gap:3px!important}
+ #screen-game[data-piece-type="hearts"]>header :is(button,select){font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="hearts"]>header .poke-tools{gap:3px!important}
+ #screen-game[data-piece-type="hearts"]>header .poke-tools select:disabled{display:none}
+}
+#screen-game[data-piece-type="hearts"] .hearts-seat.studio-seat>.studio-pet{right:10px!important;top:7px!important}
+
+/* Multiplayer has an active recipient selector and social actions, unlike
+   solo. Preserve the physical capture piles on tablets/desktops while making
+   room for the full trick and the fixed, fully accessible hand dock. */
+@media (orientation:landscape) and (min-width:701px) and (max-height:749px){
+ #screen-game[data-piece-type="hearts"]{--fg-dock-height:clamp(6.5rem,22dvh,10rem)!important;--fg-status-height:2.3rem!important}
+ #screen-game[data-piece-type="hearts"]>header{padding:4px 6px!important;gap:4px!important}
+ #screen-game[data-piece-type="hearts"]>header>div{gap:4px!important}
+ #screen-game[data-piece-type="hearts"]>header :is(button,select){font-size:12px!important;min-height:25px!important;padding:3px 6px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="hearts"]>header .poke-tools{gap:4px!important}
+ #screen-game[data-piece-type="hearts"] .tabletop-area{gap:4px!important;padding-block:4px!important}
+ #screen-game[data-piece-type="hearts"] #castle-table>.castle-panel{gap:.2rem!important}
+ #screen-game[data-piece-type="hearts"] .hearts-trick-play>small{line-height:1.03}
+}
+@media (orientation:landscape) and (max-height:400px){
+ #screen-game[data-piece-type="hearts"]{--fg-dock-height:clamp(4.25rem,25dvh,6.5rem)!important}
+ #screen-game[data-piece-type="hearts"]>header{padding:2px 4px!important;gap:2px!important}
+ #screen-game[data-piece-type="hearts"]>header>div,#screen-game[data-piece-type="hearts"]>header .poke-tools{gap:2px!important}
+ #screen-game[data-piece-type="hearts"]>header :is(button,select){font-size:10.5px!important;min-height:22px!important;padding:2px 4px!important;line-height:1.1!important}
+ #screen-game[data-piece-type="hearts"] .tabletop-area{gap:2px!important;padding-block:2px!important}
+}

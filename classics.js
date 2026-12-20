@@ -58,7 +58,7 @@ const familyEditions={
 };
 
 function editionScript(path){
- return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path+(path==='edition-render.js'?'?v=left-rail1':path==='edition-rules/catan.js'?'?v=turn-handoff1':'?v=drag2');script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load table'))};document.head.append(script)});
+ return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=path+(path==='edition-render.js'?'?v=clue-art1':path==='edition-rules/clue.js'?'?v=clue-art1':path==='edition-rules/catan.js'?'?v=turn-handoff1':'?v=drag2');script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load table'))};document.head.append(script)});
 }
 function loadEdition(id){
  if(!familyEditions[id]||editionReady.has(id))return Promise.resolve();
@@ -96,6 +96,10 @@ for(const [id,cfg] of Object.entries(familyEditions)){
     const skin = (el, t) => {
       const i = t[0] === "basic" ? 0 : Number(t[0].slice(6)) - 1;
       el.dataset.finish = i;
+      if(id==="clue"){
+        el.dataset.clueTheme=t[0];
+        el.style.setProperty("--clue-detectives",'url("classics-art/clue-detectives-'+(t[0]==="basic"?"original":t[0])+'.webp")');
+      }
       el.style.setProperty(
         "--estate-scene",
         t[0] === "basic"
@@ -108,10 +112,12 @@ for(const [id,cfg] of Object.entries(familyEditions)){
     function preview(el, t) {
       const box = A.el(el, "div", "", "classic-display");
       skin(box, t);
-      const piece = A.el(box, "img");
-      piece.src =
-        "classics-art/" + id + "-piece-" + box.dataset.finish + ".webp";
-      piece.alt = "";
+      if(id==="clue")box.classList.add("clue-shop-board");
+      else {
+        const piece = A.el(box, "img");
+        piece.src = "classics-art/" + id + "-piece-" + box.dataset.finish + ".webp";
+        piece.alt = "";
+      }
       box.setAttribute("role", "img");
       box.setAttribute("aria-label", t[1] + " " + title + " table and pieces");
     }
@@ -124,7 +130,20 @@ for(const [id,cfg] of Object.entries(familyEditions)){
       cost: 300000,
       skin,
       preview,
-      token(el,t,i) {if(i!==0)return;const img=A.el(el,'img');img.src='classics-art/'+id+'-piece-'+(t[0]==='basic'?0:Number(t[0].slice(6))-1)+'.webp';img.alt='Matching game piece';},
+      previewCount:id==="clue"?6:1,
+      token(el,t,i) {
+        if(id==="clue"){
+          if(i>=6)return;
+          const figure=A.el(el,"div","","clue-pawn");
+          figure.style.setProperty("--clue-piece-x",i%3*50+"%");
+          figure.style.setProperty("--clue-piece-y",Math.floor(i/3)*100+"%");
+          figure.style.setProperty("--clue-detectives",'url("classics-art/clue-detectives-'+(t[0]==="basic"?"original":t[0])+'.webp")');
+          figure.setAttribute("role","img");figure.setAttribute("aria-label","Detective "+(i+1));
+          return;
+        }
+        if(i!==0)return;
+        const img=A.el(el,'img');img.src='classics-art/'+id+'-piece-'+(t[0]==='basic'?0:Number(t[0].slice(6))-1)+'.webp';img.alt='Matching game piece';
+      },
     });
 
 editionLooks.set(id,{current,skin});

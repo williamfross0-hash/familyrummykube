@@ -1,7 +1,7 @@
 // Add an effect with mascotPokes.register(id, {label, caption, play(scene)}).
 // Use scene.after() for timers and attach visuals to scene.layer for cleanup.
 // Call scene.holdAndRecover() when the impact motion finishes.
-const pokeImpactMs=3000;
+const pokeImpactMs=5000;
 const pokeEndMs=pokeImpactMs+2000;
 const mascotPokes = (() => {
   const effects = new Map();
@@ -19,7 +19,7 @@ const mascotPokes = (() => {
 })();
 
 mascotPokes.register('cannon', {
-  label: 'Beep', order: 2, caption: 'Beeped by', flightMs:pokeImpactMs, stillDuration:pokeImpactMs+5000,
+  label: 'Beep', order: 2, caption: 'Beeped by', flightMs:pokeImpactMs, stillDuration:pokeEndMs,
   play(scene) {
     const {visitor, x, y, visitorsize, targets, after} = scene;
     const landing = y - visitorsize * .25;
@@ -60,7 +60,7 @@ mascotPokes.register('cannon', {
   }
 });
 
-const quickApproachMs=2000, quickEndMs=quickApproachMs+2000;
+const quickApproachMs=pokeImpactMs, quickEndMs=pokeEndMs;
 
 mascotPokes.register('drop', {
   label: 'Squish', order: 3, caption: 'Squished by', flightMs:quickApproachMs, stillDuration:quickEndMs,
@@ -233,7 +233,7 @@ themedVisit('tada','Ta-da','Upstaged by',1,-.65);
 themedVisit('ufo','UFO','Flattened by',2,.85);
 themedVisit('photo','Photo Bomb','Photobombed by',1.5,.55);
 themedVisit('popcorn','Popcorn','Outpopped by',3,.7);
-const yoYoDropMs=2500;
+const yoYoDropMs=pokeImpactMs;
 mascotPokes.register('yoyo',{
   label:'Yo-yo',caption:'Taken for a spin by',flightMs:yoYoDropMs,stillDuration:yoYoDropMs+2000,
   play(scene){

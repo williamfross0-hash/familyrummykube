@@ -236,8 +236,99 @@
     decorate();
     const effect=mascotPokes.get(effectId);
     // Beep's moving scene includes a seven-second recovery after impact.
-    const duration=effectId==='cannon'?effect.flightMs+7000:(effect.stillDuration||5000);
+    const duration=effect.stillDuration||pokeEndMs;
     outgoingPokeTimer=setTimeout(clearOutgoingPoke,duration);
+  }
+  // The viewer is anchored at the near edge of the complete roster, with
+  // opponents packed at the far edge. Visual rank never changes player IDs,
+  // the rules engine's seat indexes, or the underlying DOM order.
+  let seatOrderGroups;
+  function orderPlayerSeats(seatsByOwner){
+    const screen=$('screen-game');
+    for(const previous of screen.querySelectorAll('[data-fg-seat-anchor]')){
+      previous.removeAttribute('data-fg-seat-anchor');
+      previous.style.removeProperty('--fg-seat-columns');previous.style.removeProperty('--fg-seat-gap');
+    }
+    for(const previous of screen.querySelectorAll('[data-fg-seat-order]')){
+      previous.removeAttribute('data-fg-seat-order');
+      previous.style.removeProperty('--fg-seat-rank');
+      previous.style.removeProperty('--fg-seat-width');
+      previous.style.removeProperty('--fg-seat-height');
+      previous.removeAttribute('data-fg-seat-local');
+    }
+    // The desktop tile rack deliberately docks its local seat just above the
+    // rack. Do not disturb this dedicated vertical layout.
+    if(screen.dataset.pieceType==='tile' &&
+       matchMedia('(min-width: 1024px) and (min-height: 650px)').matches)return;
+    const groups=new Map();
+    for(const [owner,seats] of seatsByOwner){
+      for(const seat of seats){
+        const parent=seat.parentElement;
+        if(!parent||seat.tagName==='TH'||parent.tagName==='TR')continue;
+        if(!groups.has(parent))groups.set(parent,new Map());
+        groups.get(parent).set(seat,owner);
+      }
+    }
+    function rank(items,offset=0){
+      items.forEach((item,index)=>{
+        item.dataset.fgSeatOrder='ranked';
+        item.style.setProperty('--fg-seat-rank',String(index+offset));
+      });
+    }
+    for(const [parent,seats] of groups){
+      if(new Set(seats.values()).size<2||!parent.isConnected)continue;
+      const style=getComputedStyle(parent);
+      if(!/flex|grid/.test(style.display))continue;
+      const column=style.display.includes('flex')?style.flexDirection.startsWith('column'):
+        !style.gridAutoFlow.includes('column')&&style.gridTemplateColumns.trim().split(/\s+/).length===1&&style.gridTemplateColumns!=='none';
+      const reverse=style.display.includes('flex')&&style.flexDirection.endsWith('reverse');
+      const local=[...seats].find(([,owner])=>owner===String(myPlayerId))?.[0];
+      if(!local)continue;
+      const items=[...parent.children].filter(e=>e.offsetWidth>0&&e.offsetHeight>0);
+      const pure=items.length===seats.size&&items.every(e=>seats.has(e));
+      // Mixed tabletop panels retain their existing layout. Shared board
+      // rails already stretch their equal-height seats from top to bottom.
+      if(!pure&&parent.id==='castle-table'&&screen.dataset.pieceType==='castle'){
+        // Keep the full-width public piles from interleaving the player panels.
+        const players=items.filter(e=>seats.has(e)&&e!==local);
+        const ordered=column?[...players,local]:[local,...players.reverse()];
+        rank(ordered,-ordered.length);continue;
+      }
+      if(!pure || (column&&parent.classList.contains('fg-seat-list'))){
+        local.dataset.fgSeatOrder=(column!==reverse)?'last':'first';
+        continue;
+      }
+      const opponents=items.filter(e=>e!==local);
+      local.dataset.fgSeatLocal='';
+      // Preserve the renderer's existing box dimensions, including its
+      // player-count and viewport-dependent sizing; only the gap expands.
+      for(const item of items){
+        item.style.setProperty('--fg-seat-width',item.offsetWidth+'px');
+        item.style.setProperty('--fg-seat-height',item.offsetHeight+'px');
+      }
+      if(column){
+        parent.dataset.fgSeatAnchor='vertical';
+        rank([...opponents,local]);
+        continue;
+      }
+      const baseline=items.map(item=>item.getBoundingClientRect());
+      const columns=Math.max(1,...baseline.map(r=>baseline.filter(s=>s.top<r.bottom-2&&s.bottom>r.top+2).length));
+      parent.style.setProperty('--fg-seat-columns',String(columns));
+      parent.style.setProperty('--fg-seat-gap',((parseFloat(style.columnGap)||0)+1)+'px');
+      parent.dataset.fgSeatAnchor='horizontal';
+      // Put the first opponent at the right edge and pack the others inward.
+      // If wrapping is required, the viewer belongs at the left of the last
+      // row, below all complete opponent rows.
+      const ordered=[...opponents].reverse();
+      rank([...ordered,local]);
+      const bottom=local.getBoundingClientRect();
+      const sameRow=ordered.filter(item=>{
+        const r=item.getBoundingClientRect();
+        return r.top<bottom.bottom-2&&r.bottom>bottom.top+2;
+      });
+      const upper=ordered.filter(item=>!sameRow.includes(item));
+      rank([...upper,local,...sameRow]);
+    }
   }
   function decorate(){
     if(!gameState)return;
@@ -251,7 +342,7 @@
       for(const marker of $('screen-game').querySelectorAll('[data-back-owner]')){
         // Board status cards own the mascot, including cards that adopt a nested player row.
         const container=marker.closest('.fg-table-seat')||marker.closest(seatSelector);
-        if(!container)continue;
+        if(!container || (container.matches('.castle-panel:has(> .crib-board)') && marker.matches('.counted-pile')))continue;
         const owner=marker.dataset.backOwner;
         if(!seatsByOwner.has(owner))seatsByOwner.set(owner,new Set());
         seatsByOwner.get(owner).add(container);
@@ -282,6 +373,14 @@
         badge.dataset.motion=s?.still?'still':gameState.status==='round_end'?'cheer':!lobby&&i===gameState.turnIndex?'active':'wait';
       }
     }
+    // Casino seats have their own styling and should not receive mascot badges.
+    if(!lobby)for(const seat of $('screen-game').querySelectorAll('[data-fg-seat-owner]')){
+      const owner=seat.dataset.fgSeatOwner;
+      if(!seatsByOwner.has(owner))seatsByOwner.set(owner,new Set());
+      seatsByOwner.get(owner).add(seat);
+    }
+    seatOrderGroups=lobby?null:seatsByOwner;
+    if(seatOrderGroups)orderPlayerSeats(seatOrderGroups);
   }
   const pokeTools=node('span',null,'poke-tools');
   const target=node('select');
@@ -480,7 +579,7 @@
           document.body.classList.add('poke-rolling');
           after(effect.captionDuration,()=>balloon.remove());
         }
-        after(effect.stillDuration||5000,stop);return;
+        after(effect.stillDuration||pokeEndMs,stop);return;
       }
       balloon.hidden=true;
       const pet=portrait?.dataset.pet;
@@ -497,10 +596,8 @@
         for(const {sprite} of targets)sprite.hidden=false;
       }
       function holdAndRecover(){
-        // Let the visitor occupy the seat for five seconds, wait two more,
-        // then restore the original mascots in place without a victory lap.
-        after(5000,()=>{visitor.remove();balloon.remove();});
-        after(7000,stop);
+        // All effects finish two seconds after impact, restoring original mascots.
+        after(pokeEndMs-pokeImpactMs,stop);
       }
       try{effect.play({layer,visitor,balloon,stop,visitorsize,targets,x,y,width,height,move,pose,after,impact,holdAndRecover});}
       catch(error){stop();throw error;}
@@ -556,7 +653,7 @@
     if(document.querySelector('dialog[open],.deal-flight')||popup)return;
     displayCheer();
   }
-  // Both timed encouragement and achievements use the same single speaker.
+  // Timed encouragement and achievement lines share Smiley, independent of equipped mascots.
   function cheerLine(event){
     if(!event){
       if(!unusedCheers.length)unusedCheers=[...cheers];
@@ -584,8 +681,6 @@
     return line;
   }
   function displayCheer(event){
-    const id=onePet(myPets());
-    if(!id)return;
     const line=cheerLine(event);
     if(!line)return;
     dismiss();
@@ -595,9 +690,9 @@
     popup.setAttribute('role','status');
     const words=node('span',line,'cheer-words');
     const pet=node('span',null,'cheer-pet');
-    paintMascot(pet,id);
-    pet.firstElementChild.alt=mascotName(id);
-    words.setAttribute('aria-label',mascotName(id)+' says '+line);
+    paintMascot(pet,defaultPet);
+    pet.firstElementChild.alt=mascotName(defaultPet);
+    words.setAttribute('aria-label',mascotName(defaultPet)+' says '+line);
     popup.append(words,pet);
     document.body.append(popup);
     positionCheer();
@@ -628,7 +723,7 @@
     }
   }
   document.addEventListener('visibilitychange',scheduleCheer);
-  window.addEventListener('resize',positionCheer);
+  window.addEventListener('resize',()=>{positionCheer();if(seatOrderGroups)orderPlayerSeats(seatOrderGroups);});
   window.addEventListener('DOMContentLoaded',()=>{
     const screens=new MutationObserver(scheduleCheer);
     for(const id of ['screen-game','screen-solitaire']){

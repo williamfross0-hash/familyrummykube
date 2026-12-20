@@ -209,3 +209,63 @@
 .map-sorry .classic-pawns:has(i:nth-child(5)) i {flex-basis:32%;width:32%;height:32%}
 .classic-grid[data-mode="clue"] img {width:75%;height:auto;aspect-ratio:1;max-height:10vh;object-fit:contain}
 .classic-grid .maze-tile img {width:75%;height:75%;max-height:none;position:absolute;inset:12.5%;object-fit:contain;pointer-events:none}
+
+/* Original mansion interior and six distinct transparent detective pieces. */
+#screen-game .classic-grid[data-mode="clue"] {
+  grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));
+  gap:3px;overflow:hidden;
+}
+#screen-game .classic-grid[data-mode="clue"] > .clue-room {
+  position:relative;display:block;padding:0;overflow:hidden;isolation:isolate;
+  background-image:linear-gradient(#0001,#0002),url("classics-art/clue-rooms-original.webp");
+  background-position:center,var(--clue-room-x) var(--clue-room-y);
+  background-size:100% 100%,var(--clue-room-size-x) var(--clue-room-size-y);background-repeat:no-repeat;
+  border:1px solid #d5b887;border-radius:3px;
+}
+#screen-game .clue-room-label {
+  position:absolute;z-index:2;inset:auto 0 0;display:block;
+  padding:.24em .25em;background:#241910e8;color:#fff1d0;
+  font:bold clamp(11px,1.6vmin,22px)/1.15 Georgia,serif;
+  text-align:center;text-shadow:0 1px 2px #000;pointer-events:none;
+}
+#screen-game .clue-pawns {
+  position:absolute;inset:4% 3% 13%;display:flex;flex-wrap:wrap;
+  align-content:center;justify-content:center;align-items:center;gap:1%;
+  pointer-events:none;
+}
+ .clue-pawn {
+  display:block;flex:none;aspect-ratio:1;background-color:transparent;
+  background-image:var(--clue-detectives,url("classics-art/clue-detectives-original.webp"));
+  background-position:var(--clue-piece-x) var(--clue-piece-y);
+  background-size:300% 200%;background-repeat:no-repeat;
+  border:0;border-radius:0;filter:drop-shadow(1px 3px 2px #000b);
+}
+#screen-game .clue-pawns > .clue-pawn {width:45%;max-width:130px}
+#screen-game .clue-pawns:has(.clue-pawn:nth-child(3)) > .clue-pawn {width:32%;max-width:95px}
+#screen-game .fg-seat-name > .clue-pawn {width:clamp(26px,4.7vmin,58px)}
+#screen-game .clue-evidence {display:grid;gap:.4rem;margin:.35rem 0;min-width:0}
+#screen-game .clue-evidence h4 {font-weight:700;color:#ffe3a7;font-size:clamp(.75rem,1.2vmin,1rem)}
+#screen-game .clue-evidence-hand {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#screen-game .clue-evidence-card {
+  min-width:0;min-height:3.3rem;padding:.3rem .15rem;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:#34281d;background:linear-gradient(145deg,#fff5da,#e4cfaa);
+  border:1px solid #c5a66a;border-radius:5px;box-shadow:inset 0 0 0 2px #fff8,0 2px 3px #0004;
+  text-align:center;overflow-wrap:anywhere;font-size:clamp(.65rem,1.12vmin,.9rem);
+}
+#screen-game .clue-evidence-card small {margin:0;color:#76582c;font-size:.8em;text-transform:uppercase;letter-spacing:.02em}
+#screen-game .clue-deduction-list {display:flex;flex-wrap:wrap;gap:3px}
+#screen-game .clue-deduction-list span {background:#315848;color:#fff1d4;padding:.15rem .25rem;border-radius:3px;font-size:.73rem}
+#screen-game .classic-panel:has(.classic-grid[data-mode="clue"]) .classic-actions {flex-wrap:wrap;align-items:center}
+#screen-game .classic-panel:has(.classic-grid[data-mode="clue"]) .classic-actions select {max-width:100%;width:100%}
+@media(max-width:650px),(max-height:550px) {
+  #screen-game .classic-grid[data-mode="clue"] {gap:1px}
+  #screen-game .clue-room-label {font-size:clamp(8px,1.5vmin,13px)}
+  #screen-game .clue-evidence-hand {display:flex;flex-wrap:wrap;gap:3px}
+  #screen-game .clue-evidence-card {flex:1 1 4.2rem;min-height:2.1rem;padding:.15rem}
+  #screen-game .fg-seat-name > .clue-pawn {width:20px}
+}
+
+.board-piece-samples .clue-pawn {width:2rem}
+.board-look-stage .clue-shop-board {background-image:url("classics-art/clue-rooms-original.webp");background-size:100% 100%;aspect-ratio:1}
+.board-look-stage .clue-shop-board .fg-preview-piece-row {grid-template-columns:repeat(6,minmax(0,1fr));left:1%;right:1%;background:#17352bd9}
