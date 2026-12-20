@@ -114,3 +114,18 @@
   grid-template-columns:repeat(var(--fg-seat-columns,2),minmax(0,1fr))!important;
  }
 }
+
+/* Short landscape must have a single physical row for every supported
+   roster count instead of inheriting a two-column desktop fit. Six seats
+   also cap stale fitter values while transitioning from a smaller roster. */
+@media(max-width:599px) and (orientation:landscape){
+ #screen-game[data-piece-type="durak"] #castle-table .hearts-seats:has(>.hearts-seat:nth-child(3)):not(:has(>.hearts-seat:nth-child(4))){
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ }
+ #screen-game[data-piece-type="durak"] #castle-table .hearts-seats:has(>.hearts-seat:nth-child(4)):not(:has(>.hearts-seat:nth-child(5))){
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ }
+ #screen-game[data-piece-type="durak"]:has(#castle-table .hearts-seats>.hearts-seat:nth-child(6)) :is(#castle-table,#card-hand-dock>*){
+  zoom:min(var(--layout-zoom,1),calc(100vw / 1350px),calc(100dvh / 750px))!important;
+ }
+}
