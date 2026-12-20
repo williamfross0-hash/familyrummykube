@@ -550,13 +550,78 @@
 
 /* Idle mascot motion uses its available seat space, not a fixed pixel travel. */
 #screen-game[data-piece-type="life"] .fg-table-seat.studio-seat:has(.fg-cash-total)>.studio-pet{
-  width:calc(100% - 4px)!important;justify-self:center!important;
+  width:calc(100% - max(4px,15%))!important;justify-self:center!important;
   justify-content:center;
 }
-#screen-game[data-piece-type="life"] .fg-table-seat .studio-pet[data-motion="wait"]>.seat-portrait[data-pet="penguin"]{
+#screen-game[data-piece-type="life"] .fg-table-seat .studio-pet:is([data-motion="wait"],[data-motion="active"],[data-motion="cheer"])>.seat-portrait[data-pet="penguin"]{
   animation-name:life-seat-waddle;
 }
 @keyframes life-seat-waddle{
-  35%{transform:translateX(-5%) rotate(-3deg)}
-  70%{transform:translateX(5%) rotate(3deg)}
+  35%{transform:translateX(-3%) rotate(-2deg)}
+  70%{transform:translateX(3%) rotate(2deg)}
+}
+
+/* Life: keep small groups together at the top, with the local seat at the bottom. */
+#screen-game[data-piece-type="life"] .fg-board-table:is([data-seat-count="3"],[data-seat-count="4"]) .fg-seat-list {
+  --life-small-seat: min(calc((100% - 16px) / var(--seat-count)),clamp(120px,18dvh,176px));
+  grid-template-rows:repeat(calc(var(--seat-count) - 1),var(--life-small-seat)) minmax(0,1fr) var(--life-small-seat);
+}
+#screen-game[data-piece-type="life"] .fg-board-table:is([data-seat-count="3"],[data-seat-count="4"]) .fg-table-seat[data-local-seat=true] {
+  grid-row:-2/-1;
+}
+@media(max-width:650px) and (orientation:portrait){
+  #screen-game[data-piece-type="life"] .fg-board-table:is([data-seat-count="3"],[data-seat-count="4"]) .fg-seat-list {
+    --life-small-seat:min(calc((100% - 16px) / var(--seat-count)),clamp(95px,15dvh,128px));
+  }
+}
+@media(max-height:550px) and (orientation:landscape){
+  #screen-game[data-piece-type="life"] .fg-board-table:is([data-seat-count="3"],[data-seat-count="4"]) .fg-seat-list {
+    --life-small-seat:min(calc((100% - 16px) / var(--seat-count)),clamp(72px,24dvh,118px));
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #screen-game[data-piece-type="life"] .fg-table-seat .studio-pet[data-motion]>.seat-portrait[data-pet="penguin"]{animation:none!important}
+}
+
+/* Idle/active roster portraits must stay inside cards and tile status boxes too.
+   Keep avatar-specific motion while leaving the detached social scene unchanged. */
+@media(prefers-reduced-motion:no-preference){
+  #screen-game .studio-seat>.studio-pet:is([data-motion="wait"],[data-motion="active"],[data-motion="cheer"])>.seat-portrait[data-pet="penguin"]{
+    animation-name:life-seat-waddle;
+  }
+}
+
+/* UNO shortest landscape: leave room for the expanded wild-choice row.
+   Keep each status deck and name side by side rather than two tall rows. */
+@media(max-width:599px) and (max-height:400px) and (orientation:landscape){
+  #screen-game[data-piece-type="uno"] #table-seats>.table-seat{
+    min-height:0!important;
+    padding-block-start:40px!important;
+  }
+  #screen-game[data-piece-type="uno"] #table-seats .player-status-header{
+    display:flex!important;flex-direction:row!important;align-items:center!important;
+    justify-content:center!important;min-width:0;gap:3px!important;
+  }
+  #screen-game[data-piece-type="uno"] #table-seats .status-deck{
+    position:static!important;flex:0 0 auto!important;margin:0!important;
+  }
+  #screen-game[data-piece-type="uno"] #table-seats .table-seat-name{
+    min-width:0;white-space:normal!important;overflow-wrap:anywhere;line-height:1.1!important;
+  }
+}
+
+/* Do not depend on the previous portrait roster width while resizing to the
+   shortest landscape. A single flex row immediately allocates every seat. */
+@media(max-width:599px) and (max-height:400px) and (orientation:landscape){
+  #screen-game[data-piece-type="uno"] #table-seats{
+    flex-flow:row nowrap!important;
+    min-width:0!important;
+  }
+  #screen-game[data-piece-type="uno"] #table-seats>.table-seat{
+    flex:1 1 0!important;width:auto!important;min-width:0!important;
+    max-width:clamp(130px,30vw,200px)!important;
+  }
+  #screen-game[data-piece-type="uno"] #table-seats>.table-seat[data-fg-seat-local]{
+    order:-100!important;margin-inline-end:auto!important;
+  }
 }
