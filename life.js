@@ -1,7 +1,7 @@
 // Life is a family edition with a shared journey and viewer-local cosmetics.
 (() => {
   const themes=[
-    ['basic','The Open Road','#f1e4c8','#204741','An engraved journey from the first apartment to the retirement cottage.'],
+    ['basic','The Open Road','#f1e4c8','#204741','Original photographic milestones and miniature vehicles on a sunlit country road.'],
     ['metro','Jazz Age Journeys','#eddbb9','#46321c','Start a career amid brass accents and Art Deco skylines.'],
     ['riviera','Coastal Chapters','#cbe8ea','#185467','Celebrate milestones along a sunlit Mediterranean coast.'],
     ['alpine','Mountain Milestones','#dfebd7','#344d3c','A hand-painted journey through Swiss villages.'],
@@ -13,6 +13,17 @@
     ['painted','Hillside Scrapbook','#f2deea','#64465f','San Francisco neighborhoods in pastel watercolor.'],
     ['chicago','Blueprint for Tomorrow','#d5eaf4','#153954','Life along the Chicago River in cyan architectural drawings.']
   ];
+  const photoRoads={basic:'home','life-photo-coast':'coast','life-photo-alpine':'alpine','life-photo-canyon':'canyon','life-photo-kyoto':'kyoto','life-photo-victorian':'victorian','life-photo-rainforest':'rainforest','life-photo-deco':'deco','life-photo-fjord':'fjord','life-photo-autumn':'autumn','life-photo-lunar':'lunar'};
+  themes.push(["life-photo-coast","Mediterranean Coast Journey","#d9edeb","#155463","Sunlit stone lanes beside the sea."],
+    ["life-photo-alpine","Alpine Summit Journey","#e8efe4","#355449","Mountain roads through snowy peaks."],
+    ["life-photo-canyon","Red Rock Journey","#f3d9b2","#803d25","Warm sandstone canyons."],
+    ["life-photo-kyoto","Kyoto Garden Journey","#e1ead5","#39583c","Lush gardens and stone paths."],
+    ["life-photo-victorian","Victorian Village Journey","#e2d7c5","#513d31","Historic brick streets and green squares."],
+    ["life-photo-rainforest","Rainforest Canopy Journey","#d7ebd1","#21563c","Tropical forest pathways."],
+    ["life-photo-deco","Art Deco City Journey","#eadac2","#4c3549","A gleaming metropolitan avenue."],
+    ["life-photo-fjord","Nordic Fjord Journey","#dbe8ed","#314e66","Quiet waters and rugged coastal roads."],
+    ["life-photo-autumn","Autumn Orchard Journey","#f7e0bf","#78472b","Golden autumn country lanes."],
+    ["life-photo-lunar","Lunar Colony Journey","#d9e2e9","#35405d","A futuristic road across a lunar landscape."]);
   const vehicles=['Bicycle','Scooter','Convertible','Camper van','Sailboat','Locomotive','Balloon','Biplane'];
   const stops=[
     ['Starting Out'],['First Apartment',-5000],['Bakery Shift',6000],['Payday'],
@@ -77,7 +88,7 @@
     ['Follow the road','Collect every payday you pass. Apply other events only when you land on them. Home, Wedding Day, and Family Plans always stop your spin. Choose an option to finish your turn. You can carry a negative balance.'],
     ['Retire','Buy a home for $50,000 and sell it for $75,000 at retirement. A wedding costs $10,000 and adds $15,000 at retirement. Welcoming a child costs $10,000 and adds $20,000 at retirement. Each is optional.'],
     ['Win','Retired players wait while everyone finishes. Highest final savings wins. Equal highest balances share the win. Winning pays 500,000 Family Coins before separate bonuses. Game money and Family Coins are separate.'],
-    ['Themes','Shop → Life sets offers fifteen optional sets at 300,000 Family Coins each. Your choice changes the board, spinner, milestone cards, and every vehicle on your screen.']
+    ['Themes','Shop → Life sets offers optional sets at 300,000 Family Coins each. New photographic journey sets change the board scenery and palette while sharing original photographic milestone cards and miniature vehicles.']
   ];
   registerTable('life',{name:'Life',min:2,max:8,deck:0,description:'Choose a path, spin through life’s milestones, and retire with the most savings.',help:rules,
     start(g){
@@ -119,14 +130,14 @@
     if (paintCartoonBoard(el,id,'life')) return;
     el.dataset.lifeTheme=id;
     el.style.setProperty('--estate-light',light);el.style.setProperty('--estate-dark',dark);
-    el.style.setProperty('--estate-scene','url("life-art/'+id+'-road.webp")');
-    el.style.setProperty('--estate-squares','url("life-art/'+id+'.webp")');
+    el.style.setProperty('--estate-scene','url("'+(photoRoads[id]?'life-photo/'+photoRoads[id]+'.webp':'life-art/'+id+'-road.webp')+'")');
+    el.style.setProperty('--estate-squares','url("'+(photoRoads[id]?'life-photo/milestones.webp':'life-art/'+id+'.webp')+'")');
   }
   function art(el,i){el.style.backgroundPosition=(i%8*100/7)+'% '+Math.floor(i/8)*25+'%';}
   function token(el,theme,i){
     const icon=cardElement(el,'span','','estate-token life-token');
     icon.title=vehicles[i];icon.setAttribute('aria-label',vehicles[i]);art(icon,32+i);
-    FGBoardTable.token(icon,cartoonById.has(theme[0])?cartoonById.get(theme[0]).dir+'life.webp':'life-art/'+theme[0]+'.webp',32+i,8,5);return icon;
+    FGBoardTable.token(icon,cartoonById.has(theme[0])?cartoonById.get(theme[0]).dir+'life.webp':photoRoads[theme[0]]?'life-photo/milestones.webp':'life-art/'+theme[0]+'.webp',32+i,8,5);return icon;
   }
   function preview(stage,theme){
     const board=cardElement(stage,'div','','estate-board life-board'),center=cardElement(board,'div','','estate-center life-center');
@@ -147,7 +158,7 @@
     const main=cardPanel(root,'Life · '+theme[1]);main.classList.add('estate-game','life-game');skin(main,theme);
     const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage');
     const board=cardElement(stage,'div','','estate-board life-board'),center=cardElement(board,'div','','estate-center life-center');
-    FGBoardTable.surround(stage,board,gameState.players,mine,picking?-1:actor,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},t.balance,[100000,50000,20000,10000,5000,1000,500,100,50,20,10,5,1],{detail:s=>stops[pos[s]][0]});
+    FGBoardTable.surround(stage,board,gameState.players,mine,picking?-1:actor,(el,s)=>{if(t.piece[s]!==null)token(el,theme,t.piece[s]);},t.balance,[100000,50000,20000,10000,5000,1000,500,100,50,20,10,5,1],{detail:s=>[String(pos[s]+1),t.job[s]?(t.job[s]+' $'+t.salary[s]/1000+'k'):'',t.home[s]?'Home':'',t.partner[s]?'Partner':'',t.child[s]?'Child':'',pos[s]===last?'Retired':''].filter(Boolean).join(' · ')});
     const side=cardElement(layout,'div','','estate-side');
     if(!motion.pending&&v.note)cardElement(side,'p',v.note,'life-note');
     const controls=cardPanel(root,picking?'Choose your vehicle':player(actor).name+' · '+phase);

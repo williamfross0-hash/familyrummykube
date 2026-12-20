@@ -35,7 +35,7 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
         const board=stage.querySelector('.estate-board,.classic-display,.at-stage,.cp-mat,.y-layout')||stage.firstElementChild;
         if(board){
           board.classList.add('fg-preview-board');
-          const sample=cardElement(board,'div','','fg-preview-piece-row');
+          const sample=cardElement(['life','reversi'].includes(mode)?stage:board,'div','','fg-preview-piece-row');
           sample.setAttribute('aria-label','Matching playing pieces for '+theme[1]);
           sample.style.setProperty('--preview-columns',sampleCount>8?Math.ceil(sampleCount/2):sampleCount);
           for(let i=0;i<sampleCount;i++)(previewToken||token)(sample,theme,i);

@@ -15,3 +15,8 @@
 .board-look-stage .life-board:has(.fg-preview-piece-row) .life-center {justify-content:flex-start;padding-top:6%}
 .board-look-stage .estate-board:has(.fg-preview-piece-row) .estate-deed {align-self:end}
 @media(max-width:650px){.fg-preview-piece-row{gap:2px;padding:3px;left:1%;right:1%}}
+
+/* Keep the playable board, coordinate labels and spinner unobscured. */
+.board-look-stage > .fg-preview-piece-row{position:static;transform:none;margin:4px 0 0;pointer-events:none}
+.board-look-stage .life-board{border:3px solid #e8d4a0}
+.board-look-stage .life-board .estate-space{border:1px solid #e9d9b5}

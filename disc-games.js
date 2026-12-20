@@ -15,15 +15,20 @@
     ['painted','Pastel Promenade','Watercolor Terrace','#946e87','#ffead1','#564575','❖'],
     ['chicago','Blueprint Works','Midnight Drafting','#3e6879','#baf7fb','#182f53','✧']
   ];
+  // Original photographic Reversi materials, independent of the Connect Four catalog.
+  const reversiMaterials = [["rev-walnut","Heirloom Walnut","#704323","#f4dcb0","#942d26","✦","walnut"],["rev-porcelain","Cobalt Porcelain","#b5c7df","#fff7de","#1d3f87","❀","porcelain"],["rev-marble","Emerald Marble","#a7ba9c","#f7efe0","#193a33","◆","marble"],["rev-brass","Hammered Brass","#9b6b2d","#fff1b0","#542d1d","⚙","brass"],["rev-slate","Glacier Slate","#6b8596","#e9fbff","#2c4356","❄","slate"],["rev-obsidian","Midnight Obsidian","#72819e","#f2ecdf","#452547","✧","obsidian"],["rev-glass","Ocean Sea Glass","#61a9a4","#e6fff6","#084c60","◈","sea-glass"],["rev-sandstone","Canyon Sandstone","#b57745","#fff4cd","#743b22","☀","sandstone"],["rev-carbon","Carbon Workshop","#646469","#f3f5fa","#8b303f","✚","carbon"],["rev-lacquer","Crimson Lacquer","#71423d","#fff1d0","#7d1d42","✿","lacquer"]];
+  const legacyReversiMaterial = {basic:'felt',metro:'brass',riviera:'sea-glass',alpine:'slate',mesa:'sandstone',london:'brass',delft:'porcelain',havana:'marble',kyoto:'lacquer',painted:'porcelain',chicago:'carbon'};
   window.familyStrategySets=sets;
   function setup(mode, title, cols, rows, rules, guide) {
     const drop = mode === 'connectfour';
     const themes = sets.map(([id,a,b,frame,light,dark,mark]) => [
       id, drop?a:b, light, dark, (drop?a:b)+' board and matching engraved discs.',frame,mark
     ]);
-    function skin(el, [id,,light,dark,,frame,mark]) {
+    if(!drop)for(const [id,name,frame,light,dark,mark,material] of reversiMaterials)
+      themes.push([id,name,light,dark,name+' photographic board and matching engraved discs.',frame,mark,material]);
+    function skin(el, [id,,light,dark,,frame,mark,material]) {
       if (paintCartoonBoard(el,id)) return;
-      const image = drop ? 'estate-art/'+(id==='basic'?'civic':id)+'.webp' : 'life-art/'+id+'.webp';
+      const image = drop ? 'estate-art/'+(id==='basic'?'civic':id)+'.webp' : 'reversi-art/'+(material||legacyReversiMaterial[id]||'felt')+'.webp';
       el.style.setProperty('--estate-scene','url("'+image+'")');
       el.style.setProperty('--estate-light',light);
       el.style.setProperty('--estate-dark',dark);
@@ -35,22 +40,32 @@
       const piece=cardElement(el,'span','','disc-piece '+(dark?'disc-dark':'disc-light'));
       piece.setAttribute('aria-hidden','true');
     }
-    function alignCell(board,cell,at) {
-      if(board.dataset.alignedArt!=='atlas')return;
-      const col=at%8,row=Math.floor(at/8)%5,scale=1.125;
-      cell.style.setProperty('--strategy-art-x',100*((col+.5)*scale-.5)/(8*scale-1)+'%');
-      cell.style.setProperty('--strategy-art-y',100*((row+.5)*scale-.5)/(5*scale-1)+'%');
+    function coordLabel(board,text,ariaHidden=true){
+      const label=cardElement(board,'span',String(text),'reversi-coordinate');
+      if(ariaHidden)label.setAttribute('aria-hidden','true');
+      return label;
+    }
+    function prepareBoard(board,stage){
+      if(drop)return;
+      board.classList.add('reversi-board');
+      if(stage.dataset.cartoonSet)board.dataset.alignedArt='scene';
+      coordLabel(board,'');
+      for(let col=0;col<cols;col++)coordLabel(board,String.fromCharCode(65+col));
+    }
+    function rowLabel(board,at){
+      if(!drop&&at%cols===0)coordLabel(board,Math.floor(at/cols)+1);
     }
     function preview(stage,theme){
       const board=cardElement(stage,'div','','estate-board disc-board'+(drop?' disc-drop':''));board.style.setProperty('--cols',cols);board.style.setProperty('--rows',rows);
+      prepareBoard(board,stage);
       const sample=drop?{23:1,29:1,30:2,31:2,35:2,36:1,37:2,38:1,39:1}:{19:1,26:2,27:1,28:1,35:2,36:2,44:1};
-      for(let i=0;i<cols*rows;i++){const cell=cardElement(board,'div','','disc-cell');if(sample[i])token(cell,theme,sample[i]-1);}
+      for(let i=0;i<cols*rows;i++){rowLabel(board,i);const cell=cardElement(board,'div','','disc-cell');if(sample[i])token(cell,theme,sample[i]-1);}
     }
     const current=registerBoardShop({mode,title:title+' sets',themes,ownedKey:mode+'Sets',selectedKey:mode+'Theme',cost:300000,skin,token,preview});
     registerTable(mode,{
       name:title,min:2,max:2,deck:0,description:guide[0],help:[
         ['Your turn',guide[0]],['How to play',guide[1]],['Finish the game',guide[2]],
-        ['Choose a set','Open Shop and choose '+title+' sets. Fifteen optional sets cost 300,000 coins each. Your choice changes the board and both players’ discs on your screen. A win pays 500,000 Family Coins.']
+        ['Choose a set','Open Shop and choose '+title+' sets. Optional sets cost 300,000 coins each. Your choice changes the board and both players’ discs on your screen. A win pays 500,000 Family Coins.']
       ],
       start(g) {
         g.stock=[];gameState.players.forEach(p=>p.rack=[]);
@@ -68,11 +83,12 @@
         const layout=cardElement(main,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage');
         const board=cardElement(stage,'div','','estate-board disc-board'+(drop?' disc-drop':''));
         board.style.setProperty('--cols',cols);board.style.setProperty('--rows',rows);
-        if(!drop)board.dataset.alignedArt=main.dataset.cartoonSet?'scene':'atlas';
+        prepareBoard(board,main);
         const options=new Map(v.choices.map((choice,i)=>[drop?choice.target%cols:choice.target,i]));
         t.cells.forEach((value,at)=>{
           const col=at%cols,choice=options.get(drop?col:at),coord=String.fromCharCode(65+col)+(Math.floor(at/cols)+1);
-          const b=cardElement(board,'button','','disc-cell');b.type='button';alignCell(board,b,at);
+          rowLabel(board,at);
+          const b=cardElement(board,'button','','disc-cell');b.type='button';
           b.disabled=choice===undefined||isHostDisconnected;
           b.setAttribute('aria-label',coord+' · '+(value?gameState.players[value-1].name:'Empty')+(b.disabled?'':drop?' · Drop in column '+(col+1):' · Place here'));
           if(value)token(b,theme,value-1);
@@ -82,6 +98,15 @@
         });
         const side=cardElement(layout,'section','','estate-side disc-info');
         cardElement(side,'h3',title);cardElement(side,'small',theme[1]);
+        if(!drop){
+          const remaining=t.cells.filter(value=>!value).length;
+          const reserve=cardElement(side,'div','','disc-reserve');
+          if(remaining){
+            const art=cardElement(reserve,'span','','disc-reserve-art');art.setAttribute('aria-hidden','true');
+            token(art,theme,0);if(remaining>1)token(art,theme,1);
+          }
+          cardElement(reserve,'strong','Reserve · '+remaining+' discs');
+        }
         for(const [i,p] of gameState.players.entries()){
           const row=cardElement(side,'div','','disc-player');row.dataset.backOwner=p.id;token(row,theme,i);
           cardElement(row,'strong',p.name);const count=t.cells.filter(v=>v===i+1).length;cardElement(row,'span',count+(count===1?' disc':' discs'));

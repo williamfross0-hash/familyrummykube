@@ -9,7 +9,8 @@ assert.match(chutes,/cardElement\(station,'div','','life-spinner chutes-spinner'
 assert(!chutes.includes("cardElement(actions,'div','','life-spinner chutes-spinner')"));
 assert(!read('table-pieces.js').includes('const zoom=el.animate'));
 const shop=read('board-shop.js');
-assert.match(shop,/cardElement\(board,'div','','fg-preview-piece-row'\)/);
+assert.match(shop,/cardElement\(\['life','reversi'\]\.includes\(mode\)\?stage:board,'div','','fg-preview-piece-row'\)/);
+assert.match(read('board-look.css'),/\.board-look-stage > \.fg-preview-piece-row\{position:static;transform:none/);
 assert(!shop.includes("cardElement(info,'div','','board-piece-samples')"));
 assert.match(shop,/monopoly:8,life:8,chutes:8/);
 assert.match(css,/background-color:#fff!important;border:1\.5px solid #111!important;border-radius:50%!important/);

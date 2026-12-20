@@ -77,7 +77,7 @@
     fgFinish(g,totals,true,'Final scores after rack deductions');
   }
   function advance(g,s,scored){
-    g.public.quiet=scored?0:g.public.quiet+1;
+    g.public.rackCounts=g.racks.map(r=>r.length); g.public.quiet=scored?0:g.public.quiet+1;
     if(!g.bag.length&&!g.racks[s].length)settle(g,s);
     else if(g.public.quiet>=6)settle(g,-1);else tableNext(s);
   }
@@ -117,14 +117,23 @@
   const help=[['Start','Play with 2–4 seats. Each player draws seven private tiles. Open across or down through the center star.'],['Place a word','Select the first square of the entire word, choose Across or Down, type the complete word including existing letters, and tap Play. Later words must connect. Every new cross-word must also be valid. The game checks the ENABLE English word list. A blank automatically supplies a missing letter and stays worth zero.'],['Score','Add tile values for each word formed. DL and TL multiply a new letter; DW and TW multiply the word. The center doubles the first word. Premiums apply only when covered for the first time. Using all seven rack tiles adds 50.'],['Other turns','Pass to keep your rack. With at least seven tiles in the bag, select rack tiles and tap Exchange to replace them instead of playing.'],['Finish','The game ends when a player empties their rack with an empty bag or after six consecutive scoreless turns. Subtract remaining tile points from each score. A player who goes out gains the other players’ deductions. Highest final score wins, including shared wins. A human winner earns 500,000 coins.'],['Sets','Open Shop → Scrabble sets. Each optional 300,000-coin set changes your board, rack and tiles.']];
   let stamp='',start=112,d=1,word='',exchange=new Set(),draft=new Map();
   registerTable('scrabble',{name:'Scrabble',min:2,max:4,deck:0,description:'Build connected words from seven private letter tiles.',help,
-    start(g){load();g.stock=[];gameState.players.forEach(p=>p.rack=[]);g.bag=Array.from(letters,(c,i)=>Array(quantities[i]).fill(c)).flat();mix(g.bag);g.racks=gameState.players.map(()=>g.bag.splice(-7));g.public={board:Array(225).fill(''),totals:gameState.players.map(()=>0),quiet:0,left:g.bag.length,opening:true};gameState.turnIndex=0;g.phase='Build a word';},
+    start(g){load();g.stock=[];gameState.players.forEach(p=>p.rack=[]);g.bag=Array.from(letters,(c,i)=>Array(quantities[i]).fill(c)).flat();mix(g.bag);g.racks=gameState.players.map(()=>g.bag.splice(-7));g.public={board:Array(225).fill(''),totals:gameState.players.map(()=>0),quiet:0,left:g.bag.length,rackCounts:g.racks.map(r=>r.length),opening:true};gameState.turnIndex=0;g.phase='Build a word';},
     privateView:(g,s)=>({letters:g.racks[s]}),
     moves(g,s,r,add){add('Pass',()=>{g.note=gameState.players[s].name+' passed.';advance(g,s,false);},0,null,0);
       if(g.bag.length<7)return;
       for(let mask=1;mask<(1<<g.racks[s].length);mask++)add('Exchange',()=>{const rack=g.racks[s],returned=[];rack.forEach((c,i)=>{if(mask&(1<<i)){returned.push(c);rack[i]=g.bag.pop();}});g.bag.push(...returned);mix(g.bag);g.note=gameState.players[s].name+' exchanged '+returned.length+' tiles.';advance(g,s,false);},mask===127?1:-1,null,mask);},
     render(root,me,v){const key=v.id+'/'+v.turn;if(stamp!==key){stamp=key;word='';exchange.clear();draft.clear();start=v.table.opening?112:-1;}const mine=!!v.choices.length&&!isHostDisconnected,t=current(),panel=cardPanel(root,'Scrabble');panel.classList.add('estate-game');skin(panel,t);
       const layout=cardElement(panel,'div','','estate-layout'),stage=cardElement(layout,'div','','estate-stage'),board=cardElement(stage,'div','','estate-board word-board');
-      const side=cardElement(layout,'section','','estate-side word-side');cardElement(side,'b','Scrabble · '+t[1]);gameState.players.forEach((p,i)=>{const line=cardElement(side,'div',(i===gameState.turnIndex?'▸ ':'')+p.name+' · '+v.table.totals[i]);line.dataset.backOwner=p.id;});cardElement(side,'small',v.table.left+' tiles in bag · '+(v.note||'Cover the center star.'));
+      const side=cardElement(layout,'section','','estate-side word-side');cardElement(side,'b','Scrabble · '+t[1]);
+      gameState.players.forEach((p,i)=>{const line=cardElement(side,'div','','word-seat-summary');line.dataset.backOwner=p.id;
+        cardElement(line,'strong',(i===gameState.turnIndex?'▸ ':'')+p.name+(p===me?' (You)':''));
+        cardElement(line,'small',v.table.totals[i]+' pts');
+        const count=v.table.rackCounts?.[i] ?? (p===me?v.letters.length:null);
+        if(count!==null){cardElement(line,'small','Rack · '+count);
+          if(p!==me&&count){const backs=cardElement(line,'div','','word-rack-backs');backs.setAttribute('aria-label',count+' concealed tiles');for(let n=0;n<count;n++)cardElement(backs,'span','','word-tile-back');}}
+      });
+      const bag=cardElement(side,'div','','word-bag-display');if(v.table.left){const art=cardElement(bag,'span','','word-bag-art');art.setAttribute('aria-hidden','true');}
+      cardElement(bag,'strong','Tile bag · '+v.table.left);cardElement(side,'small',v.note||'Cover the center star.');
       FGBoardTable.surround(stage,board,gameState.players,gameState.players.indexOf(me),gameState.turnIndex,null,null,null,{rows:Array.from(side.querySelectorAll('[data-back-owner]'))});
       FGBoardTable.tools(stage,side);
       const redraw=()=>renderCurrentScreen();
