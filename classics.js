@@ -96,6 +96,8 @@ for(const [id,cfg] of Object.entries(familyEditions)){
     const skin = (el, t) => {
       const i = t[0] === "basic" ? 0 : Number(t[0].slice(6)) - 1;
       el.dataset.finish = i;
+      el.toggleAttribute("data-house-edition", t[0] === "basic");
+      el.dataset.editionMode=id;
       if(id==="clue"){
         el.dataset.clueTheme=t[0];
         el.style.setProperty("--clue-detectives",'url("classics-art/clue-detectives-'+(t[0]==="basic"?"original":t[0])+'.webp")');
@@ -103,7 +105,7 @@ for(const [id,cfg] of Object.entries(familyEditions)){
       el.style.setProperty(
         "--estate-scene",
         t[0] === "basic"
-          ? 'url("atelier-art/oak.webp")'
+          ? 'url("classics-art/'+(id==="clue"?"clue-rooms-original":id+"-house")+'.webp")'
           : ('url("'+(el.classList.contains('board-offer')?'edition-thumbs/':'classics-art/')) + id + "-" + i + '.webp")',
       );
       el.style.setProperty("--estate-dark", "#735b38");

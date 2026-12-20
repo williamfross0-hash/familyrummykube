@@ -92,13 +92,11 @@
 :is(.strategy-cell,.disc-cell,.go-point,.word-cell) {min-width:0;min-height:0}
 
 /* Give cutouts a light edge and a dark contact shadow on light OR dark art. */
-:is(.estate-markers,.chutes-markers,.candy-markers,.classic-pawns) > :is(.estate-token,.chutes-token,.candy-pawn,i),
-.strategy-board .strategy-artwork,.board-look-stage .strategy-artwork,
-.classic-grid[data-mode="clue"] img,.classic-grid .maze-tile img {
+:is(.estate-markers,.chutes-markers) > :is(.estate-token,.chutes-token) {
  filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(1px 2px 1px #101010) drop-shadow(-1px -1px 1px #101010);
 }
 .estate-markers .estate-token.estate-pewter.fg-cutout {filter:grayscale(1) contrast(1.12) drop-shadow(0 0 1px white) drop-shadow(1px 2px 1px #111)}
-.disc-board .disc-piece,.go-board .go-stone {outline:1px solid #fff9;filter:drop-shadow(0 1px 2px #000b)}
+.disc-board .disc-piece,.go-board .go-stone {filter:drop-shadow(0 1px 2px #000b)}
 .board-piece-samples {display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:3px;padding:3px 0;min-width:0}
 .board-piece-samples > :is(span,img,i,div) {box-sizing:border-box;flex:none;width:clamp(26px,4vmin,40px);height:clamp(26px,4vmin,40px);max-width:100%;object-fit:contain;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px #111);font-size:clamp(10px,1.8vmin,18px)}
 #design-preview .board-piece-samples {justify-content:center;flex-basis:100%;width:100%}
@@ -169,30 +167,29 @@
  .fg-table-seat:has(.fg-cash-total) .fg-bill-stack {min-height:15px}
 }
 
-/* Circular white token bases preserve the outer footprint and shared-cell
-   flex sizing. Cutout artwork is painted independently inside the base. */
-:is(.estate-token,.strategy-artwork.fg-cutout) {
+/* White oval and dark rim are reserved for the Life, Chutes and Ladders,
+   and Monopoly estate-token class. No other game inherits this base. */
+.estate-token {
   box-sizing:border-box;position:relative;background-color:#fff!important;border:1.5px solid #111!important;border-radius:50%!important;
   box-shadow:0 1px 2px #0008!important;background-repeat:no-repeat;filter:none!important;
 }
-:is(.estate-token,.strategy-artwork).fg-cutout {
+.estate-token.fg-cutout {
   background-image:none!important;overflow:hidden;
 }
-:is(.estate-token,.strategy-artwork).fg-cutout::before {
+.estate-token.fg-cutout::before {
   content:"";position:absolute;inset:6%;background:var(--fg-token-cutout) center/contain no-repeat;pointer-events:none;
 }
 .estate-token.estate-pewter.fg-cutout::before {filter:grayscale(1) contrast(1.12)}
-/* Existing colored counters remain identifiable inside the white ring. */
-:is(.candy-pawn,.disc-piece,.go-stone) {
-  box-sizing:border-box;border:1.5px solid #111!important;border-radius:50%!important;
-  box-shadow:inset 0 0 0 2px white,0 1px 2px #0009!important;
+/* Strategy pieces, including purchased and cartoon sets, retain their own
+   transparent artwork. Do not frame native discs, stones or miniature ships. */
+.strategy-artwork.fg-cutout {
+  background-color:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;overflow:visible!important;
+  filter:drop-shadow(0 1px 2px #0008)!important;
 }
-.map-sorry .classic-pawns i,.island-site i {
-  background-color:#fff!important;border:1.5px solid #111;border-radius:50%;
-  background-origin:content-box;background-position:center;padding:1px;color:#111;text-shadow:0 0 2px #fff;
-}
+.strategy-artwork.fg-cutout::before {content:none}
 .classic-grid[data-mode="clue"] img,.classic-grid .maze-tile img,.fg-seat-name>img {
-  box-sizing:border-box;background:#fff;border:1.5px solid #111;border-radius:50%;padding:2px;filter:none;
+  box-sizing:border-box;background:transparent;border:0;border-radius:0;padding:0;filter:drop-shadow(0 1px 2px #0008);
 }
 @media(max-width:650px),(max-height:550px) {
  /* The exact public balance remains; suppress purely decorative bill art. */

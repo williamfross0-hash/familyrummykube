@@ -36,3 +36,26 @@ function recordCoinChange(current, previous, reason) {
 }
 const saveBeforeStatement=saveWallet;
 saveWallet=function(){recordCoinChange(wallet,loadWallet());saveBeforeStatement();};
+
+// The secret name bonus is a single profile receipt, atomically saved with the balance.
+function nameBonusEligible(name,receipt){return typeof name==='string'&&name.trim()==='Rumpelstiltskin'&&!receipt;}
+function claimNameBonus(name){
+  const db=window.familyProfile;
+  if(!db||window.practiceStore||!nameBonusEligible(name,db.read('rumpelstiltskinBonusClaimed')))return false;
+  const previous=loadWallet();wallet={...previous,coins:previous.coins+1000000};
+  recordCoinChange(wallet,previous,'Rumpelstiltskin name bonus');
+  db.writeFields({rumpelstiltskinBonusClaimed:true,ftr_wallet_v1:JSON.stringify(wallet)});
+  updateWalletDisplays();
+  db.flush().then(()=>showToast('Secret name discovered! +1,000,000 Family Coins','info')).catch(()=>{});
+  return true;
+}
+if(typeof window!=='undefined'&&!window.practiceStore){
+  document.addEventListener('DOMContentLoaded',()=>{
+    const db=window.familyProfile,input=document.getElementById('input-player-name');
+    if(!db||!input)return;
+    const write=db.write.bind(db);
+    db.write=(key,value)=>{write(key,value);if(key==='ftr_player_name')claimNameBonus(value);};
+    input.addEventListener('change',()=>claimNameBonus(input.value));
+    claimNameBonus(db.read('ftr_player_name'));
+  });
+}

@@ -8,7 +8,7 @@
  background:#19372bdf;border:1px solid #d9c99f;border-radius:8px;box-shadow:0 2px 8px #0007;pointer-events:none}
 .fg-preview-piece-row:has(>:only-child){left:38%;right:38%}
 .board-look-stage .fg-preview-piece-row > :is(span,img,i,div) {position:relative;inset:auto;box-sizing:border-box;width:100%;max-width:70px;height:auto;aspect-ratio:1;min-width:0;min-height:0;max-height:none;object-fit:contain;margin:0;filter:none}
-.board-look-stage .fg-preview-piece-row > img {background:white;border:1.5px solid #111;border-radius:50%;padding:2px}
+.board-look-stage .fg-preview-piece-row > img {background:transparent;border:0;border-radius:0;padding:0;filter:drop-shadow(0 1px 2px #0008)}
 .board-look-stage .fg-preview-piece-row > .strategy-artwork {height:auto;aspect-ratio:1}
 .board-look-stage .fg-preview-piece-row > .y-die {max-width:48px;padding:12%;font-size:inherit}
 .board-look-stage .fg-preview-piece-row > .word-tile {font-size:clamp(.65rem,3vmin,1.4rem)}

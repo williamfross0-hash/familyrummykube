@@ -1,220 +1,41 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Mascot demo</title><link rel="stylesheet" href="shop-studio.css?v=realistic-visits"><style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at center,#205747,#0b2521);color:#fff7df;font:16px system-ui;min-height:100svh}header{background:#132822;padding:16px clamp(14px,5vw,70px);position:relative;z-index:1000000}h1{font:600 24px Georgia;margin:0 0 10px}label,button,select{font:inherit}select,button{padding:8px;border-radius:5px;margin:3px}button{cursor:pointer}.demo-seat{position:fixed;top:65%;left:50%;transform:translate(-50%,-50%);text-align:center}.demo-seat .studio-pet{position:static;width:80px;height:80px;margin:0 auto 6px}.demo-seat img{width:80px;height:80px;object-fit:contain}.poke-rolling .demo-seat img{visibility:hidden}#now{margin:6px 0 0;font-size:14px}
-.poke-layer{z-index:1000001}</style><header><h1>Family Games mascot demo</h1><label>Visit <select id="choice"></select></label><button id="play">Play</button><button id="stop">Stop</button><p id="now" role="status">Choose a visit to preview.</p></header><main id="screen-game"><div class="demo-seat"><div class="studio-pet" data-local-pet><img id="resident" data-pet="rabbit" src="mascot-art/animals/rabbit.webp" alt="Rabbit mascot"></div>Your seat</div></main><script src="mascot-gifts.js?v=realistic-visits"></script><script src="mascot-pokes.js?v=realistic-visits"></script><script>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Pokes & Peeks demo</title>
+<link rel="stylesheet" href="shop-studio.css?v=farthest-visits6"><style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;overflow:hidden;background:radial-gradient(ellipse,#6d5132,#261b10);color:#fff5d8;font:15px system-ui}header{position:relative;z-index:200;background:#533d25;border-bottom:1px solid #b69c73;padding:12px clamp(9px,3vw,40px)}h1{font:700 clamp(17px,3vw,25px) Georgia;margin:0 0 6px}fieldset{border:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0;margin:0}label{display:flex;align-items:center;gap:5px}select,button{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid #c9ad7a;background:#ac8250;color:#20180d}button{cursor:pointer;font-weight:700;background:#ecba64}button:disabled{opacity:.55;cursor:default}#now{margin:6px 0 0;color:#fff1ca}.demo-resident{position:fixed;left:0;top:0;width:clamp(42px,9vmin,82px);aspect-ratio:1;cursor:grab;touch-action:none;z-index:99;filter:drop-shadow(0 4px 5px #0009)}.demo-resident img,.opponent img{width:100%;height:100%;object-fit:contain;pointer-events:none;display:block}.opponent{position:fixed;right:12px;bottom:12px;padding:8px;background:#785939;border:1px solid #bd9d6e;border-radius:10px;width:clamp(72px,14vmin,120px);text-align:center;font-size:12px}.opponent span{display:block;width:clamp(42px,9vmin,82px);aspect-ratio:1;margin:auto}.hint{position:fixed;left:12px;bottom:12px;max-width:60%;color:#e4cfac;font-size:12px}.poke-layer{z-index:180} @media(max-height:400px){header{padding:5px 8px}h1{margin-bottom:3px}select,button{font-size:11px;padding:3px 5px}#now{font-size:11px}}
+</style></head><body><header><h1>Family Games · Pokes & Peeks</h1>
+<fieldset><label>Visit <select id="choice"></select></label><label>Your mascot <select id="resident-choice"></select></label><label>Receivers <select id="resident-count"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><label>Visitor <select id="visitor-choice"></select></label>
+<button id="play">Play selected</button><button id="all">Play all 25</button><button id="stop">Stop</button></fieldset><p id="now" role="status">Drag your mascot anywhere; select an animation or play them all.</p></header>
+<main><span id="resident" class="demo-resident" title="Drag your mascot; double-click to reset"></span><div class="opponent"><span id="opponent"></span>Opponent seat</div><div class="hint">5-second flight → action → 2-second hold. All visits enter from the farthest corner at steady speed and randomly choose one receiver. Beep follows an aimed arc. Ride, land, squish, spin or send the target off-screen; Pokes finish in its exact place. Drag your mascot to test the destination.</div></main>
+<script>const SHOP_CARD_BACKS=[],SHOP_CARD_FACES=[],SHOP_THEMES=[],SHOP_TILES=[];</script><script src="cartoon-collections.js?v=1"></script><script src="mascot-pokes.js?v=farthest-visits6"></script><script>
 const $=id=>document.getElementById(id);
-const gameState={status:'playing',code:'demo'},wallet={},myPlayerId='host';
-const myPets=()=>[$('resident').dataset.pet],knownPet=id=>['fox','rabbit'].includes(id);
-let activePoke=null;
-function paintMascot(el,id){el.dataset.pet=id;el.style.setProperty("--animal-motion-image","url(mascot-art/motion/"+id+".webp)");const img=new Image();img.src='mascot-art/animals/'+id+'.webp';img.alt=id;el.replaceChildren(img);}
-  function node(tag,text,cls){
-    const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;
-  }
-  function localBadge(){
-    return Array.from($('screen-game').querySelectorAll('.studio-pet[data-local-pet]')).find(el=>{
-      const r=el.getBoundingClientRect();
-      return r.width && r.height && r.bottom>0 && r.right>0 && r.left<innerWidth && r.top<innerHeight;
-    });
-  }
-  function createVisit(name,id,caption,seated=false,still=false){
-    const layer=node('div',null,'poke-layer');
-    const visitor=node('span',null,'poke-visitor');
-    const balloon=node('div',caption,'poke-balloon');
-    balloon.setAttribute('role','status');
-    balloon.append(node('strong',name));
-    if(id){
-      if(seated){
-        visitor.classList.add('studio-pet');
-        visitor.dataset.motion=still || wallet.stillMascot ? 'still' : 'wait';
-        const portrait=node('span',null,'seat-portrait');
-        paintMascot(portrait,id);
-        visitor.append(portrait);
-      }else paintMascot(visitor,id);
-      layer.append(visitor);
-    }
-    layer.append(balloon);document.body.append(layer);
-    return {layer,visitor,balloon};
-  }
-  let reactions=[];
-  let reactionLayer=null,reactionTimer=null,reactionRoom=null;
-  function clearReactions(){
-    clearTimeout(reactionTimer);
-    reactions.length=0;reactionLayer?.remove();reactionLayer=null;reactionRoom=null;
-  }
-  function discardIncomingReactions(){
-    reactions=reactions.filter(item=>item.sender===myPlayerId);
-    if(reactionLayer && reactionLayer.dataset.sender!==myPlayerId){
-      clearTimeout(reactionTimer);reactionLayer.remove();reactionLayer=null;nextReaction();
-    }
-  }
-  function nextReaction(){
-    const item=reactions.shift();
-    if(!item)return;
-    const gift=item.phrase==='For You!!!'||item.phrase==='HUG';
-    const visit=createVisit(item.name,item.pet,item.phrase,!gift,item.still);
-    const {layer}=visit;
-    if(gift)handGiftVisit(visit,localBadge(),item.still||wallet.stillMascot,item.phrase);
-    else layer.classList.add('mascot-reaction');
-    layer.dataset.sender=item.sender;
-    if(!item.pet)layer.classList.add('words-only');
-    reactionLayer=layer;
-    reactionTimer=setTimeout(()=>{
-      layer.remove();reactionLayer=null;nextReaction();
-    },gift?pokeEndMs:3000);
-  }
-  function showPoke(name,id,effectId){
-    if(wallet.receivePokes===false||document.hidden||!knownPet(id)||gameState?.status!=='playing')return;
-    activePoke?.stop();
-    const effect=mascotPokes.get(effectId);
-    const {layer,visitor,balloon}=createVisit(name,id,effect.caption);
-    const width=innerWidth,height=innerHeight,badge=localBadge(),anchor=badge?.getBoundingClientRect();
-    const x=anchor?anchor.left+anchor.width/2:width/2,y=anchor?anchor.top+anchor.height/2:height*.48;
-    // The entire badge is the footprint of one full-size seated mascot.
-    if(anchor)visitor.style.width=anchor.width+'px';
-    const visitorsize=visitor.offsetWidth;
-    const bound=(v,min,max)=>Math.max(min,Math.min(max,v));
-    const pose=(cx,cy,degrees=0)=>'translate('+cx+'px,'+cy+'px) translate(-50%,-50%) rotate('+degrees+'deg)';
-    const move=(el,cx,cy)=>{el.style.transform=pose(cx,cy)};
-    move(visitor,x,y);
-    balloon.style.left=bound(x-balloon.offsetWidth/2,4,width-balloon.offsetWidth-4)+'px';
-    balloon.style.top=bound(y>balloon.offsetHeight+visitorsize?y-visitorsize-balloon.offsetHeight:y+visitorsize*.64,4,height-balloon.offsetHeight-4)+'px';
-    const timers=[];
-    const after=(ms,fn)=>timers.push(setTimeout(fn,ms));
-    function stop(){
-      timers.forEach(clearTimeout);
-      window.removeEventListener('resize',stop);
-      document.body.classList.remove('poke-rolling');
-      layer.remove();activePoke=null;
-    }
-    activePoke={stop};
-    window.addEventListener('resize',stop);
-    if(wallet.stillMascot||matchMedia('(prefers-reduced-motion: reduce)').matches){
-      if(effect.flightMs){
-        visitor.hidden=balloon.hidden=true;
-        after(effect.flightMs,()=>{visitor.hidden=balloon.hidden=false;document.body.classList.add('poke-rolling');});
-      }else if(effect.captionDuration){
-        document.body.classList.add('poke-rolling');
-        after(effect.captionDuration,()=>balloon.remove());
-      }
-      after(effect.stillDuration||5000,stop);return;
-    }
-    balloon.hidden=true;
-    const pets=myPets();
-    const targets=pets.map((pet,i)=>{
-      const rect=badge?.children[i]?.getBoundingClientRect();
-      const size=rect?.width||30;
-      const cx=rect?rect.left+rect.width/2:x+(pets.length<2?0:(i%2-.5)*size);
-      const cy=rect?rect.top+rect.height/2:y+(pets.length<3?0:(Math.floor(i/2)-.5)*size);
-      const sprite=node('span',null,'poke-roller');paintMascot(sprite,pet);
-      sprite.style.width=size+'px';move(sprite,cx,cy);sprite.hidden=true;
-      layer.prepend(sprite);return {sprite,cx,cy,size};
-    });
-    function impact(){
-      balloon.hidden=false;
-      document.body.classList.add('poke-rolling');
-      for(const {sprite} of targets)sprite.hidden=false;
-    }
-    function holdAndRecover(){
-      // Let the visitor occupy the seat for five seconds, wait two more,
-      // then restore the original mascots in place without a victory lap.
-      after(5000,()=>{visitor.remove();balloon.remove();});
-      after(7000,stop);
-    }
-    effect.play({layer,visitor,balloon,stop,visitorsize,targets,x,y,width,height,move,pose,after,impact,holdAndRecover});
-  }
-  function celebrateMotion(pet,home){
-    const range=(a,b)=>a+Math.random()*(b-a);
-    const rest='translate(0%,0%) rotate(0deg) scale(1,1)';
-    const hops=[{offset:0,transform:rest}];
-    let time=range(15,240);
-    while(time<2730){
-      const span=Math.min(range(320,650),3000-time);
-      const height=range(42,118),drift=range(-28,28),tilt=range(-15,15);
-      const frame=(phase,transform,easing)=>hops.push({offset:(time+phase*span)/3000,transform,easing});
-      frame(0,rest,'ease-in');
-      frame(.12,'translateY(3%) scale(1.06,.93)','ease-out');
-      frame(.52,'translate('+drift+'%,-'+height+'%) rotate('+tilt+'deg)','ease-in');
-      frame(.88,'translateY(2%) scale(1.07,.92)','ease-out');
-      frame(1,rest,'linear');
-      time+=span+range(15,160);
-    }
-    hops.push({offset:1,transform:rest});
-    pet.firstElementChild.animate(hops,{duration:3000});
-
-    // Each dash bends toward a new target. Short pauses and changes of
-    // stride give the turns different rhythms without moving the captions.
-    const stops=[home];
-    const count=Math.floor(range(3,7));
-    for(let n=0;n<count;n++)stops.push([range(3,97),range(0,100)]);
-    stops.push(home);
-    const path=[],stride=[];
-    time=0;
-    for(let n=1;n<stops.length;n++){
-      const [x,y]=stops[n-1],[u,v]=stops[n];
-      const bendX=range(0,100),bendY=range(0,100);
-      const span=range(.7,1.3)*(30+Math.hypot(u-x,v-y));
-      const steps=12;
-      for(let j=n===1?0:1;j<=steps;j++){
-        const f=j/steps,k=1-f,at=time+f*span;
-        path.push({offset:at,left:(k*k*x+2*k*f*bendX+f*f*u)+'%',top:(k*k*y+2*k*f*bendY+f*f*v)+'%'});
-        const lift=Math.abs(Math.sin(f*Math.PI*3));
-        stride.push({offset:at,transform:'translateY(-'+(lift*11)+'%) rotate('+(lift*Math.sign(u-x)*8)+'deg)'});
-      }
-      time+=span;
-      if(n<stops.length-1){
-        time+=range(0,15);
-        path.push({...path.at(-1),offset:time});
-        stride.push({offset:time,transform:rest});
-      }
-    }
-    for(const frames of [path,stride])for(const frame of frames)frame.offset/=time;
-    pet.animate(path,{delay:3000,duration:3000});
-    pet.firstElementChild.animate(stride,{delay:3000,duration:3000});
-  }
-  const phrases=['Nice play!','So close!','👏 Applause','Good game!','I’m thrilled!','What a relief!','Oh no!','Plot twist!','I’m on the edge of my seat!','You got me laughing!','That made my day!','For You!!!','HUG'];
-const choice=$('choice'), visits=[];
-function group(label,items){const group=document.createElement('optgroup');group.label=label;
- for(const item of items){group.append(new Option(item.label,visits.length));visits.push(item);}choice.append(group);}
-group('React',phrases.map(label=>({label,type:'React'})));
-group('Poke',mascotPokes.ids().map(id=>({id,label:mascotPokes.get(id).label,type:'Poke'})));
-const all=visits.map((_,i)=>i);
-const playlists={
-  all,
-  review:[...["For You!!!","HUG","Lightning Bolt","Gem Grenade"].map(label=>visits.findIndex(v=>v.label===label)), ...all.filter(i=>!["For You!!!","HUG","Lightning Bolt","Gem Grenade"].includes(visits[i].label))],
-  pokes:all.filter(i=>visits[i].type==='Poke'),
-  four:['bump','cannon','drop','tada'].map(id=>visits.findIndex(item=>item.id===id))
-};
-const sets=document.createElement('optgroup');sets.label='Playlists';
-for(const [key,label] of [['review','Review all · gifts and lightning first'],['all','All '+all.length+' Pokes and Reacts'],['pokes','All '+playlists.pokes.length+' Pokes'],['four','Boop, Beep, Squish and Ta-da']])
-  sets.append(new Option(label,key));
-choice.prepend(sets);
-let watch;
-function stop(){watch?.disconnect();activePoke?.stop();clearReactions();}
-function play(list,position=0){
- stop();const item=visits[list[position]];
- $('now').textContent=item.type+' · '+item.label+(list.length>1?' ('+(position+1)+' of '+list.length+')':'');
- const resident=item.id==='bubble'?'fox':'rabbit';
- const badge=$('resident');badge.dataset.pet=resident;badge.src='mascot-art/animals/'+resident+'.webp';badge.alt=resident+' mascot';
- if(item.type==='React'){reactions.push({sender:'fox',name:'Fox',pet:'fox',phrase:item.label});nextReaction();}
- else if(item.id==='bubble')showPoke('Rabbit','rabbit',item.id);
- else showPoke('Fox','fox',item.id);
- const layer=document.querySelector('.poke-layer');
- watch=new MutationObserver(()=>{if(layer.isConnected)return;watch.disconnect();
- if(position+1<list.length)play(list,position+1);
- else $('now').textContent=choice.selectedOptions[0].text+' finished.';});
- watch.observe(document.body,{childList:true});
+const animals=['fox','dragon','cat','penguin','bee','octopus','rabbit','turtle','bat','kangaroo','crab','dolphin','butterfly'];
+const dolls=['daisy','orion','riff','maple','coral','clover','frost','copper','prism','cinder'];
+const pets=[['poke-smiley','Smiley'],...animals.map(x=>[x,x[0].toUpperCase()+x.slice(1)]),...dolls.map(x=>['troll-'+x,x[0].toUpperCase()+x.slice(1)+' troll']),...(typeof cartoonById!=='undefined'?[...cartoonById].map(([id,c])=>[id,c.name]):[])];
+function paint(el,id){el.dataset.pet=id;const image=new Image();image.alt='';const cartoon=typeof cartoonById!=='undefined'&&cartoonById.get(id);image.src=id==='poke-smiley'?'poke-smiley.webp':cartoon?cartoon.dir+'face-1.webp':id.startsWith('troll-')?'mascot-art/'+id.slice(6)+'.webp':'mascot-art/animals/'+id+'.webp';el.replaceChildren(image);}
+const effects=[...mascotPokes.ids().map(id=>({effect:mascotPokes.get(id),kind:'Poke'})),...mascotPeeks.ids().map(id=>({effect:mascotPeeks.get(id),kind:'Peek'}))];
+for(const [i,{effect,kind}] of effects.entries())$('choice').add(new Option(kind+' · '+effect.label,String(i)));
+for(const [id,name] of pets){$('resident-choice').add(new Option(name,id));$('visitor-choice').add(new Option(name,id));}
+$('visitor-choice').value='fox';$('resident-choice').value='poke-smiley';
+const defaultPoints=[[.5,.7],[.24,.55],[.76,.59],[.48,.36]],extraPets=['cat','penguin','dragon'];
+let active=null,playlist=[],generation=0,slots=[];
+function position(slot){const el=slot.el,half=el.offsetWidth/2;el.style.transform=visitPose(Math.max(half,Math.min(innerWidth-half,slot.point[0]*innerWidth)),Math.max(half,Math.min(innerHeight-half,slot.point[1]*innerHeight)));}
+function addSlot(index){
+ const el=index===0?$('resident'):document.createElement('span');if(index){el.className='demo-resident';el.id='resident-'+(index+1);el.title='Drag mascot; double-click to reset';document.querySelector('main').append(el);}
+ const slot={el,point:[...defaultPoints[index]]};slots.push(slot);paint(el,index===0?$('resident-choice').value:extraPets[index-1]);
+ bindMascotDrag(el,(x,y)=>{slot.point=[x/innerWidth,y/innerHeight];position(slot);});
+ el.ondblclick=()=>{slot.point=[...defaultPoints[index]];position(slot);};position(slot);
 }
-function ready(){
- stop();
- $('now').textContent='Ready. Press Play to start.';
+function updateSlots(){stop();const count=Number($('resident-count').value);while(slots.length>count)slots.pop().el.remove();while(slots.length<count)addSlot(slots.length);}
+addSlot(0);paint($('opponent'),$('visitor-choice').value);
+window.addEventListener('resize',()=>slots.forEach(position));
+$('resident-count').onchange=updateSlots;
+$('resident-choice').onchange=()=>paint($('resident'),$('resident-choice').value);
+$('visitor-choice').onchange=()=>paint($('opponent'),$('visitor-choice').value);
+function stop(){generation++;playlist=[];const previous=active;active=null;previous?.stop();$('now').textContent='Stopped. Choose a visit or play all.';}
+function begin(list){stop();playlist=list;next(generation);}
+function next(token){if(token!==generation)return;if(!playlist.length){active=null;$('now').textContent='Demo complete. Replay any visit for another flight path.';return;}
+ const i=playlist.shift(),{effect,kind}=effects[i],slot=pickVisitTarget(slots);$('choice').value=String(i);$('now').textContent=kind+' · '+effect.label+' → '+(pets.find(x=>x[0]===slot.el.dataset.pet)?.[1]||'Receiver')+' — '+(i+1)+' of '+effects.length+' · '+(effect.stillDuration/1000).toFixed(1)+' seconds';
+ active=startMascotVisit({name:pets.find(x=>x[0]===$('visitor-choice').value)?.[1]||'Visitor',pet:$('visitor-choice').value,effect,anchor:()=>slot.el,paint,onDone(){active=null;next(token);}});
 }
-$('play').onclick=()=>play(playlists[choice.value]??[Number(choice.value)]);
-choice.onchange=ready;
-$('stop').onclick=()=>{stop();$('now').textContent='Stopped. Press Play to restart.';};
-const params=new URLSearchParams(location.search);
-const requested=params.get('poke');
-const preview=visits.findIndex(item=>item.id && item.id===requested);
-choice.value=params.has('review')?'review':params.get('react')==='hug'?String(visits.findIndex(v=>v.label==='HUG')):requested==='all'?'pokes':requested==='landing-four'?'four':
-  preview>=0?String(preview):params.get('react')==='for-you'?String(visits.findIndex(v=>v.label==='For You!!!')):params.get('react')==='nice-play'?'0':'all';
-ready();
-if(params.has('review'))$('play').click();
-</script></html>
+$('play').onclick=()=>begin([Number($('choice').value)]);$('all').onclick=()=>begin(effects.map((_,i)=>i));$('stop').onclick=stop;
+</script></body></html>

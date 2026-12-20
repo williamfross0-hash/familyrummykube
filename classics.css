@@ -269,3 +269,9 @@
 .board-piece-samples .clue-pawn {width:2rem}
 .board-look-stage .clue-shop-board {background-image:url("classics-art/clue-rooms-original.webp");background-size:100% 100%;aspect-ratio:1}
 .board-look-stage .clue-shop-board .fg-preview-piece-row {grid-template-columns:repeat(6,minmax(0,1fr));left:1%;right:1%;background:#17352bd9}
+
+/* House Edition uses original game-specific board art, never the oak fallback. */
+.classic-display[data-house-edition]{background-size:100% 100%}
+.classic-panel[data-house-edition] :is(.map-sorry,.island){background:var(--estate-scene) center/100% 100%;border-radius:5px}
+.classic-panel[data-house-edition][data-edition-mode=labyrinth] .classic-grid[data-mode=labyrinth]{background:var(--estate-scene) center/100% 100%;border:5px solid #9d946a;border-radius:6px}
+.classic-panel[data-house-edition][data-edition-mode=azul] .map-azul{background:var(--estate-scene) center/100% 100%;border:4px solid #c3ab6e;border-radius:4px}

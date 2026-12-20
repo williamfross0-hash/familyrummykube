@@ -20,7 +20,7 @@ function socialOpponents(sender){
   menu.className='reaction-menu';menu.setAttribute('popover','auto');
   document.body.append(menu);
   const recipients=document.createElement('select');
-  recipients.setAttribute('aria-label','React recipient');menu.append(recipients);
+  recipients.setAttribute('aria-label','Peek recipient');menu.append(recipients);
   let roster='';
   function refreshReact(){
     const people=gameState?.status==='playing'?socialOpponents(myPlayerId):[];
@@ -36,7 +36,7 @@ function socialOpponents(sender){
     react.disabled=recipients.disabled=!people.length||isHostDisconnected;
     if(react.disabled&&menu.matches(':popover-open'))menu.hidePopover();
   }
-  const react=button($('btn-toggle-chat').parentElement,'React',()=>{
+  const react=button($('btn-toggle-chat').parentElement,'Peek',()=>{
     refreshReact();if(react.disabled)return;
     const rect=react.getBoundingClientRect();
     menu.showPopover();

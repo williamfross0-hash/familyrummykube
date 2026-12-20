@@ -13,7 +13,16 @@ assert.match(shop,/cardElement\(\['life','reversi'\]\.includes\(mode\)\?stage:bo
 assert.match(read('board-look.css'),/\.board-look-stage > \.fg-preview-piece-row\{position:static;transform:none/);
 assert(!shop.includes("cardElement(info,'div','','board-piece-samples')"));
 assert.match(shop,/monopoly:8,life:8,chutes:8/);
-assert.match(css,/background-color:#fff!important;border:1\.5px solid #111!important;border-radius:50%!important/);
+assert.match(css,/\.estate-token\s*\{\s*box-sizing:border-box;position:relative;background-color:#fff!important;border:1\.5px solid #111!important;border-radius:50%!important/);
+assert.doesNotMatch(css,/:is\(\.estate-token,\.strategy-artwork/);
+assert.match(css,/\.strategy-artwork\.fg-cutout\s*\{\s*background-color:transparent!important;border:0!important/);
+assert.doesNotMatch(css,/box-shadow:inset 0 0 0 2px white/);
+assert.doesNotMatch(css,/\.map-sorry \.classic-pawns i,\.island-site i\s*\{\s*background-color:#fff/);
+assert.match(read('board-look.css'),/\.board-look-stage \.fg-preview-piece-row > img \{background:transparent;border:0/);
+assert.match(read('disc-games.css'),/\.disc-piece\{[^}]*border:0;/);
+assert.doesNotMatch(read('disc-games.css'),/\.disc-dark::before\{border-style:double/);
+for(const mode of ['life','chutes','monopoly'])assert.match(read(mode+'.js'),/['"]estate-token(?: [^'"]+)?['"]/);
+for(const mode of ['candyland','classics','strategy-games','disc-games','go'])assert.doesNotMatch(read(mode+'.js'),/['"]estate-token(?: [^'"]+)?['"]/);
 assert.match(css,/\.fg-table-seat \.fg-bill-tray \{display:none\}/);
 assert.match(read('classics.css'),/\.classic-pawns i:only-child\s*\{flex-basis:75%/);
 assert.match(read('shop-studio.js'),/marker\.closest\('\.fg-table-seat'\)\|\|marker\.closest\(seatSelector\)/);

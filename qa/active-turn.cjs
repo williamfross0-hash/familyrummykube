@@ -407,3 +407,6 @@ assert.match(read('table-games.css'),/data-piece-type="rummy500"\] #card-hand-do
 
 assert.match(read('table-games.css'),/data-piece-type="spades"\] #card-hand-dock \.stable-card-panel\{display:grid!important/);
 assert.match(read('table-games.css'),/data-piece-type="spades"\] #castle-table \.fg-ranked-trick\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+
+for(const mode of ['azul','labyrinth','sorry','catan'])assert.ok(fs.statSync(path.join(__dirname,'..','classics-art',mode+'-house.webp')).size>1000);
+assert.doesNotMatch(read('classics.js'),/atelier-art\/oak\.webp/);

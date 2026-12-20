@@ -1,44 +1,40 @@
-// Time each straight segment by its rendered length so position advances
-// uniformly through curves, across different edges, and after a resize.
-const animateCardPath = (() => {
-  const routes = new WeakMap();
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  function update(carrier,width,height) {
-    const route = routes.get(carrier);
-    route.animation?.cancel();
-    if (reduced.matches || !width || !height) return;
-    const frames = [];
-    let seconds = 0;
-    for (const pass of route.passes) {
-      let previous;
-      for (const [x,y,angle,facing] of pass) {
-        const px = x*width/100, py = y*height/100;
-        if (previous) seconds += Math.hypot(px-previous[0],py-previous[1])/(width*.65);
-        frames.push({offset:seconds,opacity:1,transform:
-          'translate('+px+'px,'+py+'px) rotate('+angle+'deg) scaleX('+facing+')'});
-        previous = [px,py];
-      }
-      frames.push({...frames[frames.length-1],opacity:0});
-      seconds += .12;
-      frames.push({...frames[frames.length-1],offset:seconds});
-    }
-    for (const frame of frames) frame.offset /= seconds;
-    const duration = seconds*1000;
-    route.animation = carrier.animate(frames,{duration,iterations:Infinity,easing:'linear'});
-    route.animation.currentTime = (performance.now()+duration*route.phase)%duration;
+// Continuous closed trajectories: no duplicate keyframe offsets, off-card
+// teleport or abrupt direction reversal. The original wing/leg artwork animates
+// independently of the carrier, and the loop preserves phase on resize.
+function creatureLoop(index,kind){
+  const flying=kind==='bird'||kind==='flying-insect',phase=(index*17%53)/53*Math.PI*2;
+  const direction=index%2?1:-1,steps=144;
+  const rx=flying?20+index%5:16+index%5,ry=flying?24+index%4:20+index%6;
+  const frames=[];let prevAngle=0;
+  for(let i=0;i<=steps;i++){
+    const t=i/steps*Math.PI*2*direction+phase;
+    const x=rx*Math.cos(t)+2*Math.sin(3*t+phase),y=ry*Math.sin(t)+2*Math.sin(2*t+phase);
+    const dx=direction*(-rx*Math.sin(t)+6*Math.cos(3*t+phase)),dy=direction*(ry*Math.cos(t)+4*Math.cos(2*t+phase));
+    let angle=kind==='bird'?12*Math.sin(t)+5*Math.sin(2*t+phase):Math.atan2(dy,dx)*180/Math.PI;
+    if(kind!=='bird'&&i){while(angle-prevAngle>180)angle-=360;while(angle-prevAngle< -180)angle+=360;}
+    prevAngle=angle;frames.push([x,y,angle,1]);
   }
-  const observer = new ResizeObserver(entries=>{
-    for (const {target,contentRect} of entries) update(target,contentRect.width,contentRect.height);
-  });
-  reduced.addEventListener('change',()=>{
-    for (const node of document.querySelectorAll('.insect-track,.bird-flight')) {
-      if (routes.has(node)) update(node,node.clientWidth,node.clientHeight);
-    }
-  });
-  return (carrier,passes,index)=>{
-    routes.set(carrier,{passes,phase:((index*19+9)%52)/52});
-    observer.observe(carrier);
-  };
+  return frames;
+}
+const animateCardPath=(()=>{
+  const routes=new WeakMap(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  function update(carrier,width,height){
+    const r=routes.get(carrier);if(!r)return;
+    const phase=r.animation&&r.duration ? (r.animation.currentTime%r.duration)/r.duration:r.phase;
+    r.animation?.cancel();r.animation=null;
+    if(reduced.matches||!width||!height)return;
+    let length=0,previous;const frames=r.path.map(([x,y,angle,facing])=>{
+      const px=x*width/100,py=y*height/100;
+      if(previous)length+=Math.hypot(px-previous[0],py-previous[1]);previous=[px,py];
+      return {offset:length,transform:'translate('+px+'px,'+py+'px) rotate('+angle+'deg) scaleX('+facing+')'};
+    });
+    for(const frame of frames)frame.offset/=length;
+    r.duration=r.seconds*1000;r.animation=carrier.animate(frames,{duration:r.duration,iterations:Infinity,easing:'linear'});
+    r.animation.currentTime=phase*r.duration;
+  }
+  const observer=new ResizeObserver(entries=>{for(const {target,contentRect} of entries)update(target,contentRect.width,contentRect.height);});
+  reduced.addEventListener('change',()=>{for(const node of document.querySelectorAll('.insect-track,.bird-flight'))if(routes.has(node))update(node,node.clientWidth,node.clientHeight);});
+  return (carrier,path,index,seconds)=>{routes.set(carrier,{path,phase:((index*19+9)%52)/52,seconds});observer.observe(carrier);};
 })();
 // The normal card and shop renderers both use the rankArt catalog.
 (() => {
@@ -93,23 +89,7 @@ const animateCardPath = (() => {
     "Praying Mantis", "Firefly"
   ]);
 
-  // Each lap visits all four edges. Alternating axes guarantees a fresh entry
-  // edge after an insect has walked out through the opposite edge.
-  const walkRoutes = new Map();
-  function insectRoute(index) {
-    if (!walkRoutes.has(index)) {
-      const directions = [[1,0,0,1],[0,1,90,1],[-1,0,180,1],[0,-1,-90,1]];
-      const order = Math.random() < .5 ? 1 : -1;
-      const passes = Array.from({length:4}, (_,pass)=>{
-        const [dx,dy,angle,facing] = directions[(index+4+pass*order)%4];
-        const lane = Math.round(Math.random()*36-18);
-        return [-74,74].map(position=>[dx ? dx*position : lane,
-          dy ? dy*position : lane,angle,facing]);
-      });
-      walkRoutes.set(index,passes);
-    }
-    return walkRoutes.get(index);
-  }
+  const flyingRanks=new Set(['A','3','6','7','10','J','K']);
   const paintPortrait = paintFace;
   paintFace = function(card, item) {
     paintPortrait(card, item);
@@ -127,7 +107,8 @@ const animateCardPath = (() => {
     portrait.replaceWith(track);
     picture.append(moving, portrait);
     track.append(picture);
-    animateCardPath(track,insectRoute(cardIndex),cardIndex);
+    const flying=flyingRanks.has(card.dataset.rank);
+    animateCardPath(track,creatureLoop(cardIndex,flying?'flying-insect':'crawl'),cardIndex,flying?6.5+cardIndex%3:12+cardIndex%5);
   };
   install("chess", "Chess Royalty", "chess", ["Boxwood Pawn", "Ebony Pawn", "Rosewood Pawn", "Ivory Pawn", "Ivory Rook", "Ebony Rook", "Boxwood Knight", "Walnut Knight", "Ivory Bishop", "Ebony Bishop", "Armored Knight", "Royal Queen", "Royal King"]);
 })();
