@@ -9,7 +9,7 @@ const collectionBackAliases = new Map();
     Object.assign(item,{name,picture:pictures[0],sunrises:pictures,sceneCount:pictures.length});
     for (const alias of aliases) collectionBackAliases.set(alias,id);
   }
-  back('rocky-coast-light','Coastal Lighthouses',atlas('lighthouses'),
+  back('rocky-coast-light','Coastal Lighthouses',scenes(i=>'deck-art/collections/lighthouses.svg?v=beam2#r'+(i+1)),
     ['spiral-dune-light','sunset-cliff-light','storm-harbor-light','aurora-light']);
   back('rivet-the-robot','Cartoon Adventures',atlas('cartoons'),
     ['captain-inkwell','comet-kid','skipper-the-frog','mossy-the-mage']);

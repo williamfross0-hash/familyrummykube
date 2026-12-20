@@ -475,3 +475,18 @@
 .fg-yoyo-string{position:absolute;width:2px;background:linear-gradient(90deg,#664b26,#f8e3ad,#674d30);transform:translateX(-50%);z-index:0;pointer-events:none}
 .fg-mascot-visit .poke-visitor{z-index:2}
 .fg-mascot-visit .poke-balloon{z-index:6}
+
+/* Individual contact effects: crisp originals, independent prop/target movement. */
+.fg-ufo-beam{position:absolute;pointer-events:none;transform-origin:50% 0;z-index:1;clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);background:linear-gradient(180deg,#c7ffdfd9,#52fbe45e 45%,#69f5d324 85%,#adffc85e),repeating-linear-gradient(103deg,#adffe035 0 4px,#39eac615 4px 10px);opacity:0;mix-blend-mode:screen}
+.fg-pop-ring,.fg-implosion-ring{border:3px solid #fff5cb;border-radius:50%;box-shadow:0 0 6px #ffd16a,inset 0 0 6px #fff4a8}
+.fg-implosion-ring{border-color:#dba5ff;box-shadow:0 0 9px #b980ff,inset 0 0 8px #e2bfff}
+.fg-pop-fragment{border-radius:45%;background:radial-gradient(circle at 30% 25%,#fffceb,#ffd464 45%,#e68437 80%);box-shadow:0 0 2px #ffe9aa}
+.fg-pop-kernel{background:url("mascot-art/social-props.webp") no-repeat 100% 33.3333%;background-size:400% 400%}
+.fg-camera-flash{border-radius:50%;background:radial-gradient(circle,#fff 0 12%,#fff9cc 29%,#fff0a078 52%,transparent 76%);z-index:5}
+.fg-floating-photo{display:block;padding:6% 6% 15%;box-sizing:border-box;background:#fffaf1;border:2px solid #ded9ca;border-bottom-width:8px;border-radius:3px;box-shadow:0 3px 8px #0009;z-index:5;overflow:hidden;padding:5px}
+.fg-photo-portrait{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(150deg,#c5d8e8,#8ca7b1);overflow:hidden}
+.fg-photo-portrait img{width:100%;height:100%;object-fit:contain}
+.fg-lightning-zap{position:absolute;z-index:5;pointer-events:none;display:block}
+
+/* Distance-driven articulated locomotion strips have exactly six square frames. */
+.fg-locomotion-sprite{position:absolute;inset:0;display:block;background-position:0 50%;background-repeat:no-repeat;background-size:600% 100%;pointer-events:none;opacity:0;transform-origin:50% 50%;z-index:0;will-change:background-position,transform}

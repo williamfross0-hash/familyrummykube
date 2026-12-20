@@ -104,3 +104,32 @@
  window.addEventListener('resize',schedule);
  schedule();
 })();
+
+
+/* Preserve every reward fact, with less redundant wording only on the two
+   extremely small Coins layouts. Restore the original text at every other size. */
+(() => {
+ const list=document.querySelector('#shop-content > section[data-shop-section="overview"] ul');
+ if(!list||list.children.length!==10)return;
+ const rows=[...list.children],original=rows.map(li=>li.innerHTML);
+ const compact=[
+  ['500,000',' starting coins per new profile.'],
+  ['+200,000',' daily bonus once per local calendar day.'],
+  ['+40,000',' per eligible completed non-casino hand/round.'],
+  ['+150,000',' extra for a standard win (190,000 total).'],
+  ['500,000 total',' including completion reward for wins in Monopoly, Life, Chutes and Ladders, Connect Four, Reversi, Chess, Checkers, Battleship, Yahtzee, Scrabble, Candy Land or Go.'],
+  ['+500,000',' birthday gift: first win earning a winner celebration on your birthday or first visit within the next seven days each year. Birthdate: Shop → Backup.'],
+  ['+300,000',' every third consecutive completed non-casino game win. A completed loss resets streak.'],
+  ['Poker and Texas Hold’em:',' win pot or a share.'],
+  ['Craps:',' winning line bets pay even money. Field, Any Seven, Any Craps and odds payouts: Help → Craps. Ten optional sets cost 300,000 coins each.'],
+  ['Blackjack:',' regular win pays 1:1 profit, natural 3:2, plus returned stake. Push returns stake only.']
+ ];
+ const mq=matchMedia('(max-width:340px) and (orientation:portrait), (max-height:335px) and (orientation:landscape)');
+ function update(){
+  rows.forEach((li,i)=>{
+   if(!mq.matches){li.innerHTML=original[i];return;}
+   const strong=document.createElement('strong');strong.textContent=compact[i][0];li.replaceChildren(strong,document.createTextNode(compact[i][1]));
+  });
+ }
+ mq.addEventListener('change',update);update();
+})();

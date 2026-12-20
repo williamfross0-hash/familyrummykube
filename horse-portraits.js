@@ -74,13 +74,8 @@
     const rank = card.dataset.rank;
     const suit = '♣♦♥♠'.indexOf(card.dataset.suit);
     const pose = (ranks.indexOf(rank) + 2*suit) % 5;
-    const quarter = pose === 1 || pose === 3;
     const head = element('svg',{width:200,height:200,overflow:'hidden'});
-    const portrait = quarter
-      ? element('image',{href:photo.getAttribute('src'),width:200,height:200,
-          transform:pose === 1 ? 'translate(200 0) scale(-1 1)' : 'translate(0 0)'})
-      : element('image',{href:'deck-art/horses/'+rank+'-looks.webp?v=clear',
-          x:-800*pose,width:3400,height:200});
+    const portrait=element('image',{href:'deck-art/horses/'+rank+'-looks.webp?v=clear',x:-800*pose,width:3400,height:200});
     head.append(portrait);
     const throughOpening = element('g',{'clip-path':'url(#'+openingFor(rank,pose)+')'});
     const foreground = element('g',{transform:portraitTransform});
@@ -90,5 +85,13 @@
     art.append(element('ellipse',{cx:100,cy:100,rx:91,ry:100,fill:'url(#equestrian-recess)'}),
       element('use',{href:'#equestrian-oval'}),throughOpening);
     photo.replaceWith(art);
+    if(window.FGCurious) {
+      art.classList.add('fg-curious-portrait');art.dataset.motion='curious';
+      window.FGCurious.track(art,17,false,result=>{
+        art.dataset.lookFrame=String(result.frame);portrait.setAttribute('x',-200*result.frame);
+        throughOpening.setAttribute('clip-path','url(#'+openingFor(rank,Math.round(result.frame/4))+')');
+      });
+    }
   };
 })();
+

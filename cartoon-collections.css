@@ -1,7 +1,7 @@
 /* Gentle loops stay inside the play piece. The card's printed corners stay still. */
 @media (prefers-reduced-motion:no-preference) {
-  [data-table-back^="cartoon-"] {background-size:auto 115%;animation:cartoon-pan 8s ease-in-out infinite alternate}
-  @keyframes cartoon-pan {from{background-position:50% 44%}to{background-position:50% 56%}}
+  /* The room itself stays anchored while only scene-specific effects move. */
+  [data-table-back^="cartoon-"] {animation:none}
   .rank-creature[data-motion^="cartoon-"] {animation:var(--cartoon-motion,studio-nod) 4s ease-in-out infinite}
   .rank-creature[data-motion="cartoon-cloud"] {--cartoon-motion:studio-swoop}
   .rank-creature[data-motion="cartoon-reef"] {--cartoon-motion:studio-pulse}
@@ -19,33 +19,75 @@
   [data-table-back^="cartoon-"] {position:relative}
   [data-table-back^="cartoon-"]::after {
     content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-    background-repeat:no-repeat;background-size:100% 100%;opacity:.65;
+    background-repeat:no-repeat;opacity:0;
   }
+  /* Repair bay: small, intermittent drifting sparks near the workshop edge. */
+  [data-table-back="cartoon-orbit"]::after {
+    background-image:radial-gradient(ellipse,#fffcd0 7%,#ffc566 24%,#f9923022 54%,transparent 72%),
+      radial-gradient(ellipse,#fffcd0 7%,#ffc566 25%,transparent 69%),
+      radial-gradient(ellipse,#efb86b 15%,transparent 72%);
+    background-size:8px 8px,5px 5px,4px 4px;
+    animation:orbit-repair-sparks 6.7s linear infinite;
+  }
+  @keyframes orbit-repair-sparks {
+    0%,20%{background-position:77% 41%,78% 41%,77% 41%;opacity:0}
+    23%{opacity:.72}
+    30%{background-position:79% 37%,75% 38%,81% 40%;opacity:.38}
+    37%,67%{background-position:81% 33%,73% 36%,83% 43%;opacity:0}
+    69%{background-position:77% 41%,78% 41%,77% 41%;opacity:0}
+    72%{opacity:.58}
+    82%{background-position:79% 36%,75% 34%,82% 42%;opacity:.04}
+    100%{opacity:0}
+  }
+  /* Reef: air bubbles rise near the coral and become less visible at depth. */
   [data-table-back="cartoon-reef"]::after {
-    background-image:radial-gradient(circle at 15% 71%,transparent 1.2%,#d5faff 1.8%,transparent 2.4%),
-      radial-gradient(circle at 23% 61%,transparent 1%,#d5faff 1.6%,transparent 2.1%);
-    animation:cartoon-bubbles 3.8s ease-in-out infinite;
+    background-image:radial-gradient(circle,transparent 38%,#d5faffbb 47%,#d5faff20 61%,transparent 70%),
+      radial-gradient(circle,transparent 39%,#d9f9ff9c 48%,transparent 70%),
+      radial-gradient(circle,transparent 37%,#d6f8ff9c 45%,transparent 67%);
+    background-size:12px 12px,8px 8px,10px 10px;
+    animation:reef-rise 6.1s linear infinite;
   }
+  @keyframes reef-rise {
+    0%{background-position:16% 74%,88% 66%,24% 87%;opacity:0}
+    12%{opacity:.68}
+    80%{opacity:.5}
+    100%{background-position:18% 24%,86% 19%,22% 35%;opacity:0}
+  }
+  /* Sky circus: wisps of cloud drift gently above the fixed horizon. */
   [data-table-back="cartoon-cloud"]::after {
-    background-image:radial-gradient(ellipse at 17% 28%,#fff9,transparent 21%);
-    animation:cartoon-breeze 7s ease-in-out infinite alternate;
+    background-image:radial-gradient(ellipse,#fff6df45,transparent 69%),
+      radial-gradient(ellipse,#fff2d82d,transparent 72%);
+    background-size:22% 8%,16% 7%;
+    animation:circus-cloud-drift 14s linear infinite;
   }
+  @keyframes circus-cloud-drift {
+    0%{background-position:8% 50%,70% 14%;opacity:0}
+    20%,77%{opacity:.5}
+    100%{background-position:24% 46%,89% 12%;opacity:0}
+  }
+  /* Snack shack: two soft steam wisps rising above the cooking station. */
   [data-table-back="cartoon-dino"]::after {
-    background-image:radial-gradient(ellipse at 76% 67%,#fff9,transparent 8%);
-    animation:cartoon-bubbles 3s ease-out infinite;
+    background-image:radial-gradient(ellipse,#fff4dcc2 4%,#fff4dc38 37%,transparent 70%),
+      radial-gradient(ellipse,#fff8e38c 7%,#fff4dc24 43%,transparent 72%);
+    background-size:3% 8%,4% 10%;
+    animation:shack-steam 5.6s linear infinite;
   }
-  [data-table-back="cartoon-moth"]::after,[data-table-back="cartoon-orbit"]::after {
-    background-image:radial-gradient(circle at 17% 31%,#fff7ad 0.6%,transparent 2.3%),
-      radial-gradient(circle at 76% 26%,#fffbd9 0.8%,transparent 2.8%);
-    animation:cartoon-glimmer 3.6s ease-in-out infinite alternate;
+  @keyframes shack-steam {
+    0%{background-position:14% 44%,17% 43%;opacity:0}
+    22%{opacity:.42}
+    75%{opacity:.25}
+    100%{background-position:16% 21%,19% 14%;opacity:0}
   }
-  @keyframes cartoon-bubbles {
-    0%{background-position:0 .45em;opacity:0}
-    40%{opacity:.8}
-    100%{background-position:.12em -.7em;opacity:0}
+  /* Moonbeam scene: quiet, uneven lantern brightening, never a moving table. */
+  [data-table-back="cartoon-moth"]::after {
+    background-image:radial-gradient(circle,#fff2ac8f 0%,#f6b45130 31%,transparent 70%),
+      radial-gradient(circle,#ffe59c82 0%,#e99c3f2c 33%,transparent 66%);
+    background-size:9% 13%,8% 12%;
+    background-position:12% 72%,88% 31%;animation:lantern-breathe 7.4s ease-in-out infinite;
   }
-  @keyframes cartoon-breeze {from{background-position:-.45em 0;opacity:.13}to{background-position:.65em 0;opacity:.46}}
-  @keyframes cartoon-glimmer {0%,22%{opacity:.05}70%{opacity:.9}100%{opacity:.3}}
+  @keyframes lantern-breathe {
+    0%,100%{opacity:.25}18%{opacity:.51}36%{opacity:.32}64%{opacity:.7}81%{opacity:.38}
+  }
 }
 [data-cartoon-set] .strategy-cell.shade {background:color-mix(in srgb,var(--estate-dark) 85%,transparent)}
 [data-cartoon-set] .strategy-cell:not(.shade) {background:color-mix(in srgb,var(--estate-light) 78%,transparent)}

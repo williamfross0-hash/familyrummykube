@@ -38,7 +38,7 @@ assert.equal(ledger.claimNameBonus('Rumpelstiltskin'),false);
 assert.equal(ledger.loadWallet().coins,1500000);
 const creature=fs.readFileSync(path.resolve(__dirname,'../royal-decks.js'),'utf8').split('const animateCardPath=')[0];
 vm.runInContext(creature,context);
-for(const kind of ['bird','flying-insect','crawl'])for(let i=0;i<52;i++){
+for(const kind of ['bird','butterfly','flying-insect','crawl'])for(let i=0;i<52;i++){
  const points=vm.runInContext('creatureLoop('+i+','+JSON.stringify(kind)+')',context);
  assert.ok(Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<1e-8);
  for(let k=1;k<points.length;k++){assert.ok(Math.abs(points[k][2]-points[k-1][2])<25);assert.ok(Math.abs(points[k][0])<=28);assert.ok(Math.abs(points[k][1])<=30);}
@@ -88,7 +88,8 @@ for(const [w,h] of [[1920,1080],[390,844],[568,320]])for(const b of [{x:w*.5,y:h
    if(id==='yoyo'){assert.equal(d.vx,b.x);assert.equal(d.vy,b.size*.53);assert.ok(Math.abs(stuntFrame(e,b,d,.31,w,h).vy-b.y)<1e-8);assert.ok(Math.abs(stuntFrame(e,b,d,.54,w,h).vy-d.vy)<1e-8);}
    if(id==='bubble')assert.ok(end.ty+b.size*.7<0,id);
    else if(id==='twirl'||id==='cannon'){assert.ok(end.tx+b.size/2<0||end.tx-b.size/2>w,id);assert.ok(Math.abs(end.ta)>=360);}
-   else{assert.ok(end.tsy<.05&&end.opacity===0,id);}
+   else if(['ufo','tada','drop','yoyo'].includes(id)){assert.ok(end.tsy<.05&&end.opacity===0,id);}
+   else{assert.equal(end.opacity,0,id);}
    let prev=first;for(let k=1;k<=600;k++){const q=stuntFrame(e,b,d,k/600,w,h);assert.ok(Math.hypot(q.vx-prev.vx,q.vy-prev.vy)<Math.max(w,h)/40,id+' continuous visitor');assert.ok(Math.hypot(q.tx-prev.tx,q.ty-prev.ty)<Math.max(w,h)/40,id+' continuous target');prev=q;}
  }
  const c=cannonOrigin(w,h,b);const padX=Math.min(w/2,b.size*1.22),padY=Math.min(h/2,b.size*1.22),corners=[[padX,padY],[w-padX,padY],[padX,h-padY],[w-padX,h-padY]];
@@ -145,3 +146,49 @@ const shopSrc=fs.readFileSync(path.resolve(__dirname,'../shop-studio.js'),'utf8'
 assert.ok(shopSrc.includes('const target=onePet(myPets())')&&shopSrc.includes('target:onePet(myPets())')&&shopSrc.includes('const onePet=pets=>pickVisitTarget(pets)'));
 assert.ok(shopSrc.includes('function displayedPets(pets,playerId){return pets;}'));
 console.log('All 25 visit origins are farthest corners; 1–4 receiver mascots selected uniformly with stable placement');
+
+const bb={x:650,y:600,size:52},W=1000,H=760; 
+const obstacles=[{left:0,top:0,right:1000,bottom:135},{left:0,top:135,right:260,bottom:760},{left:720,top:135,right:1000,bottom:600},{left:410,top:300,right:690,bottom:660}];
+const free=cannonOrigin(W,H,bb,obstacles),pad=free.width*Math.SQRT1_2+bb.size*.18+2;
+assert.ok(free.clear&&free.x-pad>=0&&free.y-pad>=0&&free.x+pad<=W&&free.y+pad<=H);
+assert.ok(!obstacles.some(r=>free.x+pad>r.left&&free.x-pad<r.right&&free.y+pad>r.top&&free.y-pad<r.bottom));
+assert.equal(cannonOrigin(W,H,bb,[{left:0,top:0,right:W,bottom:H}]).clear,false);
+const aimed=shotRoute(W,H,bb,null,()=>.5,obstacles);assert.ok(aimed.cannon.clear&&aimed.arc.vy<0&&ballisticPoint(aimed.arc,1).dy>0);
+const near=visitDestination(peeks.get('For You!!!'),bb,W,H,-1),zap=visitDestination(effects.get('lightning'),bb,W,H,-1),lob=visitDestination(effects.get('gem-grenade'),bb,W,H,-1);
+assert.equal(zap.vy,bb.y);assert.equal(lob.vy,bb.y);assert.ok(Math.abs(zap.vx-bb.x)>Math.abs(near.vx-bb.x)*2);assert.ok(Math.abs(lob.vx-bb.x)>Math.abs(near.vx-bb.x)*2);
+function at(id,t){const e=effects.get(id);return stuntFrame(e,bb,visitDestination(e,bb,W,H,-1),t,W,H);}
+assert.ok(at('bump',.51).tsx>1.5&&at('bump',.65).opacity===0);
+assert.ok(at('ufo',.6).ty<bb.y-bb.size*.55&&at('ufo',.6).tsx<.5);
+assert.ok(at('tada',.68).ta>720&&at('tada',.79).tsx<.05);
+assert.equal(at('photo',.4).opacity,0);assert.ok(at('popcorn',.47).tsx>1.3&&at('popcorn',.57).opacity===0);
+console.log('Distinct inflation/pop, UFO lift, spin/implosion, photo capture, kernel pop, zap/throw spacing and clear cannon placement passed');
+
+const {gaitPhase,pathLength,selfPropelledVisit,travelGaits}=vm.runInContext('({gaitPhase,pathLength,selfPropelledVisit,travelGaits})',context);
+assert.equal(Object.keys(travelGaits).length,28);
+for(const [pet,spec] of Object.entries(travelGaits)){
+ const size=64,cycle=spec.stride*size;for(let frame=0;frame<6;frame++){const a=gaitPhase(pet,cycle*(frame+.5)/6,size),b=gaitPhase(pet,cycle*(frame+.5)/6*2,size*2);assert.equal(a.frame,frame,pet);assert.equal(a.frame,b.frame,pet);}
+ const a=gaitPhase(pet,cycle*.36,size),b=gaitPhase(pet,cycle*1.36,size);assert.equal(a.frame,b.frame,pet+' repeat');
+}
+for(const id of effects.ids().filter(x=>x!=='visit'))assert.equal(selfPropelledVisit(effects.get(id)),!['ufo','twirl','tada','photo','popcorn','yoyo','cannon'].includes(id));
+for(const id of peeks.ids())assert.equal(selfPropelledVisit(peeks.get(id)),true);
+console.log('Locomotion cadence follows path distance and mascot stride; prop riders excluded');
+
+for(const pet of Object.keys(travelGaits)){
+ const asset=fs.readFileSync(path.resolve(__dirname,'../mascot-art/gait/',pet+'.webp'));
+ assert.equal(asset.toString('ascii',0,4),'RIFF',pet);assert.equal(asset.toString('ascii',8,16),'WEBPVP8X',pet);
+ assert.equal(asset.readUIntLE(24,3)+1,864,pet);assert.equal(asset.readUIntLE(27,3)+1,144,pet);
+}
+console.log('28 transparent six-pose locomotion strips present at 864 x 144');
+
+const attach=vm.runInContext('attachLocomotion',context),stand={style:{}},sprite={style:{},isConnected:true,remove(){this.isConnected=false;}};
+context.Image=class {constructor(){this.complete=true;this.naturalWidth=864;}};
+context.document={createElement:()=>sprite};
+const walk=attach({querySelector:()=>stand,append(){}},'fox',peeks.get(peeks.ids()[0]),false);
+const stride=travelGaits.fox.stride*64;
+walk.step(stride*.26,64,8,4);assert.equal(sprite.style.backgroundPosition,'20% 50%');assert.equal(sprite.style.transform,'scaleX(1)');
+walk.step(stride*.56,64,-8,4);assert.equal(sprite.style.backgroundPosition,'60% 50%');assert.equal(sprite.style.transform,'scaleX(-1)');
+walk.step(stride*.56,128,-8,4);assert.equal(sprite.style.backgroundPosition,'60% 50%','resize alone does not reset phase');
+walk.restore();assert.equal(stand.style.visibility,'');assert.equal(stand.style.transform,'');assert.equal(sprite.isConnected,false);
+console.log('Actual sprite pose advances with distance, mirrors on direction change and restores on arrival');
+
+require('./curious-portraits.cjs');

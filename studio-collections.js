@@ -108,7 +108,7 @@
       preview:"url('tile-art/scenes/" + id + ".webp') center / cover no-repeat"});
     const sunrises = ranks.map((_, i) => key === 'lost'
       ? directory + 'b' + (i+1) + '.webp'
-      : directory + 'motion' + (i+1) + '.svg');
+      : directory + 'motion' + (i+1) + '.svg' + (key==='opal'?'?v=facet1':'?v=scene-rig1'));
     const back = {id, name, cost:500, picture:sunrises[0], sunrises, sceneCount:sunrises.length};
     if (key !== 'lost') {
       const property = i => '--' + id + '-scene-' + i;

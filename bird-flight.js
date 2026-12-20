@@ -5,7 +5,8 @@
   const paint = paintFace;
   paintFace = function(card,item) {
     paint(card,item);
-    if (item.id !== 'gilded-star') return;
+    const butterfly=item.id==='butterfly-collection';
+    if (item.id !== 'gilded-star'&&!butterfly) return;
     const bird = card.querySelector('.rank-creature');
     if (!bird) return;
     const rank = ranks.indexOf(card.dataset.rank);
@@ -14,6 +15,6 @@
     carrier.className = 'bird-flight';
     bird.replaceWith(carrier);
     carrier.append(bird);
-    animateCardPath(carrier,creatureLoop(index,'bird'),index,7+rank%5);
+    animateCardPath(carrier,creatureLoop(index,butterfly?'butterfly':'bird'),index,butterfly?8+rank%4:7+rank%5);
   };
 })();

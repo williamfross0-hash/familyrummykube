@@ -2,16 +2,16 @@
 // teleport or abrupt direction reversal. The original wing/leg artwork animates
 // independently of the carrier, and the loop preserves phase on resize.
 function creatureLoop(index,kind){
-  const flying=kind==='bird'||kind==='flying-insect',phase=(index*17%53)/53*Math.PI*2;
+  const butterfly=kind==='butterfly',flying=kind==='bird'||kind==='flying-insect'||butterfly,phase=(index*17%53)/53*Math.PI*2;
   const direction=index%2?1:-1,steps=144;
-  const rx=flying?20+index%5:16+index%5,ry=flying?24+index%4:20+index%6;
+  const rx=butterfly?17+index%5:flying?20+index%5:16+index%5,ry=butterfly?20+index%4:flying?24+index%4:20+index%6;
   const frames=[];let prevAngle=0;
   for(let i=0;i<=steps;i++){
     const t=i/steps*Math.PI*2*direction+phase;
     const x=rx*Math.cos(t)+2*Math.sin(3*t+phase),y=ry*Math.sin(t)+2*Math.sin(2*t+phase);
     const dx=direction*(-rx*Math.sin(t)+6*Math.cos(3*t+phase)),dy=direction*(ry*Math.cos(t)+4*Math.cos(2*t+phase));
-    let angle=kind==='bird'?12*Math.sin(t)+5*Math.sin(2*t+phase):Math.atan2(dy,dx)*180/Math.PI;
-    if(kind!=='bird'&&i){while(angle-prevAngle>180)angle-=360;while(angle-prevAngle< -180)angle+=360;}
+    let angle=kind==='bird'||butterfly?(butterfly?18:12)*Math.sin(t)+5*Math.sin(2*t+phase):Math.atan2(dy,dx)*180/Math.PI;
+    if(kind!=='bird'&&!butterfly&&i){while(angle-prevAngle>180)angle-=360;while(angle-prevAngle< -180)angle+=360;}
     prevAngle=angle;frames.push([x,y,angle,1]);
   }
   return frames;

@@ -34,5 +34,5 @@ assert.equal(context.displayCheer('invalid'),undefined);
 assert.equal(portraits.length,8);assert.ok(portraits.every(x=>x==='poke-smiley'));
 assert.ok(timers.every(n=>n===7000));
 assert.doesNotMatch(read('shop-studio.css'),/\.mascot-cheer\[data-still=false\] img/);
-assert.match(read('unlock.js'),/shop-studio\.js\?v=farthest-visits6/);
+assert.match(read('unlock.js'),/shop-studio\.js\?v=distance-gaits8/);
 console.log('Smiley always speaks for timed and achievement encouragements; duration and accessibility preserved');

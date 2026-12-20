@@ -121,3 +121,5 @@ require('./active-turn.cjs');
 require('./smiley-cheer.cjs');
 
 require('./local-seat-order.cjs');
+
+require('./living-set-motion.cjs');
