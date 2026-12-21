@@ -24,9 +24,10 @@
   let enabled=true,frame=0, resolution;
   try{enabled=root.localStorage.getItem(key)!=='off';}catch(_){}
   const buttons=[];
+  function mount(){
   for(const [selector,host] of [['#screen-game','#screen-game > header > div:last-child'],['#screen-solitaire','#screen-solitaire .sol-actions']]){
     const screen=doc.querySelector(selector), parent=doc.querySelector(host);
-    if(!screen||!parent) continue;
+    if(!screen||!parent||buttons.some(item=>item.screen===screen)) continue;
     const b=doc.createElement('button');
     b.type='button';b.className='fg-display-fit-toggle';b.hidden=true;
     b.title='Fit the game to a magnified desktop. Turn off to keep your normal display sizing.';
@@ -36,6 +37,7 @@
       update();
     });
     parent.append(b);buttons.push({screen,b});
+  }
   }
   function update(){
     frame=0;
@@ -81,5 +83,8 @@
   doc.addEventListener('visibilitychange',schedule);
   // A later original resize handler may update --desktop-scale on the root.
   new MutationObserver(schedule).observe(el,{attributes:true,attributeFilter:['style']});
-  update();
+  mount();update();
+  // Solitaire builds its screen in its earlier DOMContentLoaded handler.
+  // Attach once that handler has run; preserve immediate game-screen setup.
+  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>{mount();update();},{once:true});
 })(typeof window==='undefined'?globalThis:window);
