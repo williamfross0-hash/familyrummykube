@@ -84,7 +84,11 @@
   // A later original resize handler may update --desktop-scale on the root.
   new MutationObserver(schedule).observe(el,{attributes:true,attributeFilter:['style']});
   mount();update();
-  // Solitaire builds its screen in its earlier DOMContentLoaded handler.
-  // Attach once that handler has run; preserve immediate game-screen setup.
-  if(doc.readyState==='loading')doc.addEventListener('DOMContentLoaded',()=>{mount();update();},{once:true});
+  // Solitaire appends its screen directly to body in a window-level
+  // DOMContentLoaded handler. Observe the actual insertion, regardless of
+  // document event order. Do not watch the high-frequency game subtree.
+  const late=new MutationObserver(records=>{
+    if(records.some(r=>[...r.addedNodes].some(n=>n.id==='screen-solitaire'))){mount();update();late.disconnect();}
+  });
+  if(!doc.querySelector('#screen-solitaire'))late.observe(doc.body,{childList:true});
 })(typeof window==='undefined'?globalThis:window);

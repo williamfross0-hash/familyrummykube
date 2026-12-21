@@ -18,3 +18,26 @@ assert.equal(decide({...desktop,dpr:1.5,sw:2560,sh:1440,width:2560,height:1350})
 assert.equal(decide({...desktop,dpr:1.5,sw:1707,sh:960,width:1707,height:885}),.889);
 assert.equal(decide({...desktop,dpr:NaN}),1);
 console.log('Desktop fit detection, override, HD 125/150/175/200%, 1440p, 4K, narrow window and touch: PASS');
+// Runtime test: Solitaire is absent when the module executes and appended
+// later by the original app's window-level startup handler.
+const fs=require('node:fs'),vm=require('node:vm');
+const observers=[];
+const node=(id='')=>({id,style:{setProperty(){},removeProperty(){}},attrs:new Set(),children:[],
+  setAttribute(k){this.attrs.add(k)},removeAttribute(k){this.attrs.delete(k)},hasAttribute(k){return this.attrs.has(k)},
+  addEventListener(){},append(b){this.children.push(b)}});
+const game=node('screen-game'),header=node(),sol=node('screen-solitaire'),actions=node(),body=node(),html=node();
+let inserted=false;
+const doc={body,documentElement:html,querySelector(s){return ({
+ '#screen-game':game,'#screen-game > header > div:last-child':header,
+ '#screen-solitaire':inserted?sol:null,'#screen-solitaire .sol-actions':inserted?actions:null
+ })[s]},createElement(){return node()},addEventListener(){}};
+const root={document:doc,CSS:{supports:()=>true},screen:{width:1280,height:720},
+  innerWidth:1280,innerHeight:660,devicePixelRatio:1.5,matchMedia:s=>({media:s,matches:s.includes('pointer:fine'),addEventListener(){},removeEventListener(){}}),
+  getComputedStyle:()=>({getPropertyValue:()=>1}),addEventListener(){},localStorage:{getItem(){return null}},requestAnimationFrame(){return 1}};
+class Observer{constructor(cb){this.cb=cb;observers.push(this)}observe(target){this.target=target}disconnect(){this.disconnected=true}}
+vm.runInNewContext(fs.readFileSync(require.resolve('../display-fit.js'),'utf8'),{window:root,MutationObserver:Observer});
+assert.equal(header.children.length,1);assert.equal(actions.children.length,0);assert(game.hasAttribute('data-fg-display-fit'));
+inserted=true;const late=observers.find(o=>o.target===body);assert(late);
+late.cb([{addedNodes:[sol]}]);assert.equal(actions.children.length,1);assert(sol.hasAttribute('data-fg-display-fit'));assert(late.disconnected);
+late.cb([{addedNodes:[sol]}]);assert.equal(actions.children.length,1);
+console.log('Late Solitaire body insertion mounted once: PASS');
