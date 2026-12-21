@@ -1,0 +1,80 @@
+name: Rig94 isolated production transfer
+on:
+  push:
+    branches: [rig94-production-transfer-runner]
+permissions:
+  contents: write
+jobs:
+  verify-transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d9c12d0a751708305ee95ebcead4914d132ab669
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch immutable public development snapshot and prepare production tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=d9c12d0a751708305ee95ebcead4914d132ab669
+          SOURCE=89ea46a52cf8747217e6d8f3e423cdb00eb5ca8e
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git rev-parse HEAD^{tree})" = 45c7d0e51fd4e78f658ac6863a389151fabc0623
+          git fetch --depth=1 --no-tags https://github.com/williamfross0-hash/familygamesadv.git "$SOURCE"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse FETCH_HEAD^{tree})" = 52a094299663cc7022831a9ac9a87e4e8da09f43
+          git read-tree --reset -u "$SOURCE"
+          git restore --source="$BASE" --staged --worktree -- AGENTS.md VERSION
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('index.html')
+          s=p.read_bytes()
+          for old,new in [(b'<small>Version 6.0 Development</small>',b'<small>Version 5.9 Final</small>'),(b'window.familyGamesVersion="6.0 Development";',b'window.familyGamesVersion="5.9 Final";')]:
+              assert s.count(old)==1
+              s=s.replace(old,new)
+          p.write_bytes(s)
+          p=Path('qa/release.md')
+          s=p.read_bytes()
+          old=b'# Family Games ADV release checklist'
+          assert s.count(old)==1
+          p.write_bytes(s.replace(old,b'# Family Games 5.9 release checklist'))
+          PY
+          git add -- index.html qa/release.md
+          python3 - <<'PY'
+          import subprocess
+          def tree(rev):
+              data=subprocess.check_output(['git','ls-tree','-r','-z',rev])
+              return {e.split(b'\t',1)[1]:e.split(b'\t',1)[0] for e in data.split(b'\0') if e}
+          new=subprocess.check_output(['git','write-tree']).decode().strip()
+          base=tree('HEAD')
+          dev=tree('FETCH_HEAD')
+          candidate=tree(new)
+          expect={b'AGENTS.md',b'VERSION',b'index.html',b'qa/release.md'}
+          assert len(dev)==3813 and len(base)==2152
+          assert set(candidate)==set(dev)
+          assert {p for p in dev if candidate[p]!=dev[p]}==expect
+          assert all(candidate[p]==base[p] for p in [b'AGENTS.md',b'VERSION'])
+          print('Candidate tree:',new,'Exact dev parity excluding verified production labels and AGENTS/VERSION')
+          PY
+      - name: Run identical development regression suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in regression loader recovery pokes legacy-back-gate scenic-back-review equipped-back-review native-review-lifecycle scenic-readiness ornament-action-dispatch; do
+            echo "Testing $test"
+            node "qa/$test.cjs"
+          done
+          git diff --exit-code
+      - name: Commit and push ONLY isolated candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = d9c12d0a751708305ee95ebcead4914d132ab669
+          test -z "$(git ls-remote --heads origin refs/heads/rig94-production-candidate)"
+          git -c user.name='Family Games release automation' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Incremental Family Games 5.9 Final release from verified development 89ea46a'
+          git show -s --format='Candidate commit %H tree %T parent %P'
+          git push origin HEAD:refs/heads/rig94-production-candidate
