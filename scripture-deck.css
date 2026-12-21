@@ -14,5 +14,11 @@
     mix-blend-mode:screen;
     animation:scripture-light 5s ease-in-out infinite alternate;
   }
+  #shop-cardbacks-grid .scripture-painting.has-light::after {
+    animation-duration:8.25s;
+  }
+  .scripture-painting.has-light[data-motion-visible="false"]::after {
+    animation-play-state:paused;
+  }
   @keyframes scripture-light {from{opacity:.04}to{opacity:.36}}
 }

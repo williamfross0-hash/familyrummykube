@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Route fit review</title><link rel="stylesheet" href="play-design.css?v=cribbage-layout8-rig53-route-fit"><style>
+body{background:#233f33;color:#fff0d8;font:16px system-ui;margin:16px}h1{font-size:1.3rem}h2{font-size:1rem;margin:14px 0 5px}.samples{display:flex;gap:12px;flex-wrap:wrap}.sample{display:grid;gap:4px;text-align:center}.sample .castle-card{display:block;position:relative;isolation:isolate;width:175px;height:245px;aspect-ratio:5/7;background:#fff0d8;color:#432b20;border:1px solid #b5976b;overflow:hidden;border-radius:7px}.sample .standard-card-center{display:grid;place-items:center;position:absolute;inset:0;overflow:hidden}.sample .rank-creature{object-fit:contain}.sample .fg-koi-scene{margin:auto}.sample .fg-koi-actor{object-fit:contain}#shop-cardfaces-grid.samples{display:flex;gap:12px;flex-wrap:wrap}#shop-cardfaces-grid .sample .castle-card{width:88px;height:123px}.sample span.caption{font-size:12px}
+</style></head><body><h1>Route fit review</h1><h2>Game-size cards (175 × 245)</h2><div class="samples" id="game"></div><h2>Compact (88 × 123)</h2><div class="samples" id="shop-cardfaces-grid"></div><script>
+// Minimal disposable painter/catalog fixture; no profile, unlock, or ownership APIs.
+const SHOP_CARD_FACES=[{id:'monarch',cost:0},{id:'koi',cost:0}];
+function paintFace(card,item){let center=document.createElement('span'),img=document.createElement('img');center.className='standard-card-center';img.className='rank-creature';img.alt=card.dataset.rank;img.src=item.rankArt?.[card.dataset.rank]?.picture||'living-actions/stills/koi-'+card.dataset.koi+'.webp';center.append(img);card.append(center);}
+</script><script src="royal-decks.js?v=creature-flight9"></script><script src="living-set-motion.js?v=rig55-lifecycle"></script><script>
+for(const grid of document.querySelectorAll('.samples')){
+ for(const [kind,rank] of [['insect','2'],['insect','3'],['insect','K'],['koi','1'],['koi','2'],['koi','3'],['koi','10'],['koi','11'],['koi','13']]){
+  const sample=document.createElement('div'),card=document.createElement('div'),caption=document.createElement('span');sample.className='sample';card.className='castle-card';card.dataset.rank=rank==='13'?'K':rank==='11'?'J':rank;card.dataset.suit='♥';card.dataset.koi=rank;card.dataset.kind=kind;
+  caption.className='caption';caption.textContent=kind+' '+rank;
+  sample.append(card,caption);
+  // Both card and sample are intentionally detached until the ordinary painter finishes.
+  if(kind==='insect')paintFace(card,SHOP_CARD_FACES.find(i=>i.id==='monarch'));
+  else{const center=document.createElement('span'),img=document.createElement('img');center.className='standard-card-center';img.className='rank-creature';img.alt='koi-'+rank;img.src='living-actions/stills/koi-'+rank+'.webp';card.append(center);center.append(img);FGLivingSets.mount(img,'koi',Number(rank)-1,false);}
+  grid.append(sample);
+  if(grid.id==='shop-cardfaces-grid')for(const img of card.querySelectorAll('img[data-frame-asset]'))FGFrameMotion.setTempo(img,'thumb');
+ }
+}
+</script></body></html>

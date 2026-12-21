@@ -57,6 +57,13 @@
 #design-preview .theme-sample {align-items:flex-end;box-sizing:border-box;padding:clamp(1rem,4vmin,3rem)}
 .theme-sample .castle-card:nth-child(n) {display:inline-flex;--piece-width:min(16cqw,22cqh,7rem)}
 
+/* A koi scene has no in-flow image content, so it needs a definite
+   containing width even on the shrink-to-content shop cards. The rule
+   automatically releases when a different face replaces the scene. */
+.standard-card-center:has(> .fg-koi-scene) {
+  width:100%;min-width:0;
+}
+
 .castle-card .standard-card-center:has(.insect-track) {
   position:absolute;inset:0;overflow:hidden;pointer-events:none;
 }
@@ -64,6 +71,12 @@
 .insect-track picture {display:grid;place-items:center;width:43%;height:35%}
 .castle-card .insect-track .rank-creature {
   width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:contain;border-radius:0;
+}
+/* The painter replaces the portrait with the route carrier, then appends
+   the portrait directly. Only an img inside a picture has the 43% x 35%
+   wrapper above; a direct img must receive that same bounded size itself. */
+.castle-card .insect-track > img.rank-creature {
+  width:43%;height:35%;
 }
 
 .castle-card .standard-card-center:has(.bird-flight) {

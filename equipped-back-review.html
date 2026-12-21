@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Equipped back renderer fixture</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#173b31;color:#fff0d8;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:1.4rem;margin:0 0 .5rem}p{max-width:76ch}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin:1rem 0}select,button{font:inherit;color:#fff0d8;background:#234a3b;border:1px solid #a89159;border-radius:.4rem;padding:.48rem;cursor:pointer}.stage{background:#0e302a;border:1px solid #527d6b;border-radius:.6rem;padding:clamp(10px,2vw,20px)}.zone{display:flex;align-items:center;gap:clamp(7px,1vw,14px);flex-wrap:wrap}.zone-title{flex-basis:100%;font-size:.9rem;margin:0 0 .3rem}.fixture-card{display:block;flex:none;width:min(clamp(86px,24vw,256px),32vh);aspect-ratio:5/7;border:1px solid #a89159;border-radius:clamp(4px,1vw,12px);overflow:hidden;background-image:var(--card-back);background-size:cover;background-repeat:no-repeat;background-position:center}.readout{font:12px/1.45 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;margin:.7rem 0}.note{font-size:.88rem;color:#dfd5b7}#error{color:#ffd0c6}
+</style></head><body><main>
+<h1>Equipped card-back renderer fixture</h1>
+<p>This standalone diagnostic calls the actual shared equipped-back painter with a fictional, in-memory room, seats and ownership list. It does not sign in, equip a real profile, purchase anything or join a real game. Card dimensions and tabletop are representative, not an actual gameplay view.</p>
+<div class="controls">
+<label>Collection <select id="collection"></select></label>
+<label>First native public scene <select id="rank"></select></label>
+<label>Zone <select id="zone"><option value="local">Local human seat</option><option value="remote">Other human seat</option><option value="bot">Bot seat (host back)</option><option value="pile">Public pile</option><option value="deck">Counted deck</option><option value="castle">Castle back</option></select></label>
+<label>Cards <select id="count"><option selected>1</option><option>2</option><option>3</option></select></label>
+<button id="previous" type="button">Previous native scene</button><button id="next" type="button">Next native scene</button>
+<button id="metadata" type="button">Change fictional hidden values</button>
+<label><input id="hide" type="checkbox"> Hide fixture table</label>
+</div>
+<section id="fixture-table" class="stage" aria-label="Synthetic equipped-back table"></section>
+<p id="selection" class="note" role="status"></p><p id="metadata-result" class="note" role="status"></p><p id="error" role="alert"></p>
+<div id="readout" class="readout" aria-label="Equipped wrapper measurements"></div><div id="environment" class="note"></div>
+</main>
+<script>
+'use strict';
+// Only fictional test data, allocated fresh on page load and never persisted.
+const groups={
+  'sunrise-final':{id:'bubble-sub',title:'Glowing Sunrises — final 18 eligible',sceneCount:52,ranks:[28,29,30,32,35,36,37,38,39,41,43,45,47,48,49,50,51,52]},
+  sunrise:{id:'bubble-sub',title:'Glowing Sunrises — all native',sceneCount:52,ranks:[1,2,3,4,5,6,8,9,10,11,13,14,15,16,17,19,20,21,23,24,25,27,28,29,30,32,35,36,37,38,39,41,43,45,47,48,49,50,51,52]},
+  cabins:{id:'christmas-cabins',title:'Christmas Cabins — native',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  saints:{id:'catholic-saints',title:'Catholic Saints — native',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  lighthouse:{id:'rocky-coast-light',title:'Lighthouses — native',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12]},
+  fireworks:{id:'midnight-fireworks',title:'Fireworks — native',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]}
+};
+const fixtureCatalog=[...new Map(Object.values(groups).map(group=>[group.id,{id:group.id,name:group.title,sceneCount:group.sceneCount}])).values()];
+// Crosshatch is only the painter's required unknown-ID fallback here; it is
+// neither a selectable group nor a reproduction of its ordinary catalog art.
+const SHOP_CARD_BACKS=[...fixtureCatalog,{id:'crosshatch',sceneCount:1,ownerArt:()=> '#244a3d'}];
+const collectionBackAliases=new Map();
+const wallet={ownedCardBacks:fixtureCatalog.map(group=>group.id),equippedCardBack:'bubble-sub'};
+const myPlayerId='fixture-host';
+const gameState={code:'synthetic-public-room',roundNumber:1,players:[
+ {id:myPlayerId,isHost:true,isBot:false,cardBackId:'bubble-sub'},
+ {id:'fixture-guest',isHost:false,isBot:false,cardBackId:'bubble-sub'},
+ {id:'fixture-bot',isHost:false,isBot:true,cardBackId:'crosshatch'}
+]};
+const zoneInfo={
+ local:{owner:'fixture-host',key:'seat/fixture-host',className:'table-seat-card',title:'Synthetic local human seat'},
+ remote:{owner:'fixture-guest',key:'seat/fixture-guest',className:'table-seat-card',title:'Synthetic remote human seat'},
+ bot:{owner:'fixture-bot',key:'seat/fixture-bot',className:'table-seat-card',title:'Synthetic bot seat — host back'},
+ pile:{key:'pile/Fixture pile',className:'table-pile-back',title:'Fixture pile',pile:true},
+ deck:{key:'pile/Fixture deck',className:'counted-deck',title:'Fixture deck',pile:true},
+ castle:{key:'pile/table',className:'castle-card back',title:'Synthetic castle back'}
+};
+</script>
+<script src="living-set-motion.js?v=rig92-holiday-repairs"></script><script src="legacy-back-gate.js?v=rig92-sunrise-ready"></script><script src="player-backs.js?v=rig57-legacy-poster"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),coll=$('collection'),rank=$('rank'),zone=$('zone'),count=$('count'),screen=$('fixture-table'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const q=new URLSearchParams(location.search);
+for(const [key,group] of Object.entries(groups))coll.add(new Option(group.title,key));
+coll.value=Object.hasOwn(groups,q.get('set'))?q.get('set'):'sunrise-final';
+if(Object.hasOwn(zoneInfo,q.get('zone')))zone.value=q.get('zone');
+if(['1','2','3'].includes(q.get('count')))count.value=q.get('count');
+function choices(desired){rank.replaceChildren();for(const n of groups[coll.value].ranks)rank.add(new Option(String(n),String(n)));if(groups[coll.value].ranks.includes(Number(desired)))rank.value=String(desired);}
+function consecutiveNative(group,first,requested){
+ const result=[];
+ for(let i=0;i<requested;i++){const n=(first-1+i)%group.sceneCount+1;if(!group.ranks.includes(n))break;result.push(n);}
+ return result;
+}
+// This deliberately calls the real renderer's public seed function, not a
+// duplicate implementation. Never use a card's hidden rank/suit as input.
+function chooseRound(group,zoneKey,wanted){
+ for(let round=1;round<=4096;round++)if(sceneOffset([gameState.code,round,zoneKey].join('/'),group.sceneCount)===wanted-1)return round;
+ return null;
+}
+function fixtureCards(){return [...screen.querySelectorAll('.fixture-card')];}
+function clear(){for(const card of fixtureCards())window.FGLegacyBackMotion.unmount(card);screen.replaceChildren();}
+let metadataPhase=0;
+function setFictionalValues(card,index){
+ const phases=[['K','♠'],['2','♥'],['7','♦'],['A','♣']];
+ const values=phases[(metadataPhase+index)%phases.length];
+ card.dataset.rank=values[0];card.dataset.suit=values[1];
+}
+function snapshot(card){return {id:card.dataset.tableBack,scene:card.dataset.backScene,art:card.style.getPropertyValue('--card-back')};}
+function redraw(){
+ clear();$('error').textContent='';$('selection').textContent='';$('metadata-result').textContent='';
+ const group=groups[coll.value],z=zoneInfo[zone.value],expected=consecutiveNative(group,Number(rank.value),Number(count.value));
+ if(!expected.length){$('error').textContent='No selected native scene.';return;}
+ const round=chooseRound(group,z.key,expected[0]);
+ if(round===null){$('error').textContent='Synthetic public seed could not be selected.';return;}
+ wallet.equippedCardBack=group.id;gameState.players[0].cardBackId=group.id;gameState.players[1].cardBackId=group.id;gameState.roundNumber=round;
+ const section=document.createElement('section');section.className='zone'+(z.pile?' counted-pile':'');if(z.owner)section.dataset.backOwner=z.owner;
+ const title=document.createElement('h2');title.className='zone-title';title.textContent=z.title;section.append(title);
+ for(let i=0;i<expected.length;i++){
+  const card=document.createElement('span');card.className=z.className+' fixture-card';card.setAttribute('role','img');card.setAttribute('aria-label',group.title+' · public scene '+expected[i]);setFictionalValues(card,i);section.append(card);
+ }
+ screen.append(section);
+ // Actual shared equipped-back painter; no equip/sync function is called.
+ paintTableBacks(screen);
+ const cards=fixtureCards(),actual=cards.map(card=>Number(card.dataset.backScene)+1);
+ if(cards.some(card=>card.dataset.tableBack!==group.id)||actual.join(',')!==expected.join(','))$('error').textContent='Renderer public scene mismatch (expected '+expected.join(', ')+'; actual '+actual.join(', ')+').';
+ const short=expected.length<Number(count.value)?' · stopped before an unverified adjacent rank':'';
+ $('selection').textContent='Synthetic public round '+round+' · expected scenes '+expected.join(', ')+short;
+ update();
+}
+function update(){
+ const rows=fixtureCards().map(card=>{const r=card.getBoundingClientRect(),s=snapshot(card);return 'R'+(Number(s.scene)+1)+' · '+s.id+' · visible='+ (card.dataset.motionVisible||'pending')+' · '+r.width.toFixed(2)+'×'+r.height.toFixed(2)+' · '+(s.art||'no art');});
+ const value=rows.join('\n');if($('readout').textContent!==value)$('readout').textContent=value;
+ const env='Document hidden='+document.hidden+' · reduced motion='+reduce.matches+' · viewport '+innerWidth+'×'+innerHeight;
+ if($('environment').textContent!==env)$('environment').textContent=env;
+}
+function move(delta){const all=groups[coll.value].ranks,index=all.indexOf(Number(rank.value));rank.value=String(all[(index+delta+all.length)%all.length]);redraw();}
+coll.onchange=()=>{choices();redraw();};rank.onchange=zone.onchange=count.onchange=redraw;
+$('previous').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('metadata').onclick=()=>{
+ const cards=fixtureCards(),before=JSON.stringify(cards.map(snapshot));
+ metadataPhase++;cards.forEach(setFictionalValues);
+ paintTableBacks(screen);
+ const unchanged=before===JSON.stringify(cards.map(snapshot));
+ $('metadata-result').textContent=unchanged?'Fictional hidden rank/suit changed; public scene ID and exact art unchanged.':'FAIL: hidden metadata altered public scene or art.';
+ update();
+};
+$('hide').onchange=e=>{screen.hidden=e.currentTarget.checked;update();};
+const monitor=new MutationObserver(update);monitor.observe(screen,{subtree:true,childList:true,attributes:true,attributeFilter:['style','data-motion-visible','hidden']});
+const sizeObserver=new ResizeObserver(update);sizeObserver.observe(screen);
+window.addEventListener('resize',update);document.addEventListener('visibilitychange',update);reduce.addEventListener('change',update);
+choices(q.get('rank'));redraw();
+</script></body></html>

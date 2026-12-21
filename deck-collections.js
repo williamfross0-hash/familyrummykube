@@ -68,7 +68,7 @@ const collectionBackAliases = new Map();
     ['woodland','woodland','strut'],['wonderland','wonderland','still'],['ocean','ocean','swim'],
     ['safari','safari','strut'],['garden','garden','rock'],['cosmos','cosmos','still'],
     ['blush-peony','lantern','glow'],['blue-iris','clockwork','rock'],
-    ['scarlet-poppy','koi','swim'],['violet-orchid','orchid','rock']
+    ['scarlet-poppy','koi','swim'],['violet-orchid','orchid','still']
   ];
   for (const [id,theme,motion] of faces) {
     const item=SHOP_CARD_FACES.find(d=>d.id===id);

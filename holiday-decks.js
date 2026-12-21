@@ -10,7 +10,7 @@
     const art = {};
     for (const [suit, group] of Object.entries(suits)) {
       const rankArt = Object.fromEntries(ranks.map((rank,i) => [rank,{
-        name:faces+' · '+rank+suit, motion:'ornament', picture:folder+group+'.svg#r'+(i+1)
+        name:faces+' · '+rank+suit, motion:'ornament', picture:folder+group+'.svg'+(id==='st-patrick'&&group==='hearts'&&i===11?'?v=rig92-holiday-repairs':'')+'#r'+(i+1)
       }]));
       art[suit] = {...deck,rankArt};
     }

@@ -19,3 +19,8 @@ for(const kind of ['butterfly','flying-insect','crawl','bird'])for(let i=0;i<52;
  paths++;
 }
 assert(maxTurn<25);console.log({paths,minDot,maxTurn});
+
+// Butterfly flight is rendered in the native asset itself: no carrier rotates or translates the bitmap.
+const bird=fs.readFileSync(require('path').join(__dirname,'../bird-flight.js'),'utf8');
+const butterflyBranch=bird.slice(bird.indexOf('if (butterfly) {'),bird.indexOf('const rank = ranks.indexOf'));
+assert(butterflyBranch.includes('complete-forward-flight-cycle'));assert(!butterflyBranch.includes('animateCardPath'));assert(butterflyBranch.includes('living-actions/stills/'));

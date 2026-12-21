@@ -1,0 +1,16 @@
+{
+  "post-5": {
+    "authored_frames": 48,
+    "encoded_frames": 42,
+    "game_ms": 3840,
+    "thumb_ms": 6336,
+    "minimum_alpha_margin": 5
+  },
+  "post-10": {
+    "authored_frames": 48,
+    "encoded_frames": 31,
+    "game_ms": 3840,
+    "thumb_ms": 6336,
+    "minimum_alpha_margin": 39
+  }
+}

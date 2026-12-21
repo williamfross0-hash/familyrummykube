@@ -147,7 +147,7 @@
     $('help-panel-howto').after(panel);
   }
   function installReset(profile, history) {
-    const description = 'Reset your balance to 700,000 Family Coins and restore the default table, tiles, cards and game boards immediately. This permanently removes shop purchases, gifted items, mascots, custom designs, winner medals and saved postcards across your devices.';
+    const description = 'Reset your balance to 700,000 Family Coins and restore the default table, tiles, cards and game boards immediately. This permanently removes shop purchases, gifted items, mascots, custom designs, winner medals and saved postcards across your devices. Free Family Christmas card backs remain owned.';
     const warning = 'Your name, sign-in, birthday and rivalry records are kept. This cannot be undone.';
     let resetting = false;
     async function requestReset() {
@@ -157,7 +157,7 @@
       try {
         const previous = loadWallet();
         // Keep transaction IDs so a repeated award, gift or table settlement cannot pay twice.
-        const fresh = {coins:700000};
+        const fresh = {coins:700000,ownedCardBacks:['crosshatch','christmas-2010']};
         for (const [field, value] of Object.entries(previous)) {
           if (field.endsWith('Receipts') || ['scaledAwardFrom','tableHolds','giftOutbox','lastDailyClaim'].includes(field))
             fresh[field] = value;

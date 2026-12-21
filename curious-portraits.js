@@ -57,11 +57,12 @@
   const tracks=new Map(),images=new Map();let raf=0;
   function asset(url){if(!images.has(url)){const im=new Image();im.src=url;images.set(url,im);}return images.get(url);}
   function schedule(){if(!raf&&!reduced.matches&&!document.hidden&&[...tracks.values()].some(t=>t.visible))raf=requestAnimationFrame(tick);}
-  const observer=new IntersectionObserver(entries=>{for(const entry of entries){const t=tracks.get(entry.target);if(!t)continue;if(!entry.target.isConnected){observer.unobserve(entry.target);tracks.delete(entry.target);}else t.visible=entry.isIntersecting;}schedule();});
+  const inShop=el=>!!(el.closest('#shop-cardfaces-grid')||el.closest('#shop-cardbacks-grid'));
+  const observer=new IntersectionObserver(entries=>{for(const entry of entries){const t=tracks.get(entry.target);if(!t)continue;if(!entry.target.isConnected){observer.unobserve(entry.target);tracks.delete(entry.target);}else {t.visible=entry.isIntersecting;if(t.visible)t.shop=inShop(entry.target);}}schedule();});
   function tick(now){
     raf=0;
     for(const [el,t] of tracks){
-      if(!el.isConnected){observer.unobserve(el);tracks.delete(el);continue;}
+      if(!el.isConnected){if(!window.FGFrameMotion){observer.unobserve(el);tracks.delete(el);}continue;}
       if(!t.visible||document.hidden)continue;
       const time=t.shop? t.origin+(now-t.origin)/1.65:now;
       const result=advanceLook(t.state,time,t.rng);
@@ -71,13 +72,21 @@
   }
   function track(el,frames,dragon,draw){
     const rng=Math.random,now=performance.now(),state=createLookState(now,frames,dragon,rng);
-    tracks.set(el,{state,draw,rng,visible:false,lastPose:state.mid,flame:false,shop:!!el.closest('#shop-cardfaces-grid'),origin:now});
+    tracks.set(el,{state,draw,rng,visible:false,lastPose:state.mid,flame:false,shop:inShop(el),origin:now});
     draw({frame:Math.round(state.mid),pose:state.mid,side:0,intensity:0,elapsed:0,phase:'rest'},now);
-    if(window.FGFrameMotion)window.FGFrameMotion.observeVisibility(el,visible=>{const t=tracks.get(el);if(t){if(!el.isConnected){tracks.delete(el);return;}t.visible=visible;if(visible){t.state=createLookState(performance.now(),t.state.frames,t.state.dragon,t.rng);t.origin=performance.now();schedule();}}});else observer.observe(el);schedule();
+    if(window.FGFrameMotion)window.FGFrameMotion.observeVisibility(el,(visible,removed)=>{
+      const t=tracks.get(el);if(!t)return;
+      if(removed){tracks.delete(el);return;}
+      // Cached portraits may be painted while their card is detached. The
+      // first false notification is not a removal; wait for actual insertion.
+      if(!el.isConnected)return;
+      t.visible=visible;
+      if(visible){t.shop=inShop(el);t.origin=performance.now();t.state=createLookState(t.origin,t.state.frames,t.state.dragon,t.rng);schedule();}
+    });else observer.observe(el);schedule();
   }
   document.addEventListener('visibilitychange',schedule);
   reduced.addEventListener('change',()=>{
-    if(reduced.matches){cancelAnimationFrame(raf);raf=0;for(const [el,t] of tracks){if(!el.isConnected){observer.unobserve(el);tracks.delete(el);continue;}t.draw({frame:Math.round(t.state.mid),pose:t.state.mid,side:0,intensity:0,elapsed:0,phase:'rest'},performance.now());}}
+    if(reduced.matches){cancelAnimationFrame(raf);raf=0;for(const [el,t] of tracks){if(!el.isConnected){if(!window.FGFrameMotion){observer.unobserve(el);tracks.delete(el);}continue;}t.draw({frame:Math.round(t.state.mid),pose:t.state.mid,side:0,intensity:0,elapsed:0,phase:'rest'},performance.now());}}
     else{for(const t of tracks.values()){t.origin=performance.now();t.state=createLookState(t.origin,t.state.frames,t.state.dragon,t.rng);t.lastPose=-1;}schedule();}
   });
   // Turbulent, directional combustion jet: hot core, cooler outer flame,

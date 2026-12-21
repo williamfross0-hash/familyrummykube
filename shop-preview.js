@@ -73,8 +73,9 @@
         const card = cardElement(felt,'span','','castle-card back');
         const scene = (position+i)%scenes;
         card.dataset.tableBack = back.id;
-        if (back.paintScene) back.paintScene(card,scene);
-        else card.style.setProperty('--card-back',back.sunrises ? 'url("'+back.sunrises[scene]+'")' : cardBackArt(back));
+        const legacyMounted = window.FGLegacyBackMotion?.mount(card,back.id,scene);
+        if (!legacyMounted && back.paintScene) back.paintScene(card,scene);
+        else if (!legacyMounted) card.style.setProperty('--card-back',back.sunrises ? 'url("'+back.sunrises[scene]+'")' : cardBackArt(back));
         card.setAttribute('aria-label',back.id==='crosshatch' ? galaxyPhotos[scene].slice(0,2).join(' · ') : back.name+' · back '+(scene+1));
       } else {
         const suit=suits[Math.floor(index/13)], card=cardElement(felt,'span',ranks[index%13]+suit,'castle-card');
@@ -111,6 +112,32 @@
         const button=cardElement(actions,'button','Try on table','preview-button');
         button.type='button';button.setAttribute('aria-label','Try '+items[i].name+' on table');
         button.onclick=()=>open(group,items[i]);
+        // Card backs use a public scene index (first artwork here), not any hidden rank/suit.
+        if(group==='backs'){
+          const item=items[i], kind=item.id.match(/^studio-(frog|toast|post)$/)?.[1];
+          const name=kind&&kind+'-back-1', swatch=row.querySelector('.card-back-swatch');
+          if(swatch)window.FGLegacyBackMotion?.mount(swatch,item.id,0,true);
+          if(swatch&&item.id==='mythic-dragon'&&window.FGCurious&&!swatch.querySelector(':scope > .fg-curious-back')){
+            // Public scene zero (A), never a hidden card value. Keep the existing
+            // swatch image as a fallback until the portrait atlas is ready.
+            swatch.style.position='relative';swatch.style.overflow='hidden';swatch.style.isolation='isolate';
+            const slot=document.createElement('span');slot.className='fg-curious-back';
+            swatch.append(slot);
+            window.FGCurious.mount(slot,'dragon','A',{onReady:canvas=>{
+              if(canvas.parentNode!==swatch||!canvas.getContext('2d'))return;
+              canvas.setAttribute('aria-label',item.name+' card back');
+              swatch.style.backgroundImage='radial-gradient(ellipse,#604630,#281c14)';
+            }});
+          }
+          if(swatch&&window.FGFrameMotion?.nativeInfo[name]){
+            swatch.style.position='relative';swatch.style.overflow='hidden';swatch.style.isolation='isolate';
+            swatch.style.backgroundImage='url("deck-art/studio/'+kind+'/b1.webp")';
+            const im=document.createElement('img');im.className='fg-living-back';
+            im.alt=item.name+' card back';im.src='deck-art/studio/'+kind+'/b1.webp';
+            im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;border-radius:inherit';
+            swatch.append(im);window.FGFrameMotion.mount(im,name,'authored back scene',{back:true});
+          }
+        }
       });
     }
   };

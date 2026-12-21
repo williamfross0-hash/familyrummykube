@@ -26,6 +26,7 @@ function sceneOffset(key, count) {
 const tableBackStyles = new Map();
 function paintTableBacks(screen = document.getElementById('screen-game')) {
   if (!gameState || !screen || screen.dataset.pieceType === 'tile') return;
+  const legacy = typeof window === 'undefined' ? undefined : window.FGLegacyBackMotion;
   const players = new Map(gameState.players.map(p => [p.id,p]));
   const host = gameState.players.find(p => p.isHost);
   // Reuse work within this pass so edits to a player’s design appear on the next refresh.
@@ -39,6 +40,7 @@ function paintTableBacks(screen = document.getElementById('screen-game')) {
     const id = owner?.id === myPlayerId ? equippedBackId() : knownBackId(owner?.cardBackId);
     const item = tableBackCatalog.get(id);
     if (item.ownerArt) {
+      legacy?.unmount(card);
       if (!ownerArt.has(owner)) ownerArt.set(owner, item.ownerArt(owner));
       card.style.setProperty('--card-back', ownerArt.get(owner));
       card.querySelector(':scope > .scripture-scene')?.remove();
@@ -58,6 +60,8 @@ function paintTableBacks(screen = document.getElementById('screen-game')) {
     card.querySelector(':scope > .scripture-scene')?.remove();
     card.querySelector(':scope > .fg-curious-back')?.remove();
     card.querySelector(':scope > .fg-living-back')?.remove();
+    legacy?.unmount(card);
+    if (legacy?.mount(card,id,scene)) continue;
     if (item.paintScene) {
       card.style.setProperty('--card-back','#342417');
       item.paintScene(card,scene);
