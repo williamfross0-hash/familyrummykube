@@ -190,16 +190,54 @@ function flightBody(effect,t){
   return {angle:r.bank*Math.sin(w)*e,bob:r.bob*Math.cos(w)*e,
     lean:effect.id==='drop'?10*e:effect.id==='twirl'?14*Math.sin(w)*e:0};
 }
+// Original art and locomotion strips have different transparent margins.
+// Calibrated from the longest visible alpha>32 span divided by the fitted
+// canvas side, using every frame of the 28 shipped gaits and 13 motion clips.
+// Normalize each variant to the largest span for that pet, never shrink the
+// larger artwork. One fixed multiplier per variant preserves natural pose
+// changes; no per-frame rescaling or receiver/seat changes. CSS scale is
+// independent of the transforms used for banking, mirroring and stunts.
+const visitPortraitScales={
+  "fox":[1.0,1.0827,1.1707],
+  "dragon":[1.0,1.0213,1.036],
+  "cat":[1.0,1.0909,1.1707],
+  "penguin":[1.0,1.1901,1.2],
+  "bee":[1.0,1.2522,1.1613],
+  "octopus":[1.0,1.1163,1.1429],
+  "rabbit":[1.0,1.125,1.2],
+  "turtle":[1.0,1.1163,1.2101],
+  "bat":[1.0,1.0435,1.0588],
+  "kangaroo":[1.0,1.0511,1.1901],
+  "crab":[1.0,1.0667,1.1803],
+  "dolphin":[1.0,1.0286,1.2101],
+  "butterfly":[1.0,1.0992,1.0827],
+  "troll-daisy":[1.0,1.0748,1.0],
+  "troll-orion":[1.0,1.007,1.0],
+  "troll-riff":[1.0,1.0,1.0],
+  "troll-maple":[1.0345,1.0,1.0345],
+  "troll-coral":[1.0,1.0746,1.0],
+  "troll-clover":[1.0,1.036,1.0],
+  "troll-frost":[1.0,1.0,1.0],
+  "troll-copper":[1.0345,1.0,1.0345],
+  "troll-prism":[1.0,1.0,1.0],
+  "troll-cinder":[1.0,1.0412,1.0],
+  "cartoon-orbit":[1.0,1.0575,1.0],
+  "cartoon-reef":[1.0305,1.0,1.0305],
+  "cartoon-cloud":[1.0638,1.0,1.0638],
+  "cartoon-dino":[1.0638,1.0,1.0638],
+  "cartoon-moth":[1.0121,1.0,1.0121],
+};
+function visitArtScale(pet,variant=0){return visitPortraitScales[pet]?.[variant]??1;}
 function motionPortrait(el,pet,enabled){
   const img=el.querySelector('img');
   if(!img||!visitAnimals.has(pet))return;
   const original=img.getAttribute('src');
   if(!enabled)return;
   const moving=new Image();moving.src='mascot-art/motion/'+pet+'.webp';
-  const use=()=>{if(el.isConnected&&el.dataset.visitMotion==='active')img.src=moving.src;};
+  const use=()=>{if(el.isConnected&&el.dataset.visitMotion==='active'){img.src=moving.src;img.style.scale=String(visitArtScale(pet,2));}};
   el.dataset.visitMotion='active';
   if(moving.complete&&moving.naturalWidth)use();else moving.addEventListener('load',use,{once:true});
-  return ()=>{el.dataset.visitMotion='still';if(original)img.src=original;};
+  return ()=>{el.dataset.visitMotion='still';if(original)img.src=original;img.style.scale=String(visitArtScale(pet));};
 }
 // Dedicated locomotion strips: six articulated full-body poses facing right.
 const travelGaits={
@@ -224,6 +262,7 @@ function attachLocomotion(visitor,pet,effect,reduced){
   let sprite=null,ready=false,ended=false,face=1,lastDistance=0,roll=0,normalizedDistance=0;
   if(spec){
     sprite=visitElement(visitor,'fg-locomotion-sprite');
+    sprite.style.scale=String(visitArtScale(pet,1));
     const image=new Image(),url='mascot-art/gait/'+pet+'.webp';
     image.src=url;const show=()=>{if(ended||!sprite.isConnected)return;sprite.style.backgroundImage='url("'+url+'")';sprite.style.opacity='1';body.style.visibility='hidden';ready=true;};
     if(image.complete&&image.naturalWidth)show();else image.addEventListener('load',show,{once:true});
@@ -421,7 +460,8 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
   const hide=el=>{if(el){hiddenTargets.add(el);el.classList.add('fg-visit-hidden');}};
   const stop=()=>{if(stopped)return;stopped=true;timers.forEach(clearTimeout);cancelAnimationFrame(frame);hiddenTargets.forEach(el=>el.classList.remove('fg-visit-hidden'));layer.remove();onDone();};
   const bounds=()=>{const el=anchor?.(),r=el?.getBoundingClientRect();return r?.width?{el,x:r.left+r.width/2,y:r.top+r.height/2,size:r.width}:{el:null,x:innerWidth/2,y:innerHeight*.5,size:52};};
-  const initial=bounds(),size=initial.size;visitor.style.width=visitor.style.height=size+'px';
+  const setVisitorSize=size=>{visitor.style.width=visitor.style.height=size+'px';};
+  const initial=bounds(),size=initial.size;setVisitorSize(size);
   const isPoke=effect.kind==='poke',physical=physicalPokes.has(effect.id);
   let lastX=initial.x,lastY=initial.y,side=initial.x<innerWidth/2?1:-1;
   const shot=effect.id==='cannon'?shotRoute(innerWidth,innerHeight,initial,null,Math.random,cannonObstacles(layer,innerWidth,innerHeight)):null;
@@ -431,7 +471,9 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
     {end:{x:first.vx,y:first.vy},start:shot?.start,control:shot?.control});
   const end=path.at(-1);let walkingX=path[0].x,walkingY=path[0].y,walkingDistance=0;
   const reduced=still||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const body=visitor.querySelector('img'),restoreArt=motionPortrait(visitor,pet,!reduced&&!selfPropelledVisit(effect));
+  const body=visitor.querySelector('img');
+  if(body)body.style.scale=String(visitArtScale(pet));
+  const restoreArt=motionPortrait(visitor,pet,!reduced&&!selfPropelledVisit(effect));
   const locomotion=attachLocomotion(visitor,pet,effect,reduced);
   const rig=reduced?null:attachFlightRig(visitor,effect);
   if(mountedPokes.has(effect.id))rig?.classList.add('fg-mounted-prop');
@@ -443,7 +485,8 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
   function fly(now){
     if(stopped)return;
     const t=Math.min(1,(now-start)/pokeImpactMs),launch=shot ? .13 : 0,travel=Math.max(0,(t-launch)/(1-launch)),p=flightProgress(travel),pointOnPath=flightPoint(path,p);
-    const anchorNow=bounds(),follow=.24+.76*t**12;lastX+=(anchorNow.x-lastX)*follow;lastY+=(anchorNow.y-lastY)*follow;
+    const anchorNow=bounds(),follow=.24+.76*t**12;
+    setVisitorSize(anchorNow.size);lastX+=(anchorNow.x-lastX)*follow;lastY+=(anchorNow.y-lastY)*follow;
     const dest=location({x:lastX,y:lastY,size:anchorNow.size}),weight=p*p*p,pose=flightBody(effect,t);
     if(shot){
       const point=ballisticPoint(shot.arc,distanceTime(shot.distance,travel)),track=travel*travel*travel;
@@ -473,7 +516,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
     const holdFrame=()=>{if(stopped)return;const b=bounds(),dest=location(b);
       if(isPoke)hide(b.el);
       const x=isPoke?b.x:dest.vx,y=isPoke?b.y:dest.vy;
-      visitor.style.width=visitor.style.height=b.size+'px';visitor.style.transform=visitPose(x,y);
+      setVisitorSize(b.size);visitor.style.transform=visitPose(x,y);
       const bw=balloon.offsetWidth,bh=balloon.offsetHeight,up=y-b.size*.6-bh;
       balloon.style.left=Math.max(4,Math.min(innerWidth-bw-4,x-bw/2))+'px';
       balloon.style.top=Math.max(4,Math.min(innerHeight-bh-4,up>=4?up:y+b.size*.6))+'px';
@@ -485,7 +528,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
   if(reduced)visitor.hidden=true;else frame=requestAnimationFrame(fly);
   after(pokeImpactMs,()=>{
     cancelAnimationFrame(frame);locomotion?.restore();if(!physical)rig?.remove();cannon?.remove();if(body)body.style.transform='';visitor.hidden=false;visitor.style.opacity='1';
-    const b=bounds(),{vx,vy}=location(b);visitor.style.transform=visitPose(vx,vy,shot?shotBank(ballisticPoint(shot.arc,1),shot.direction):0);
+    const b=bounds(),{vx,vy}=location(b);setVisitorSize(b.size);visitor.style.transform=visitPose(vx,vy,shot?shotBank(ballisticPoint(shot.arc,1),shot.direction):0);
     if(isPoke&&b.el){
       hide(b.el);
       if(!reduced){target=visitElement(layer,'poke-roller');layer.prepend(target);paint(target,b.el.dataset.pet);target.style.width=target.style.height=b.size+'px';target.style.transform=visitPose(b.x,b.y);}
@@ -499,7 +542,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
         const actionStart=performance.now();
         const perform=now=>{if(stopped)return;const t=Math.min(1,(now-actionStart)/effect.actionMs),live=bounds(),dest=location(live);hide(live.el);
           const q=stuntFrame(effect,live,dest,t,innerWidth,innerHeight,shot);
-          visitor.style.width=visitor.style.height=live.size+'px';visitor.style.transform=visitPose(q.vx,q.vy,q.va,q.vs);
+          setVisitorSize(live.size);visitor.style.transform=visitPose(q.vx,q.vy,q.va,q.vs);
           if(rig)rig.style.opacity=String(q.prop);
           if(beam)positionUfoBeam(beam,q.vx,q.vy+live.size*.66,q.tx,q.ty+live.size*.5,live.size,q.prop);
           if(target){target.style.width=target.style.height=live.size+'px';target.style.transform=visitPose(q.tx,q.ty,q.ta)+' scale('+q.tsx+','+q.tsy+')';target.style.opacity=String(q.opacity);}
@@ -514,9 +557,14 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
         const moveIntoSeat=now=>{if(stopped)return;const t=Math.min(1,(now-actionStart)/effect.actionMs),live=bounds(),dest=location(live);hide(live.el);
           const q=flightProgress((t-.62)/.38);
           visitor.style.transform=visitPose(dest.vx+(live.x-dest.vx)*q,dest.vy+(live.y-dest.vy)*q);
-          visitor.style.width=visitor.style.height=live.size+'px';
+          setVisitorSize(live.size);
           if(t<1)frame=requestAnimationFrame(moveIntoSeat);
         };frame=requestAnimationFrame(moveIntoSeat);
+      }else{
+        const followPeek=()=>{if(stopped)return;const live=bounds(),dest=location(live);
+          setVisitorSize(live.size);visitor.style.transform=visitPose(dest.vx,dest.vy);
+          frame=requestAnimationFrame(followPeek);
+        };frame=requestAnimationFrame(followPeek);
       }
     }
     after(effect.actionMs,()=>{cancelAnimationFrame(frame);settleHold();});

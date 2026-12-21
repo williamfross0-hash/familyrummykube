@@ -6,11 +6,17 @@ function frames(file) {
  assert(result.length>1,file);assert(result.every(d=>d>=40),file+' excessively fast frames');return result;
 }
 const manifest={};
-for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.webp'))){const [,name,mode]=f.match(/^(.*)-(game|thumb)\.webp$/);const t=frames(path.join(dir,f));(manifest[name]??={})[mode]=[t.length,t.reduce((a,b)=>a+b,0)];}
+for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.webp')&&!f.startsWith('chess-'))){const [,name,mode]=f.match(/^(.*)-(game|thumb)\.webp$/);const t=frames(path.join(dir,f));(manifest[name]??={})[mode]=[t.length,t.reduce((a,b)=>a+b,0)];}
 for(const [name,{game,thumb}] of Object.entries(manifest)){assert(game&&thumb,name);assert.equal(game[0],thumb[0],name);assert(thumb[1]/game[1]>=1.4,name+' thumbnail speed');}
-for(const group of ['bird','butterfly','insect','chess'])for(const rank of 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' '))assert(manifest[group+'-'+rank],group+' '+rank);
+for(const group of ['bird','butterfly','insect'])for(const rank of 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' '))assert(manifest[group+'-'+rank],group+' '+rank);
+for(const rank of 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ')){const name='butterfly-'+rank;assert.deepEqual(manifest[name].game,[72,4320]);assert.equal(manifest[name].thumb[1],7128);assert(fs.existsSync(path.join(root,'living-actions/stills',name+'.webp')),name+' static poster');}
+for(let rank=1;rank<=13;rank++)assert(manifest['clockwork-'+rank],'Clockwork authored rank '+rank);
+for(const rank of [1,2,3,4,7,8,11,12,13])assert(fs.existsSync(path.join(root,'living-actions/stills','clockwork-'+rank+'.webp')),'clockwork poster '+rank);
+assert.equal(manifest['post-7'].game[1],3840);
 for(const suit of ['hearts','spades','clubs','diamonds'])for(let i=1;i<=13;i++)assert(manifest['ornament-'+suit+'-'+i],'ornament '+suit+' '+i);
 assert(Object.keys(manifest).length>=126);
+assert(!Object.keys(manifest).some(n=>n.startsWith('chess-')),'Chess artwork must be static');
+const royal=fs.readFileSync(path.join(root,'royal-decks.js'),'utf8');assert(royal.includes("directory === 'chess' ? 'static'"));assert(!royal.includes("mount(im,'chess-'"));
 const file=path.join(root,'living-set-motion.js');
 const content=fs.readFileSync(file,'utf8');
 const pattern=/const nativeInfo=\/\*NATIVE_MANIFEST\*\/[^;]+;/;

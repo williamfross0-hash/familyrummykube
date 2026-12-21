@@ -34,6 +34,9 @@
     if (light) {
       painting.classList.add('has-light');
       painting.style.setProperty('--light-origin',light[0]+'% '+light[1]+'%');
+      // The shared gate handles viewport, modal and document visibility for
+      // this same scene in the shop, table preview and equipped card backs.
+      window.FGFrameMotion?.observeVisibility(painting,()=>{});
     }
   }
 

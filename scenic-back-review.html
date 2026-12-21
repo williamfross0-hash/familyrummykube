@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Family Games · Scenic back renderer review</title>
+<!-- Same responsive preview layout and exact shared motion scripts as the ordinary app. No profile, wallet, room or game loader. -->
+<link rel="stylesheet" href="play-design.css?v=cribbage-layout8-rig53-route-fit">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#173b31;color:#fff0d8;font:15px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:1.4rem;margin:0 0 .5rem}p{max-width:70ch}.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin:1rem 0}select,button{font:inherit;color:#fff0d8;background:#234a3b;border:1px solid #a89159;border-radius:.4rem;padding:.48rem;cursor:pointer}.thumb-stage{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#0e302a;padding:20px;border-radius:.6rem;min-height:94px}.card-back-swatch{display:block;flex:none;width:36.59px;height:49.77px;background-position:center;background-size:cover;background-repeat:no-repeat;border-radius:4px;border:1px solid #a89159}.castle-card.back{display:block;background-image:var(--card-back);background-size:cover;background-position:center;background-repeat:no-repeat;border-radius:clamp(3px,1cqw,12px);border:1px solid #a89159;overflow:hidden}.preview-felt{background:#124536}.readout{font:12px/1.45 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;margin:.5rem 0}.diagnostic-note{font-size:.88rem;color:#dfd5b7}.thumb-stage[hidden]{display:none}#design-preview .readout{flex-basis:100%;font-size:10px;line-height:1.2;margin:0;max-height:5.4em;overflow:auto}.thumb-stage+.readout{min-height:2em}
+</style></head><body><main>
+<h1>Scenic card-back renderer review</h1>
+<p>Standalone diagnostic for the real shared card-back motion renderer. Compact cards use the observed ordinary Shop swatch dimensions; the game-size dialog uses the ordinary responsive preview stylesheet. Ranks are public scene indices, never hidden card values. No wallet or profile is loaded.</p>
+<div class="controls"><label>Collection <select id="collection"></select></label><label>First eligible rank <select id="rank"></select></label><label>Cards <select id="count"><option>1</option><option>2</option><option selected>3</option></select></label><button id="previous" type="button">Previous</button><button id="next" type="button">Next</button><button id="open" type="button">Open game-size preview</button><label><input id="hide" type="checkbox"> Hide compact cards</label></div>
+<h2 style="font-size:1rem">Compact card backs</h2><section id="shop-cardbacks-grid" class="thumb-stage" aria-label="Compact renderer diagnostic"></section><div id="thumb-readout" class="readout" aria-label="Compact render measurements"></div><div id="environment" class="diagnostic-note"></div>
+<dialog id="design-preview" aria-labelledby="preview-title"><header><h2 id="preview-title">Game-size preview</h2><button id="close" type="button">Close</button></header><section class="preview-felt" aria-label="Sample table"></section><footer><button id="game-prev" type="button" aria-label="Previous design">←</button><span id="game-selection" role="status"></span><button id="game-next" type="button" aria-label="Next design">→</button><div id="game-readout" class="readout" aria-label="Game render measurements"></div></footer></dialog>
+</main>
+<script src="living-set-motion.js?v=rig92-holiday-repairs"></script><script src="legacy-back-gate.js?v=rig92-sunrise-ready"></script>
+<script>
+'use strict';
+const groups={
+  'sunrise-final':{id:'bubble-sub',title:'Glowing Sunrises — final 18 eligible',ranks:[28,29,30,32,35,36,37,38,39,41,43,45,47,48,49,50,51,52]},
+  sunrise:{id:'bubble-sub',title:'Glowing Sunrises — all native',ranks:[1,2,3,4,5,6,8,9,10,11,13,14,15,16,17,19,20,21,23,24,25,27,28,29,30,32,35,36,37,38,39,41,43,45,47,48,49,50,51,52]},
+  cabins:{id:'christmas-cabins',title:'Christmas Cabins — native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  saints:{id:'catholic-saints',title:'Catholic Saints — native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  lighthouse:{id:'rocky-coast-light',title:'Lighthouses — native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12]},
+  fireworks:{id:'midnight-fireworks',title:'Fireworks — native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]}
+};
+const $=id=>document.getElementById(id),coll=$('collection'),rank=$('rank'),count=$('count'),compact=$('shop-cardbacks-grid'),dialog=$('design-preview'),game=dialog.querySelector('.preview-felt'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const q=new URLSearchParams(location.search);
+for(const [key,group] of Object.entries(groups))coll.add(new Option(group.title,key));
+coll.value=Object.hasOwn(groups,q.get('set'))?q.get('set'):'sunrise-final';
+if(['1','2','3'].includes(q.get('count')))count.value=q.get('count');
+function choices(desired){rank.replaceChildren();for(const n of groups[coll.value].ranks)rank.add(new Option(String(n),String(n)));if(groups[coll.value].ranks.includes(Number(desired)))rank.value=String(desired);}
+function ranks(){const all=groups[coll.value].ranks,start=all.indexOf(Number(rank.value));return all.slice(start,start+Number(count.value));}
+function clear(container){for(const card of container.children)window.FGLegacyBackMotion.unmount(card);container.replaceChildren();}
+function mount(container,isCompact){clear(container);for(const n of ranks()){const card=document.createElement('span');card.className=isCompact?'card-back-swatch':'castle-card back';card.dataset.publicScene=String(n);card.dataset.tableBack=groups[coll.value].id;card.setAttribute('role','img');card.setAttribute('aria-label',`${groups[coll.value].title} · back ${n}`);container.append(card);card.dataset.mountOk=String(window.FGLegacyBackMotion.mount(card,groups[coll.value].id,n-1,isCompact));}}
+function read(container,output,isCompact){const rows=[...container.children].map(card=>{const rect=card.getBoundingClientRect(),url=isCompact?card.style.backgroundImage:card.style.getPropertyValue('--card-back');return `R${card.dataset.publicScene} · mount=${card.dataset.mountOk} · visible=${card.dataset.motionVisible||'pending'} · ${rect.width.toFixed(2)}×${rect.height.toFixed(2)} · ${url||'no art'}`;});const value=rows.join('\n');if(output.textContent!==value)output.textContent=value;}
+function update(){read(compact,$('thumb-readout'),true);read(game,$('game-readout'),false);const env=`Document hidden=${document.hidden} · reduced motion=${reduce.matches} · viewport ${innerWidth}×${innerHeight}`;if($('environment').textContent!==env)$('environment').textContent=env;}
+function redraw(){mount(compact,true);if(dialog.open)mount(game,false);$('game-selection').textContent='Public scenes '+ranks().join(', ');$('preview-title').textContent=groups[coll.value].title;update();}
+function move(delta){const all=groups[coll.value].ranks,index=all.indexOf(Number(rank.value));rank.value=String(all[(index+delta+all.length)%all.length]);redraw();}
+coll.onchange=()=>{choices();redraw();};rank.onchange=count.onchange=redraw;
+$('previous').onclick=$('game-prev').onclick=()=>move(-1);$('next').onclick=$('game-next').onclick=()=>move(1);
+function open(){if(dialog.open)return;dialog.showModal();mount(game,false);$('game-selection').textContent='Public scenes '+ranks().join(', ');update();}
+$('open').onclick=open;$('close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{clear(game);update();});
+$('hide').onchange=e=>{compact.hidden=e.currentTarget.checked;update();};
+const monitor=new MutationObserver(update);for(const container of [compact,game])monitor.observe(container,{subtree:true,childList:true,attributes:true,attributeFilter:['style','data-motion-visible','hidden']});
+const sizeObserver=new ResizeObserver(update);sizeObserver.observe(compact);sizeObserver.observe(game);window.addEventListener('resize',update);document.addEventListener('visibilitychange',update);reduce.addEventListener('change',update);
+choices(q.get('rank'));redraw();if(q.get('mode')==='game')open();
+</script></body></html>

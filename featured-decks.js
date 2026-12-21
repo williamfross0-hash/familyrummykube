@@ -103,6 +103,7 @@
     return artwork(id, 'back', index + 1);
   }
 
+  const familyChristmas = 'christmas-2010';
   const backs = new Set();
   for (const [id, name, sceneCount] of [
     ['a-journey', 'A Journey', 52],
@@ -110,7 +111,7 @@
     ['catholic-saints', 'Catholic Saints', 13]
   ]) {
     backs.add(id);
-    SHOP_CARD_BACKS.push({id, name, cost:500, sceneCount,
+    SHOP_CARD_BACKS.push({id, name, cost:id === familyChristmas ? 0 : 500, sceneCount,
       paintScene(card, index) { card.style.setProperty('--card-back', backArtwork(id, index)); }
     });
   }
@@ -127,10 +128,32 @@
     }
     return saved;
   }
-  const previousMigration = migrateCreatureFaces;
-  migrateCreatureFaces = saved => transferJourney(previousMigration(saved));
-  if (wallet.ownedCardFaces?.includes('good-pictures')) {
-    transferJourney(wallet);
-    saveWallet();
+  // Family Christmas is a permanent entitlement, not a shop transaction.
+  // Grant only ownership: leave the balance, ledger and equipped design untouched.
+  function grantFamilyChristmas(saved) {
+    if (!Array.isArray(saved.ownedCardBacks)) saved.ownedCardBacks = ['crosshatch'];
+    if (!saved.ownedCardBacks.includes(familyChristmas)) saved.ownedCardBacks.push(familyChristmas);
+    return saved;
   }
+  const previousMigration = migrateCreatureFaces;
+  migrateCreatureFaces = saved => grantFamilyChristmas(transferJourney(previousMigration(saved)));
+
+  // Reloads (including restore, reset, and guest/local wallets) cannot revoke the grant.
+  const previousLoadWallet = loadWallet;
+  loadWallet = (...args) => grantFamilyChristmas(previousLoadWallet(...args));
+
+  const needsSave = !wallet.ownedCardBacks?.includes(familyChristmas)
+    || wallet.ownedCardFaces?.includes('good-pictures');
+  grantFamilyChristmas(transferJourney(wallet));
+  if (needsSave) saveWallet();
+
+  // Keep owned backs before offers so free/equippable designs are easy to find.
+  // The preview extension also reads this catalog in row order.
+  const previousShop = renderShopModal;
+  renderShopModal = function(...args) {
+    grantFamilyChristmas(wallet);
+    const owned = new Set(wallet.ownedCardBacks);
+    SHOP_CARD_BACKS.sort((a,b) => Number(owned.has(b.id)) - Number(owned.has(a.id)));
+    return previousShop.apply(this,args);
+  };
 })();

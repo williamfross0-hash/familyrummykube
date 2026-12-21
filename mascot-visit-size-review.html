@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mascot visit size review</title>
+<link rel="stylesheet" href="shop-studio.css?v=distance-gaits8">
+<style>
+  :root{color-scheme:dark;font:16px/1.4 system-ui,sans-serif;color:#fff6db;background:#123c31}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 66% 61%,#315c4c,#123c31 65%)}
+  main{padding:clamp(14px,3vw,32px);max-width:720px}
+  h1{font-size:clamp(1.3rem,4vw,2rem);margin:0 0 .45rem}
+  p{margin:.4rem 0 .85rem;color:#d8e7dc}
+  .controls{display:flex;flex-wrap:wrap;gap:.5rem}
+  button{font:inherit;border:1px solid #c9ad6a;border-radius:.45rem;background:#18483a;color:#fff3d2;padding:.55rem .8rem;cursor:pointer}
+  button:focus-visible{outline:2px solid #ffdb7f;outline-offset:2px}
+  label{display:flex;align-items:center;gap:.5rem;margin-top:.8rem}
+  #phase-report{font:600 .94rem/1.4 ui-monospace,monospace;white-space:pre-line;border:1px solid #66877a;border-radius:.55rem;max-width:100%;padding:.7rem;margin-top:.8rem;background:#0e2e25;color:#fbe1a3}
+  #resident{position:fixed;left:72%;top:69%;width:110px;height:110px;transform:translate(-50%,-50%);z-index:100;filter:none;cursor:default}
+  #resident-label{position:fixed;left:72%;top:calc(69% + var(--resident-size,110px)/2 + .35rem);transform:translateX(-50%);white-space:nowrap;font-size:.8rem;color:#fbe1a3;pointer-events:none}
+  @media(max-width:550px){#resident,#resident-label{left:70%;top:74%}#resident-label{top:calc(74% + var(--resident-size,110px)/2 + .35rem);}}
+</style>
+</head>
+<body>
+<main>
+<h1>Mascot visit size review</h1>
+<p>Choose a sender and observe the five-second approach, action, and stationary hold. This page uses the actual visit renderer without a game profile, network room, or wallet.</p>
+<div class="controls">
+  <button type="button" data-kind="peek" data-id="Nice play!" data-pet="fox">Fox · Peek</button>
+  <button type="button" data-kind="poke" data-id="bump" data-pet="troll-daisy">Daisy · Boop</button>
+  <button type="button" data-kind="poke" data-id="ufo" data-pet="fox">Fox · UFO</button>
+  <button type="button" data-kind="peek" data-id="Nice play!" data-pet="bee">Bee · Peek</button>
+  <button type="button" data-kind="peek" data-id="Good game!" data-pet="cartoon-cloud">Cloud · Peek</button>
+  <button type="button" id="stop">Stop</button>
+</div>
+<label for="size">Receiver size <input id="size" type="range" min="44" max="144" step="2" value="110"><output id="size-value" for="size">110 px</output></label>
+<div id="phase-report" role="status" aria-live="off">Ready.</div>
+</main>
+<span class="seat-portrait fg-local-mascot" id="resident" data-pet="poke-smiley" aria-label="Receiver mascot"><img src="poke-smiley.webp" alt=""></span>
+<span id="resident-label">Receiver (Smiley)</span>
+<script src="mascot-pokes.js?v=rig48-visit-size"></script>
+<script>
+  const resident=document.getElementById('resident'),report=document.getElementById('phase-report'),input=document.getElementById('size');
+  const sampleArts={
+    'poke-smiley':'poke-smiley.webp',
+    'fox':'mascot-art/animals/fox.webp',
+    'troll-daisy':'mascot-art/daisy.webp',
+    'bee':'mascot-art/animals/bee.webp',
+    'cartoon-cloud':'cartoon-art/cloud/face-1.webp'
+  };
+  const displayNames={'fox':'Fox','troll-daisy':'Daisy','bee':'Bee','cartoon-cloud':'Cloud','poke-smiley':'Smiley'};
+  let activeVisit=null,monitor=0,previous='';
+  function paint(el,pet){
+    // Exact source files used by shop-studio.js paintMascot for these pets.
+    el.dataset.pet=pet;
+    const img=document.createElement('img');img.src=sampleArts[pet];img.alt='';el.replaceChildren(img);
+  }
+  function setSize(){
+    const size=Number(input.value);resident.style.width=resident.style.height=size+'px';
+    document.body.style.setProperty('--resident-size',size+'px');document.getElementById('size-value').value=size+' px';
+  }
+  input.addEventListener('input',setSize);setSize();
+  function print(value){if(previous!==value){report.textContent=value;previous=value;}}
+  function cancelVisit(){
+    cancelAnimationFrame(monitor);monitor=0;if(activeVisit){const old=activeVisit;activeVisit=null;old.stop();}
+    print('Ready.');
+  }
+  function begin(kind,id,pet){
+    cancelVisit();
+    const effect=(kind==='poke'?mascotPokes:mascotPeeks).get(id),start=performance.now();
+    const visit=startMascotVisit({name:displayNames[pet],pet,effect,anchor:()=>resident,paint,onDone(){
+      if(activeVisit===visit){activeVisit=null;cancelAnimationFrame(monitor);monitor=0;print('Complete; receiver restored.');}
+    }});
+    activeVisit=visit;
+    function inspect(now){
+      if(activeVisit!==visit)return;
+      const sender=visit.layer.querySelector('.poke-visitor'),moving=sender?.querySelector('.fg-locomotion-sprite'),img=sender?.querySelector('img');
+      const usingGait=moving&&moving.style.opacity==='1',style=getComputedStyle(usingGait?moving:img||sender);
+      const phase=visit.layer.classList.contains('fg-visit-hold')?'Stationary hold':now-start<effect.flightMs?'Approach':'Action';
+      const art=usingGait?'Articulated gait':img?.getAttribute('src')?.includes('/motion/')?'Native animation':'Original portrait';
+      const senderWidth=sender.offsetWidth,receiverWidth=resident.offsetWidth;
+      print(phase+' · '+art+'\nSender box: '+senderWidth+' × '+sender.offsetHeight+' px · artwork multiplier: '+style.scale+'\nReceiver box: '+receiverWidth+' × '+resident.offsetHeight+' px'+(resident.classList.contains('fg-visit-hidden')?' · temporarily displaced':' · present'));
+      monitor=requestAnimationFrame(inspect);
+    }
+    monitor=requestAnimationFrame(inspect);
+  }
+  for(const button of document.querySelectorAll('button[data-kind]'))button.addEventListener('click',()=>begin(button.dataset.kind,button.dataset.id,button.dataset.pet));
+  document.getElementById('stop').addEventListener('click',cancelVisit);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelVisit()});
+</script>
+</body>
+</html>

@@ -76,10 +76,10 @@ const animateCardPath=(()=>{
     const index = SHOP_CARD_FACES.findIndex(item => item.id === id);
     if (index < 0) return;
     const previous = SHOP_CARD_FACES[index];
-    const useStillPortrait = directory === 'horses';
+    const useStillPortrait = directory === 'horses' || directory === 'chess';
     const rankArt = Object.fromEntries(ranks.map((rank, i) => [rank, {
       name: portraits[i],
-      motion: useStillPortrait ? 'highlight' : 'portrait',
+      motion: directory === 'chess' ? 'static' : useStillPortrait ? 'highlight' : 'portrait',
       get picture() {
         if (directory === 'birds' || directory === 'butterflies') return withMotionPreference('deck-art/' + directory + '/' + rank + '.svg');
         if (directory === 'dragons') return withMotionPreference('deck-art/dragons/' + rank + '-fire.svg');
@@ -118,7 +118,7 @@ const animateCardPath=(()=>{
     paintPortrait(card, item);
     if(item.id==='chess'){
       const im=card.querySelector('img.rank-creature');
-      if(im)window.FGFrameMotion?.mount(im,'chess-'+card.dataset.rank,'lift-move-set-down',{still:'deck-art/chess/'+card.dataset.rank+'-still.webp'});
+      if(im){im.src='deck-art/chess/'+card.dataset.rank+'-still.webp';im.dataset.motion='static';im.style.animation='none';}
       return;
     }
     if (item.id !== 'monarch') return;
@@ -134,7 +134,8 @@ const animateCardPath=(()=>{
     portrait.replaceWith(track);
     track.append(portrait);
     const flying=flyingRanks.has(card.dataset.rank);
-    animateCardPath(track,creatureLoop(cardIndex,flying?'flying-insect':'crawl'),cardIndex,flying?9+cardIndex%3:16+cardIndex%5);
+    const routeIndex=Math.floor(Math.random()*52);
+    animateCardPath(track,creatureLoop(routeIndex,flying?'flying-insect':'crawl'),routeIndex,flying?9+cardIndex%3:16+cardIndex%5);
   };
   install("chess", "Chess Royalty", "chess", ["Boxwood Pawn", "Ebony Pawn", "Rosewood Pawn", "Ivory Pawn", "Ivory Rook", "Ebony Rook", "Boxwood Knight", "Walnut Knight", "Ivory Bishop", "Ebony Bishop", "Armored Knight", "Royal Queen", "Royal King"]);
 })();
