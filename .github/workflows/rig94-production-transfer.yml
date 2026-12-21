@@ -75,6 +75,11 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = d9c12d0a751708305ee95ebcead4914d132ab669
           test -z "$(git ls-remote --heads origin refs/heads/rig94-production-candidate)"
+          # The runner token is not authorized to write workflow files; retain the existing
+          # production workflow on this staging commit. The authorized release connector
+          # will separately apply the verified workflow and validate exact final tree.
+          git restore --source=HEAD --staged --worktree -- .github/workflows/editions.yml
+          test "$(git diff --cached --name-only FETCH_HEAD | sort | tr '\n' ' ')" = ".github/workflows/editions.yml AGENTS.md VERSION index.html qa/release.md "
           git -c user.name='Family Games release automation' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Incremental Family Games 5.9 Final release from verified development 89ea46a'
           git show -s --format='Candidate commit %H tree %T parent %P'
           git push origin HEAD:refs/heads/rig94-production-candidate
