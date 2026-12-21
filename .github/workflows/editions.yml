@@ -18,3 +18,4 @@ jobs:
       - run: node qa/native-review-lifecycle.cjs
       - run: node qa/scenic-readiness.cjs
       - run: node qa/ornament-action-dispatch.cjs
+      - run: node qa/display-fit.cjs

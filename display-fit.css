@@ -1,0 +1,36 @@
+/* CSS zoom participates in layout and native hit testing, unlike transform:
+   scale(). Keep the outer rectangle exactly within the CSS viewport. */
+#screen-game[data-fg-display-fit]:not(.hidden),
+#screen-solitaire[data-fg-display-fit]:not([hidden]) {
+  box-sizing:border-box;
+  zoom:var(--fg-display-scale,1)!important;
+  width:calc(100vw / var(--fg-display-scale,1))!important;
+  max-width:none!important;
+  height:calc(100dvh / var(--fg-display-scale,1))!important;
+  min-height:0!important;
+  max-height:none!important;
+}
+/* Maintain the existing desktop card sizing and expose the recovered area to
+   the felt rather than assigning it to the controls. */
+#screen-game[data-fg-display-fit] #tabletop-area {
+  min-height:0;
+  min-width:0;
+}
+#screen-game[data-fg-display-fit] #board-sets-container {
+  min-width:0;
+}
+#screen-solitaire[data-fg-display-fit] .sol-wrap {
+  max-width:min(100%,calc(114dvh / var(--fg-display-scale,1)));
+}
+#screen-game .fg-display-fit-toggle:not([hidden]),
+#screen-solitaire .fg-display-fit-toggle:not([hidden]) {
+  font:600 .75rem/1.2 system-ui,sans-serif;
+  padding:.28rem .45rem;
+  white-space:nowrap;
+  border:1px solid #6f9986;
+  border-radius:.4rem;
+  background:#234d3e;color:#fff4d4;
+  cursor:pointer;
+}
+.fg-display-fit-toggle[hidden] {display:none!important}
+.fg-display-fit-toggle:focus-visible {outline:2px solid #ffda79;outline-offset:2px}
