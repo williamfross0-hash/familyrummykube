@@ -479,11 +479,15 @@
     const badge=table.id==='screen-game'?localBadge():null;
     if(!floatingLayer){floatingLayer=node('div',null,'fg-local-mascots');document.body.append(floatingLayer);}
     const seated=badge?[...badge.children]:[],pets=displayedPets(myPets(),myPlayerId);
-    const size=Math.max(20,Math.round(seated[0]?.getBoundingClientRect().width||(innerWidth<600?40:52)));
-    const header=table.querySelector('header')?.getBoundingClientRect();
+    const size=Math.min(innerWidth,innerHeight,2*Math.max(20,Math.round(seated[0]?.getBoundingClientRect().width||(innerWidth<600?40:52))));
+    const gap=6,step=size+gap,columns=Math.max(1,Math.min(pets.length,Math.floor((innerWidth+gap)/step))),rows=Math.ceil(pets.length/columns);
+    const seatRect=seated[0]?.getBoundingClientRect(),anchorX=seatRect?.width?seatRect.left+seatRect.width/2:size/2+12;
+    const anchorY=seatRect?.height?seatRect.top+seatRect.height/2:(table.querySelector('header')?.getBoundingClientRect().bottom||0)+size/2+12;
+    const startX=Math.max(size/2,Math.min(innerWidth-size/2-(columns-1)*step,anchorX));
+    const startY=Math.max(size/2,Math.min(innerHeight-size/2-(rows-1)*step,anchorY));
     for(const [pet,p] of localPortraits)if(!pets.includes(pet)){p.remove();localPortraits.delete(pet);}
     for(const [index,pet] of pets.entries()){
-      const original=seated.find(e=>e.dataset.pet===pet),r=original?.getBoundingClientRect();
+      const original=seated.find(e=>e.dataset.pet===pet);
       original?.classList.add('fg-local-placeholder');
       let item=localPortraits.get(pet);
       if(!item){
@@ -501,7 +505,7 @@
       }
       item.style.width=item.style.height=size+'px';
       item.dataset.motion=badge?.dataset.motion||(wallet.stillMascot?'still':gameState?.status==='round_end'?'cheer':'wait');
-      const pos=mascotPositions[pet],x=pos&&Number.isFinite(pos[0])?pos[0]*innerWidth:r?.width?r.left+r.width/2:size/2+12+index*(size+6),y=pos&&Number.isFinite(pos[1])?pos[1]*innerHeight:r?.height?r.top+r.height/2:(header?.bottom||0)+size/2+12;
+      const pos=mascotPositions[pet],x=pos&&Number.isFinite(pos[0])?pos[0]*innerWidth:startX+(index%columns)*step,y=pos&&Number.isFinite(pos[1])?pos[1]*innerHeight:startY+Math.floor(index/columns)*step;
       item.style.transform=visitPose(Math.max(size/2,Math.min(innerWidth-size/2,x)),Math.max(size/2,Math.min(innerHeight-size/2,y)));
     }
   }
