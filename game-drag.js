@@ -11,7 +11,7 @@ const FGDrag=(()=>{
   .fg-drag-ghost *{pointer-events:none!important;animation:none!important}
   [data-fg-selected]{outline:2px solid #ffdc78!important;outline-offset:-2px}
   @media(min-width:1024px) and (pointer:fine){
-    #screen-game:has([data-fg-free-card], [data-fg-free-group]) :is(#card-hand-dock,#tabletop-area){overflow:visible!important}
+    #screen-game#screen-game:has([data-fg-free-card], [data-fg-free-group]) :is(#card-hand-dock#card-hand-dock,#tabletop-area#tabletop-area){overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;z-index:auto!important}
     #screen-game [data-fg-free-card]{translate:var(--fg-free-x,0px) var(--fg-free-y,0px)!important;position:relative;z-index:25!important;cursor:grab;touch-action:none}
     #screen-game [data-fg-free-group]{position:relative;z-index:24!important}
   }
@@ -296,3 +296,4 @@ const FGDrag=(()=>{
     '#castle-table .moving-table-group {position:relative;z-index:15;cursor:grabbing;opacity:.85;transition:none;}';
   document.head.append(style);
 })();
+
