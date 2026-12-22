@@ -87,3 +87,32 @@
 #screen-game #rack-area :is(#rack-count-label,.tile-turn-label,.action-prompt) {
   text-shadow:0 1px 2px #000,0 0 3px #000;
 }
+
+/* Uniform turn-name emphasis; no rectangular highlight. Retain the printed
+   scorecard and its ordinary grid, using high-contrast text on paper. */
+#screen-game#screen-game :is(.fg-table-seat[aria-current="true"],.table-seat.active,
+  .table-seat[aria-current="true"],.skipbo-seat.active,.castle-panel.active,
+  .castle-panel.current-seat,.hearts-seat.active,.hearts-seat[aria-current="true"],
+  .hearts-seat:has(> strong[aria-current="true"]),.uno-seat.active,
+  .special-seat.active,.special-seat[aria-current="true"],
+  .special-seat:has(> strong[aria-current="true"]),.poker-seat.active,
+  .extra-seat[aria-current="true"],.cp-seat.cp-current,.y-seat[aria-current="true"])
+  :is(.table-seat-name,.table-seat-name strong,.fg-seat-name,.fg-seat-name strong,
+  .castle-seat-header h3,h3,strong[aria-current="true"]),
+#screen-game#screen-game :is(.fg-table-seat[aria-current="true"],.table-seat.active,
+  .table-seat[aria-current="true"],.skipbo-seat.active,.hearts-seat.active,
+  .hearts-seat[aria-current="true"],.uno-seat.active,.special-seat.active,
+  .special-seat[aria-current="true"],.poker-seat.active,.extra-seat[aria-current="true"],
+  .cp-seat.cp-current,.y-seat[aria-current="true"]) > strong {
+  color:#fff33c!important;
+  font-weight:700!important;
+  text-shadow:0 1px 2px #000,0 0 3px #000!important;
+}
+#screen-game#screen-game .y-game .y-paper th[aria-current="true"] {
+  background:transparent!important;
+  border-color:#887d6f70!important;
+  outline:none!important;
+  box-shadow:none!important;
+  color:#745100!important;
+  font-weight:800!important;
+}
