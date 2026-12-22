@@ -12,8 +12,12 @@
   const alive=()=>!screen.hidden&&!screen.classList.contains('hidden')&&screen.getBoundingClientRect().width>0&&typeof gameState!=='undefined'&&!!gameState&&gameState.status==='playing';
   const style=document.createElement('style');
   style.textContent=`
-    #screen-game#screen-game :is(.at-seats > [data-back-owner],.word-seat-summary){
+    #screen-game#screen-game :is(.at-seats > [data-back-owner],.word-seat-summary,
+      #meld-status-banner,#meld-progress-pill,.tile-turn-label,.action-prompt){
       background:transparent!important;border-color:transparent!important;outline:none!important;box-shadow:none!important;
+    }
+    #screen-game :is(#meld-progress-pill,#turn-status-text,.tile-turn-label,.action-prompt){
+      text-shadow:0 1px 2px #000,0 0 3px #000;
     }
     #screen-game#screen-game .at-seats > [data-fg-status-current]{
       color:#fff33c!important;font-weight:700!important;text-shadow:0 1px 2px #000,0 0 3px #000!important;
@@ -21,9 +25,25 @@
     @media(min-width:1024px) and (pointer:fine) {
       #screen-game [data-fg-status-handle]{cursor:grab;user-select:none;touch-action:none}
       #screen-game [data-fg-status-handle]:active{cursor:grabbing}
+      /* Castle reserves a full grid column for the card stacks, not for the
+         little name/count overlay. Fit the header to the visible content. */
+      #screen-game#screen-game .castle-seat-header{
+        width:max-content!important;max-width:100%!important;
+        align-self:flex-start!important;justify-self:start!important;
+      }
       #screen-game#screen-game [data-fg-status-free]{
         position:relative!important;translate:var(--fg-status-x,0px) var(--fg-status-y,0px)!important;
-        z-index:65!important;overflow:visible!important;
+        z-index:65!important;overflow:visible!important;pointer-events:none!important;
+      }
+      /* The hidden container must not cover or swallow clicks on the table.
+         Visible text handles and actual in-seat controls remain interactive. */
+      #screen-game#screen-game [data-fg-status-free] :is([data-fg-status-handle],
+        button,input,select,textarea,a,summary,[role="button"],[data-fg-drag],
+        .studio-pet,.seat-portrait,.counted-deck){
+        pointer-events:auto!important;
+      }
+      #screen-game#screen-game [data-fg-status-free][data-fg-status-handle]{
+        pointer-events:auto!important;
       }
       /* Do not clip a moved status at its old roster/table/dock bounds. */
       #screen-game#screen-game [data-fg-status-path],
