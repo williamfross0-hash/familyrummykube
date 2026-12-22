@@ -490,3 +490,7 @@
 
 /* Distance-driven articulated locomotion strips have exactly six square frames. */
 .fg-locomotion-sprite{position:absolute;inset:0;display:block;background-position:0 50%;background-repeat:no-repeat;background-size:600% 100%;pointer-events:none;opacity:0;transform-origin:50% 50%;z-index:0;will-change:background-position,transform}
+
+/* Gameplay-only floating mascots; shop item previews are unaffected. */
+#screen-lobby .studio-pet{display:none!important}
+body:has(#modal-shop:not(.hidden):not([hidden])) .fg-local-mascots,body:has(dialog.studio[open]) .fg-local-mascots{display:none!important}
