@@ -115,7 +115,7 @@
 
   board.setAttribute('role','region');
   board.setAttribute('aria-description','Drag any unselected table tile to reposition its set. Select a tile first to move it individually. Select one or more rack tiles, then press Enter or Space here to start a set.');
-  rack.setAttribute('aria-description','Click or tap each tile you want to move. Hold a highlighted tile for half a second, then drag the selection. Release the hold without dragging to clear all highlights. Only tiles played this turn may return to the rack.');
+  rack.setAttribute('aria-description','Click or tap each tile you want to move. Hold an unselected number beside matching numbers to select the adjacent group, or hold a highlighted tile for half a second and drag the selection. Release the hold without dragging to clear all highlights. Only tiles played this turn may return to the rack.');
   let chosen=[], key=null, drag=null, gesture=null, blocked=null, blockUntil=0;
   const turnKey=()=>active() ? [gameState.code,gameState.tileRoundId,gameState.tilePlacementToken,gameState.turnIndex].join('|') : null;
   function clearSelection(){chosen=[];selectedTile=null;}
@@ -271,8 +271,27 @@
     const placed=new Set(gameState.turnPlacedTileIds);
     return set?set.tiles.filter(t=>placed.has(t.id)).map(t=>t.id):[];
   }
+  function adjacentRackGroup(p){
+    if(p.source!=='rack')return null;
+    const nodes=rackView(),index=nodes.findIndex(n=>n.dataset.piece===p.tileId);
+    if(index<0)return null;
+    const player=gameState.players[gameState.turnIndex];
+    const byId=new Map(player.rack.map(t=>[t.id,t]));
+    const tile=byId.get(p.tileId),r=nodes[index].getBoundingClientRect();
+    if(!tile||tile.jokerType||!Number.isFinite(tile.number)||!r.width||!r.height)return null;
+    const same=(i)=>{
+      const n=nodes[i],t=byId.get(n?.dataset.piece);
+      if(!n||!t||t.jokerType||t.number!==tile.number)return false;
+      const b=n.getBoundingClientRect();
+      return b.width>0&&b.height>0&&Math.abs((r.top+r.height/2)-(b.top+b.height/2))<Math.min(r.height,b.height)/2;
+    };
+    let first=index,last=index;
+    while(first>0&&same(first-1))first--;
+    while(last+1<nodes.length&&same(last+1))last++;
+    return last>first?nodes.slice(first,last+1).map(n=>n.dataset.piece):null;
+  }
   function holdSet(p){
-    if(p.source==='rack')return sortedSets.get(p.tileId);
+    if(p.source==='rack')return adjacentRackGroup(p)||sortedSets.get(p.tileId);
     const ids=returnableTiles(gameState.board.find(s=>s.uid===p.setUid));
     return ids.length>1&&ids.includes(p.tileId)?ids:null;
   }
@@ -593,7 +612,8 @@
     blocked=null;blockUntil=0;
     const selected=selectionPayload(p);
     const manual=selectedTile?.source===p.source&&(chosen.includes(p.tileId)||selectedTile.tileIds?.includes(p.tileId)||selectedTile.tileId===p.tileId);
-    const set=manual?(selected.tileIds||[p.tileId]):holdSet(p);
+    const adjacent=!manual&&p.source==='rack'?adjacentRackGroup(p):null;
+    const set=manual?(selected.tileIds||[p.tileId]):adjacent||holdSet(p);
     if (p.source === 'board' && !manual) {
       const box = tile.closest('#board-sets-container > div');
       const rect = box.getBoundingClientRect();
@@ -614,6 +634,7 @@
         selectedTile=p.source==='rack'||current.length===1?p:{...p,tileIds:[...current],sourceSetUids:selected.sourceSetUids||current.map(()=>p.setUid)};
         press.payload=selectionPayload(p);
         press.held=true;
+        press.keepSelection=!!adjacent;
         // Keep the pressed DOM node attached for the browser's native drag.
         paintSelection();
       },500);
@@ -645,17 +666,17 @@
   document.addEventListener('pointerup',e=>{
     if(!gesture||gesture.id!==e.pointerId)return;
     if(gesture.native){
-      if(gesture.held){blocked=gesture.tile.dataset.piece;blockUntil=performance.now()+350;clearSelection();paintSelection();}
+      if(gesture.held){blocked=gesture.tile.dataset.piece;blockUntil=performance.now()+350;if(!gesture.keepSelection)clearSelection();paintSelection();}
       cleanTouch();return;
     }
-    const {ghost,payload,tile,single,held,key:gkey}=gesture,el=document.elementFromPoint(e.clientX,e.clientY);
+    const {ghost,payload,tile,single,held,keepSelection,key:gkey}=gesture,el=document.elementFromPoint(e.clientX,e.clientY);
     const valid=active()&&gkey===turnKey(),d=ghost&&valid?destination(el,e.clientX,payload):null;
     const reposition = ghost && valid && gesture.box && tabletop.contains(el) && !$('table-seats').contains(el);
     if (reposition && gesture.box.isConnected) moveSet(gesture,e);
     cleanTouch();blocked=tile.dataset.piece;blockUntil=performance.now()+350;e.preventDefault();
     if (reposition) return;
     if(ghost){if(d)place(payload,d);}
-    else if(valid&&held){clearSelection();paintSelection();}
+    else if(valid&&held){if(!keepSelection)clearSelection();paintSelection();}
     else if(valid)select(single);
   },true);
   document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)cleanTouch();},true);
