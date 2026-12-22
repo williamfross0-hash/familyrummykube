@@ -470,7 +470,10 @@
 .fg-flight-attachment.fg-mounted-prop{inset:60% -12% -54%;z-index:0}
 .fg-mascot-visit .poke-visitor:has(.fg-mounted-prop)>img{position:relative;z-index:1}
 .fg-flight-attachment.flight-yoyo{inset:57% 5% -47%;z-index:0}
-.fg-launch-cannon{position:absolute;left:0;top:0;background:url("mascot-art/social-props.webp") no-repeat 66.6667% 0%;background-size:400% 400%;pointer-events:none;z-index:1;will-change:transform}
+.fg-launch-cannon{position:absolute;left:0;top:0;pointer-events:none;z-index:1;will-change:transform;filter:drop-shadow(0 2px 2px #0008)}
+/* Circus cannon: lacquered red/gold barrel, dark muzzle and a spoked carriage wheel. */
+.fg-launch-cannon::before{content:"";position:absolute;left:9%;top:33%;width:83%;height:32%;border-radius:18% 8% 8% 18%;transform:rotate(-27deg);box-shadow:inset 0 2px 2px #fff9,inset 0 -3px 5px #51040c,0 1px 2px #0006;background:linear-gradient(90deg,#ab1d25 0 16%,#ffcf52 16% 22%,#d22b38 22% 55%,#ffcf52 55% 61%,#a81825 61% 87%,#ffdc6e 87% 94%,#351719 94% 100%)}
+.fg-launch-cannon::after{content:"";position:absolute;left:19%;top:54%;width:42%;height:42%;border:3px solid #e2a82c;border-radius:50%;box-sizing:border-box;background:radial-gradient(circle,#ffda63 0 15%,transparent 16%),repeating-conic-gradient(#8c202e 0deg 12deg,#f6ce63 12deg 20deg,#501a27 20deg 45deg);box-shadow:0 2px 2px #0008}
 .fg-target-bubble{position:absolute;inset:-17%;background:url("mascot-art/social-props.webp") no-repeat 100% 100%;background-size:400% 400%;z-index:2;pointer-events:none;opacity:0}
 .fg-yoyo-string{position:absolute;width:2px;background:linear-gradient(90deg,#664b26,#f8e3ad,#674d30);transform:translateX(-50%);z-index:0;pointer-events:none}
 .fg-mascot-visit .poke-visitor{z-index:2}

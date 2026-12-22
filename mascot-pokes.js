@@ -132,7 +132,7 @@ function poke(id,label,caption,above,play,actionMs=1400){mascotPokes.register(id
 // Each large stunt owns the entire mounted approach and contact animation.
 const mountedPokes=new Set(['twirl','tada','ufo','photo','popcorn']);
 const physicalPokes=new Set(['bump','cannon','drop','bubble','twirl','tada','ufo','photo','popcorn','yoyo']);
-poke('bump','Boop','Booped by',true,s=>{s.after(s.actionMs*.53,()=>visitPop(s,false));},1750);
+poke('bump','Boop','Booped by',false,s=>{s.after(s.actionMs*.53,()=>visitPop(s,false));},1750);
 poke('cannon','Beep','Beeped by',true,s=>visitBurst(s,['💥','✨'],10,0),1750);
 poke('drop','Squish','Squished by',true,s=>visitBurst(s,['🌸','✨'],10,340),1500);
 poke('bubble','Bubble','Bubbled away by',true,s=>visitBurst(s,['🫧','✨'],7,200),2200);
@@ -295,6 +295,7 @@ function attachFlightRig(visitor,effect){
 }
 // Prop contact is computed in screen coordinates rather than by fading a stationary target.
 function visitDestination(effect,b,w,h,side){
+  if(effect.id==='bump')return {side,vx:b.x+side*b.size*.84,vy:b.y};
   if(effect.id==='yoyo')return {side,vx:b.x,vy:b.size*.53};
   if(mountedPokes.has(effect.id))return {side,vx:b.x,vy:b.y-b.size*1.45};
   if(effect.id==='lightning'||effect.id==='gem-grenade'){
@@ -400,7 +401,9 @@ function stuntFrame(effect,b,dest,t,w,h,shot){
   let tx=x,ty=y,ta=0,tsx=1,tsy=1,opacity=1,bubble=false;
   if(id==='bump'){
     const swell=phase(t,.09,.52),pop=phase(t,.52,.59);tsx=tsy=(1+.58*swell)*(1-.30*pop);opacity=1-pop;
-    vx=x;vy=mix(dest.vy,y-size*.72,phase(t,0,.30));vy=mix(vy,y,phase(t,.63,1));
+    const crash=phase(t,0,.29),push=phase(t,.08,.53);
+    vx=mix(dest.vx,x,crash);vy=y;va=-dest.side*360*crash;
+    tx=x-dest.side*size*.65*push;ty=y-size*.15*Math.sin(push*Math.PI);ta=-dest.side*80*push;
   }else if(id==='ufo'){
     const lift=phase(t,.08,.72);tx=x;ty=mix(y,dest.vy+size*.58,lift);tsx=tsy=Math.max(.025,1-.975*lift);opacity=1-phase(t,.66,.76);
     vx=x;vy=mix(dest.vy,y,phase(t,.75,1));prop=1-phase(t,.73,.93);
@@ -474,7 +477,9 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
   const body=visitor.querySelector('img');
   if(body)body.style.scale=String(visitArtScale(pet));
   const restoreArt=motionPortrait(visitor,pet,!reduced&&!selfPropelledVisit(effect));
-  const locomotion=attachLocomotion(visitor,pet,effect,reduced);
+  const locomotion=effect.id==='bump'?null:attachLocomotion(visitor,pet,effect,reduced);
+  const rollTurns=Math.max(1,Math.round(pathLength(path)/Math.max(1,Math.PI*size)));
+  const rollDirection=first.vx>=path[0].x?1:-1;
   const rig=reduced?null:attachFlightRig(visitor,effect);
   if(mountedPokes.has(effect.id))rig?.classList.add('fg-mounted-prop');
   const cannon=!reduced&&shot?.cannon.clear?visitElement(layer,'fg-launch-cannon'):null;
@@ -496,18 +501,18 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
       visitor.style.transform=visitPose(x,y,shotBank(point,shot.direction));
       visitor.style.opacity=t<launch?'0':'1';
       const kick=Math.sin(Math.PI*phase(t,launch,launch+.12))*size*.18;
-      if(cannon){cannon.style.transform=cannonPose(shot,kick);cannon.style.opacity=String(1-phase(t,.68,.96));}
+      if(cannon){cannon.style.transform=cannonPose(shot,kick);cannon.style.opacity='1';}
     }else{
       const x=pointOnPath.x+(dest.vx-end.x)*weight,y=pointOnPath.y+(dest.vy-end.y)*weight;
-      visitor.style.transform=visitPose(x,y,locomotion?0:pose.angle);
+      visitor.style.transform=visitPose(x,y,effect.id==='bump'?rollDirection*360*rollTurns*p:locomotion?0:pose.angle);
       if(locomotion){const dx=x-walkingX,dy=y-walkingY;walkingDistance+=Math.hypot(dx,dy);walkingX=x;walkingY=y;locomotion.step(walkingDistance,anchorNow.size,dx,dy);}
       if(beam){const intensity=phase(t,.73,1);positionUfoBeam(beam,x,y+size*.66,anchorNow.x,anchorNow.y+size*.5,size,intensity);}
     }
-    if(body&&!locomotion)body.style.transform=shot?'':'rotate('+pose.lean+'deg)';
+    if(body&&!locomotion)body.style.transform=shot||effect.id==='bump'?'':'rotate('+pose.lean+'deg)';
     if(t<1)frame=requestAnimationFrame(fly);
   }
   function settleHold(){
-    target?.remove();rig?.remove();string?.remove();cannon?.remove();beam?.remove();locomotion?.restore();restoreArt?.();visitor.classList.remove('poke-prop');
+    target?.remove();rig?.remove();string?.remove();beam?.remove();locomotion?.restore();restoreArt?.();visitor.classList.remove('poke-prop');
     visitor.style.opacity='1';body?.getAnimations?.().forEach(a=>a.cancel());if(body)body.style.transform='';
     // Clear effect-only decorations, so the replacement pose remains crisp and still.
     layer.className='poke-layer fg-mascot-visit fg-visit-hold';
@@ -527,7 +532,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,onDone=()=>{
   const start=performance.now();
   if(reduced)visitor.hidden=true;else frame=requestAnimationFrame(fly);
   after(pokeImpactMs,()=>{
-    cancelAnimationFrame(frame);locomotion?.restore();if(!physical)rig?.remove();cannon?.remove();if(body)body.style.transform='';visitor.hidden=false;visitor.style.opacity='1';
+    cancelAnimationFrame(frame);locomotion?.restore();if(!physical)rig?.remove();if(cannon)cannon.style.transform=cannonPose(shot);if(body)body.style.transform='';visitor.hidden=false;visitor.style.opacity='1';
     const b=bounds(),{vx,vy}=location(b);setVisitorSize(b.size);visitor.style.transform=visitPose(vx,vy,shot?shotBank(ballisticPoint(shot.arc,1),shot.direction):0);
     if(isPoke&&b.el){
       hide(b.el);
