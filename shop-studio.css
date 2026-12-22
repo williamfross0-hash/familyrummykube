@@ -420,6 +420,7 @@
 #screen-game [data-fg-seat-anchor="vertical"]>[data-fg-seat-order]{
   box-sizing:border-box;flex:0 1 var(--fg-seat-height)!important;
   height:var(--fg-seat-height)!important;min-height:0;
+  width:min(var(--fg-seat-width),100%)!important;max-width:100%!important;
   margin-block:0!important;
 }
 #screen-game [data-fg-seat-anchor="vertical"]>[data-fg-seat-local]{margin-block-start:auto!important}
@@ -434,7 +435,7 @@
   --fg-generic-seat-cap:clamp(12rem,22vw,23rem);
   width:min(var(--fg-seat-fit),var(--fg-generic-seat-cap))!important;
   flex-basis:min(var(--fg-seat-fit),var(--fg-generic-seat-cap))!important;
-  min-height:0!important;
+  min-height:var(--fg-seat-height)!important;
  }
  #screen-game[data-wide-mascots]:not([data-piece-type="tile"]) [data-fg-seat-anchor="horizontal"]:is(.hearts-seats,.extra-seats:not(.domino-seats),.table-seats,.skipbo-players,.special-seats)>[data-fg-seat-order]{
   --fg-generic-seat-cap:clamp(14rem,25vw,26rem);

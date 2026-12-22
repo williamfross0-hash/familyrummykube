@@ -718,9 +718,14 @@
   }
   function alignLocalSeat(){
     if(!dockedSeat?.isConnected||!rackArea)return;
-    outlineOpponents();
     const seat=dockedSeat;
     seat.style.top='0px';
+    // Measure natural content at the shared seat width before fixing heights.
+    // Keep the local box the same size even when its name/mascot takes more room.
+    roster.style.removeProperty('--fg-tile-seat-height');
+    const height=Math.max(0,...[...roster.querySelectorAll('.table-seat')].map(e=>e.offsetHeight));
+    if(height)roster.style.setProperty('--fg-tile-seat-height',height+'px');
+    outlineOpponents();
     seat.style.gridColumnStart=matchMedia('(min-width: 1024px) and (min-height: 650px)').matches?'1':'auto';
     const bottom=seat.getBoundingClientRect().bottom;
     // Compact layouts keep every seat in the normal grid above the board.

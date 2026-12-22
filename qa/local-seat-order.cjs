@@ -49,3 +49,9 @@ context.myPlayerId='1';context.orderPlayerSeats(mixed.groups);
 assert.equal(mixed.players[1].style['--fg-seat-rank'],'-2');
 assert.equal(mixed.players[0].style['--fg-seat-rank'],'-1');
 console.log('Castle player panels remain together ahead of the full-width public piles');
+
+const unequal=fixture(3,{display:'flex',flexDirection:'row'});context.myPlayerId='0';screen.dataset.pieceType='crazyeights';unequal.players[0].offsetWidth=175;unequal.players[0].offsetHeight=70;context.orderPlayerSeats(unequal.groups);for(const p of unequal.players){assert.equal(p.style['--fg-seat-width'],'100px');assert.equal(p.style['--fg-seat-height'],'70px')}
+assert.match(read('oak-rack.css'),/block-size:var\(--fg-tile-seat-height,max-content\)/);
+assert.doesNotMatch(read('oak-rack.css'),/zoom:1\.75/);
+assert.match(read('tile-placement.js'),/--fg-tile-seat-height/);
+console.log('PASS unequal local seat normalized to opponent width and shared height');

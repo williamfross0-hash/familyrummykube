@@ -295,11 +295,12 @@
       }
       const opponents=items.filter(e=>e!==local);
       local.dataset.fgSeatLocal='';
-      // Preserve the renderer's existing box dimensions, including its
-      // player-count and viewport-dependent sizing; only the gap expands.
+      // Match the opponent box width, accommodating the tallest label/content.
+      const seatWidth=Math.max(...opponents.map(item=>item.offsetWidth));
+      const seatHeight=Math.max(...items.map(item=>item.offsetHeight));
       for(const item of items){
-        item.style.setProperty('--fg-seat-width',item.offsetWidth+'px');
-        item.style.setProperty('--fg-seat-height',item.offsetHeight+'px');
+        item.style.setProperty('--fg-seat-width',seatWidth+'px');
+        item.style.setProperty('--fg-seat-height',seatHeight+'px');
       }
       if(column){
         parent.dataset.fgSeatAnchor='vertical';
@@ -479,7 +480,10 @@
     const badge=table.id==='screen-game'?localBadge():null;
     if(!floatingLayer){floatingLayer=node('div',null,'fg-local-mascots');document.body.append(floatingLayer);}
     const seated=badge?[...badge.children]:[],pets=displayedPets(myPets(),myPlayerId);
-    const size=Math.min(innerWidth,innerHeight,2*Math.max(20,Math.round(seated[0]?.getBoundingClientRect().width||(innerWidth<600?40:52))));
+    // The tile stat-box zoom is gone; preserve the previously doubled floating mascot size.
+    const tilePortraitFactor=table.dataset?.pieceType==='tile' && !matchMedia('(max-width:600px), (max-height:500px) and (max-width:1023px)').matches?1.75:1;
+    const portraitWidth=seated[0]?.getBoundingClientRect().width;
+    const size=Math.min(innerWidth,innerHeight,2*Math.max(20,Math.round(portraitWidth?portraitWidth*tilePortraitFactor:(innerWidth<600?40:52))));
     const gap=6,step=size+gap,columns=Math.max(1,Math.min(pets.length,Math.floor((innerWidth+gap)/step))),rows=Math.ceil(pets.length/columns);
     const seatRect=seated[0]?.getBoundingClientRect(),anchorX=seatRect?.width?seatRect.left+seatRect.width/2:size/2+12;
     const anchorY=seatRect?.height?seatRect.top+seatRect.height/2:(table.querySelector('header')?.getBoundingClientRect().bottom||0)+size/2+12;
