@@ -483,7 +483,9 @@
     // The tile stat-box zoom is gone; preserve the previously doubled floating mascot size.
     const tilePortraitFactor=table.dataset?.pieceType==='tile' && !matchMedia('(max-width:600px), (max-height:500px) and (max-width:1023px)').matches?1.75:1;
     const portraitWidth=seated[0]?.getBoundingClientRect().width;
-    const size=Math.min(innerWidth,innerHeight,2*Math.max(20,Math.round(portraitWidth?portraitWidth*tilePortraitFactor:(innerWidth<600?40:52))));
+    // The free default smiley keeps its original size; purchased mascots stay doubled.
+    const sizeFactor=pets.length===1&&pets[0]===defaultPet?1:2;
+    const size=Math.min(innerWidth,innerHeight,sizeFactor*Math.max(20,Math.round(portraitWidth?portraitWidth*tilePortraitFactor:(innerWidth<600?40:52))));
     const gap=6,step=size+gap,columns=Math.max(1,Math.min(pets.length,Math.floor((innerWidth+gap)/step))),rows=Math.ceil(pets.length/columns);
     const seatRect=seated[0]?.getBoundingClientRect(),anchorX=seatRect?.width?seatRect.left+seatRect.width/2:size/2+12;
     const anchorY=seatRect?.height?seatRect.top+seatRect.height/2:(table.querySelector('header')?.getBoundingClientRect().bottom||0)+size/2+12;
