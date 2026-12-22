@@ -69,7 +69,7 @@ function lifecycle(effect,still,cancel=false){
  assert.equal(resident.classList.contains('fg-visit-hidden'),false);
  advance(5000+effect.actionMs);
  const visitor=v.layer.children.find(e=>e.className==='poke-visitor'),balloon=v.layer.children.find(e=>e.className==='poke-balloon');
- assert.equal(balloon.hidden,false);assert.equal(resident.classList.contains('fg-visit-hidden'),effect.kind==='poke');
+ assert.equal(balloon.hidden,false);if(effect.id==='cannon'&&!still)assert.ok(v.layer.children.some(e=>e.className==='fg-launch-cannon'),'cannon stays through final hold');assert.equal(resident.classList.contains('fg-visit-hidden'),effect.kind==='poke');
  if(effect.kind==='poke'){assert.equal(visitor.style.transform,'translate(170px,220px) translate(-50%,-50%) rotate(0deg) scale(1)');assert.equal(v.layer.children.some(e=>e.className==='poke-roller'),false);x=190;y=260;advance(16);assert.ok(visitor.style.transform.startsWith('translate(190px,260px)'));}
  if(cancel)v.stop();else{advance(effect.kind==='poke'?1983:1999);assert.equal(done,0);advance(1);}
  assert.equal(done,1);assert.equal(resident.classList.contains('fg-visit-hidden'),false);assert.equal(body.children.length,0);
@@ -157,7 +157,7 @@ const aimed=shotRoute(W,H,bb,null,()=>.5,obstacles);assert.ok(aimed.cannon.clear
 const near=visitDestination(peeks.get('For You!!!'),bb,W,H,-1),zap=visitDestination(effects.get('lightning'),bb,W,H,-1),lob=visitDestination(effects.get('gem-grenade'),bb,W,H,-1);
 assert.equal(zap.vy,bb.y);assert.equal(lob.vy,bb.y);assert.ok(Math.abs(zap.vx-bb.x)>Math.abs(near.vx-bb.x)*2);assert.ok(Math.abs(lob.vx-bb.x)>Math.abs(near.vx-bb.x)*2);
 function at(id,t){const e=effects.get(id);return stuntFrame(e,bb,visitDestination(e,bb,W,H,-1),t,W,H);}
-assert.ok(at('bump',.51).tsx>1.5&&at('bump',.65).opacity===0);
+assert.ok(at('bump',.51).tsx>1.5&&at('bump',.65).opacity===0);assert.ok(Math.abs(at('bump',.15).va)>0&&at('bump',.3).tx!==bb.x,'rolling impact displaces recipient');
 assert.ok(at('ufo',.6).ty<bb.y-bb.size*.55&&at('ufo',.6).tsx<.5);
 assert.ok(at('tada',.68).ta>720&&at('tada',.79).tsx<.05);
 assert.equal(at('photo',.4).opacity,0);assert.ok(at('popcorn',.47).tsx>1.3&&at('popcorn',.57).opacity===0);

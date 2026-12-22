@@ -35,7 +35,8 @@ context.myPlayerId='1';context.orderPlayerSeats(board.groups);assert.equal(board
 screen.dataset.pieceType='tile';context.matchMedia=()=>({matches:true});
 const tile=fixture(4,{display:'grid',gridAutoFlow:'row',gridTemplateColumns:'100px'},1);
 context.orderPlayerSeats(tile.groups);assert.equal(tile.parent.dataset.fgSeatAnchor,undefined);
-assert.match(read('shop-studio.css'),/\[data-fg-seat-anchor="horizontal"\]>\[data-fg-seat-local\]\{margin-inline-end:auto!important\}/);
+assert.match(read('shop-studio.css'),/\[data-fg-seat-anchor="horizontal"\]>\[data-fg-seat-local\]\{margin-inline-end:8px!important\}/);
+assert.match(read('shop-studio.css'),/\[data-fg-seat-anchor="horizontal"\]\{\s*display:flex!important;flex-flow:row wrap!important;justify-content:flex-start!important;/);
 assert.match(read('shop-studio.css'),/\[data-fg-seat-anchor="vertical"\]>\[data-fg-seat-local\]\{margin-block-start:auto!important\}/);
 assert.match(read('craps.js'),/seat\.dataset\.fgSeatOwner=String\(gameState\.players\[j\]\.id\)/);
 console.log('PASS '+cases+' player-relative edge layouts, equal baseline dimensions, wrapped rows, and dedicated board/tile rails');
