@@ -3,7 +3,7 @@
 #screen-game :is(#tabletop-area,#castle-table,#board-sets-container,#table-seats) {
   background-color:transparent!important;
 }
-/* The tile roster's existing SVG is a fill:none outline; retain its frame. */
+/* Preserve layout dimensions while hiding every status/table overlay frame. */
 #screen-game #tabletop-area :is(.castle-panel,.stable-card-panel,.disc-info,
   .classic-panel,.at-table,.fg-memory-table,.fg-board-table,.fg-board-field,
   .fg-table-seats,.fg-seat-list,.extra-seats,.special-seats,.domino-seats,
@@ -31,3 +31,40 @@
   background-color:transparent!important;
 }
 #screen-solitaire .sol-status {text-shadow:0 1px 2px #000,0 0 3px #000}
+
+/* Invisible bounds: clear borders (including active-turn rings), shadows,
+   outlines and the tile roster's decorative SVG background. Keep geometry,
+   actual game boards, pieces, cards, rack and controls intact. */
+#screen-game#screen-game :is(#tabletop-area,#castle-table,#board-sets-container,#table-seats),
+#screen-game#screen-game #tabletop-area :is(.castle-panel,.stable-card-panel,.disc-info,
+  .classic-panel,.at-table,.fg-memory-table,.fg-board-table,.fg-board-field,
+  .fg-table-seats,.fg-seat-list,.extra-seats,.special-seats,.domino-seats,
+  .hearts-seats,.cp-seats,.castle-pile-summary,.draw-domino-seats,
+  .fg-expanded-card-table,.fg-domino-table,.fg-sequence-table,
+  .ninetynine-table,.whist-board,.doubt-board,.poker-seats,.skipbo-seats,.uno-seats),
+#screen-game#screen-game #board-sets-container > div,
+#screen-game#screen-game :is(.table-seat,.fg-table-seat,.skipbo-seat,.hearts-seat,
+  .uno-seat,.special-seat,.poker-seat,.extra-seat,.cp-seat,.disc-player,
+  .candy-seat,.estate-player,.y-seat):not(:is(#card-hand-dock *,#rack-area *,#player-rack *)),
+#screen-solitaire#screen-solitaire :is(.sol-wrap,.sol-piles,.sol-lane,.sol-status,.sol-empty) {
+  border-color:transparent!important;
+  border-image:none!important;
+  outline:none!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
+#screen-game#screen-game #tabletop-area #table-seats {--opponent-outline:none!important}
+/* Current-turn information remains visible in text, never as a frame. */
+#screen-game :is(.fg-table-seat[aria-current="true"],.table-seat.active,
+  .table-seat[aria-current="true"],.skipbo-seat.active,.castle-panel.active,
+  .castle-panel.current-seat,.hearts-seat.active,.hearts-seat[aria-current="true"],
+  .hearts-seat:has(> strong[aria-current="true"]),.uno-seat.active,
+  .special-seat.active,.special-seat[aria-current="true"],
+  .special-seat:has(> strong[aria-current="true"]),.poker-seat.active,
+  .extra-seat[aria-current="true"],.cp-seat.cp-current)
+  :is(.table-seat-name,.fg-seat-name,.castle-seat-header,h3,strong[aria-current="true"]),
+#screen-game :is(.skipbo-seat.active,.hearts-seat.active,.uno-seat.active,.special-seat.active,
+  .poker-seat.active,.extra-seat[aria-current="true"],.cp-seat.cp-current) > strong {
+  color:#fff33c!important;
+  text-shadow:0 1px 2px #000,0 0 3px #000!important;
+}
