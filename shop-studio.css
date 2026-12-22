@@ -401,18 +401,18 @@
 /* Independent status rosters fill the available region, not the boxes.
    Existing responsive seat dimensions are captured before anchoring. */
 #screen-game [data-fg-seat-anchor="horizontal"]{
-  display:flex!important;flex-flow:row wrap!important;justify-content:flex-end!important;
+  display:flex!important;flex-flow:row wrap!important;justify-content:flex-start!important;
   align-items:stretch;box-sizing:border-box;width:100%!important;max-width:none!important;
   min-width:0;margin-inline:0!important;
 }
 #screen-game [data-fg-seat-anchor="horizontal"]>[data-fg-seat-order]{
-  --fg-seat-fit:min(var(--fg-seat-width),calc((100% - (var(--fg-seat-columns,1) - 1) * var(--fg-seat-gap,0px)) / var(--fg-seat-columns,1)));
+  --fg-seat-fit:min(var(--fg-seat-width),calc((100% - 8px - (var(--fg-seat-columns,1) - 1) * var(--fg-seat-gap,0px)) / var(--fg-seat-columns,1)));
   box-sizing:border-box;flex:0 1 var(--fg-seat-fit)!important;
   width:var(--fg-seat-fit)!important;min-width:0!important;max-width:100%!important;
   height:auto!important;min-height:var(--fg-seat-height);
   margin-inline:0!important;
 }
-#screen-game [data-fg-seat-anchor="horizontal"]>[data-fg-seat-local]{margin-inline-end:auto!important}
+#screen-game [data-fg-seat-anchor="horizontal"]>[data-fg-seat-local]{margin-inline-end:8px!important}
 #screen-game [data-fg-seat-anchor="vertical"]{
   display:flex!important;flex-flow:column nowrap!important;justify-content:flex-start!important;
   align-self:stretch;min-height:0;
