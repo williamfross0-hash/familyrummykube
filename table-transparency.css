@@ -68,3 +68,22 @@
   color:#fff33c!important;
   text-shadow:0 1px 2px #000,0 0 3px #000!important;
 }
+
+/* Player area follows the same invisible-container rule. The actual
+   #player-rack furniture and the board/card/tile/button artwork are exempt. */
+#screen-game#screen-game :is(#rack-area,#card-hand-dock),
+#screen-game#screen-game #card-hand-dock :is(.castle-panel,.stable-card-panel,
+  .classic-panel,.at-table,.at-head,.dock-controls,.dock-cards,.classic-actions,
+  .estate-actions,.cp-dock,.cp-result,#meld-status-banner),
+#screen-game#screen-game #castle-table :is(.cp-dock,.cp-result) {
+  background:transparent!important;
+  border-color:transparent!important;
+  border-image:none!important;
+  outline:none!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+#screen-game #card-hand-dock :is(h3,.action-prompt,#turn-status-text),
+#screen-game #rack-area :is(#rack-count-label,.tile-turn-label,.action-prompt) {
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
