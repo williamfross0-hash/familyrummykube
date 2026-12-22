@@ -1,0 +1,140 @@
+// Local presentation only. Drag the status display by its text; never send a
+// game action or change the seat/turn order. Positions survive ordinary renders.
+(() => {
+  const screen=document.getElementById('screen-game');
+  if(!screen)return;
+  const selector='.castle-seat-header,.table-seat,.fg-table-seat,.skipbo-seat,.hearts-seat,.uno-seat,.special-seat,.poker-seat,.extra-seat,.cp-seat,.disc-player,.candy-seat,.estate-player,.y-seat';
+  const nameSelector='.table-seat-name,.fg-seat-name,.castle-seat-header h3,.player-status-header strong,h3,strong,small,.fg-seat-detail,.fg-cash-total,.nn-stats';
+  const inactiveSelector='button,input,select,textarea,a,summary,[role="button"],[role="img"],.counted-deck,.counted-pile,.studio-pet,.seat-portrait,[data-fg-drag],.castle-card,.rummy-tile';
+  const positions=new Map();
+  let scope='',gesture=null,frame=0,blocked=null;
+  const desktop=()=>innerWidth>=1024&&matchMedia('(pointer:fine)').matches;
+  const alive=()=>!screen.hidden&&!screen.classList.contains('hidden')&&screen.getBoundingClientRect().width>0&&typeof gameState!=='undefined'&&!!gameState&&gameState.status==='playing';
+  const style=document.createElement('style');
+  style.textContent=`
+    @media(min-width:1024px) and (pointer:fine) {
+      #screen-game [data-fg-status-handle]{cursor:grab;user-select:none;touch-action:none}
+      #screen-game [data-fg-status-handle]:active{cursor:grabbing}
+      #screen-game#screen-game [data-fg-status-free]{
+        position:relative!important;translate:var(--fg-status-x,0px) var(--fg-status-y,0px)!important;
+        z-index:65!important;overflow:visible!important;
+      }
+      /* Do not clip a moved status at its old roster/table/dock bounds. */
+      #screen-game#screen-game [data-fg-status-path],
+      #screen-game#screen-game:has([data-fg-status-free]) :is(#tabletop-area,#card-hand-dock,#rack-area) {
+        overflow:visible!important;z-index:auto!important;
+      }
+    }
+  `;document.head.append(style);
+  function seats(){
+    // Castle's status header is independent of its actual face-up/down stacks.
+    // Board-game disc-player entries nested in a standard seat move as one.
+    return [...screen.querySelectorAll(selector)].filter(n=>!n.parentElement?.closest(selector)&&!n.closest('#player-rack'));
+  }
+  function key(node){
+    const owner=node.closest('[data-back-owner],[data-fg-seat-owner],[data-player-id],[data-seat]');
+    const id=owner?.dataset.backOwner??owner?.dataset.fgSeatOwner??owner?.dataset.playerId??owner?.dataset.seat;
+    const kind=selector.split(',').find(s=>node.matches(s));
+    if(id!=null&&id!=='')return kind+'/'+id;
+    const name=node.querySelector('.table-seat-name,.fg-seat-name strong,h3,strong')?.textContent.trim()||'';
+    // Prefer a unique player match on legacy markup whose name also contains
+    // a changing turn marker or score. Fall back to the renderer's stable ordinal.
+    const clean=name.replace(/^[▸◆◀\s]+/,'').trim();
+    const candidates=(gameState.players||[]).filter(p=>p.name&&(clean===p.name||clean.startsWith(p.name+' ')||clean.startsWith(p.name+'·')));
+    if(candidates.length===1&&candidates[0].id!=null)return kind+'/'+candidates[0].id;
+    return kind+'/ordinal/'+seats().filter(n=>n.matches(kind)).indexOf(node);
+  }
+  function bounds(){
+    const r=screen.getBoundingClientRect();
+    return {left:Math.max(0,r.left),top:Math.max(0,r.top),right:Math.min(innerWidth,r.right),bottom:Math.min(innerHeight,r.bottom)};
+  }
+  function clamp(v,min,max){return Math.max(min,Math.min(Math.max(min,max),v))}
+  function clearPosition(node){
+    node.removeAttribute('data-fg-status-free');
+    node.style.removeProperty('--fg-status-x');node.style.removeProperty('--fg-status-y');
+  }
+  function refreshScope(){
+    const next=alive()?[gameState.code,gameState.mode,gameState.family?.id].join('/'):'';
+    if(next!==scope){positions.clear();scope=next;gesture=null;}
+    return !!next;
+  }
+  function apply(node,point,b){
+    clearPosition(node);
+    const r=node.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    const x=b.left+point.x*Math.max(0,b.right-b.left-r.width);
+    const y=b.top+point.y*Math.max(0,b.bottom-b.top-r.height);
+    const zoom=node.currentCSSZoom||r.width/Math.max(1,node.offsetWidth)||1;
+    node.style.setProperty('--fg-status-x',(x-r.left)/zoom+'px');
+    node.style.setProperty('--fg-status-y',(y-r.top)/zoom+'px');
+    node.setAttribute('data-fg-status-free','');
+  }
+  function paths(){
+    for(const n of screen.querySelectorAll('[data-fg-status-path]'))n.removeAttribute('data-fg-status-path');
+    for(const node of screen.querySelectorAll('[data-fg-status-free]')){
+      for(let p=node.parentElement;p&&p!==screen;p=p.parentElement)p.setAttribute('data-fg-status-path','');
+    }
+  }
+  function handle(node){
+    for(const el of node.querySelectorAll(nameSelector)){
+      if(el.closest(inactiveSelector)||el.closest(selector)!==node&&el.closest('.fg-table-seat')!==node)continue;
+      // Mark actual text only; cards, decks and mascot gestures are independent.
+      if(el.textContent.trim())el.setAttribute('data-fg-status-handle','');
+    }
+  }
+  function restore(){
+    frame=0;
+    const active=refreshScope()&&desktop(),b=bounds();
+    for(const node of seats()){
+      if(active)handle(node);
+      const point=active?positions.get(key(node)):null;
+      if(point)apply(node,point,b);else clearPosition(node);
+    }
+    paths();
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(restore)}
+  new MutationObserver(schedule).observe(screen,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','aria-current']});
+  window.addEventListener('resize',schedule);
+  document.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||!desktop()||!refreshScope()||e.target.closest(inactiveSelector))return;
+    const text=e.target.closest('[data-fg-status-handle]');
+    if(!text)return;
+    const node=seats().find(n=>n.contains(text));
+    if(!node)return;
+    const r=node.getBoundingClientRect();
+    gesture={id:e.pointerId,key:key(node),scope,x:e.clientX,y:e.clientY,offsetX:e.clientX-r.left,offsetY:e.clientY-r.top,moved:false,original:positions.get(key(node))};
+    // No competing table-group drag should start from the name text.
+    e.stopPropagation();
+  },true);
+  document.addEventListener('pointermove',e=>{
+    const g=gesture;if(!g||g.id!==e.pointerId||g.scope!==scope||!alive())return;
+    if(!g.moved&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<6)return;
+    const node=seats().find(n=>key(n)===g.key);if(!node)return;
+    g.moved=true;e.preventDefault();
+    const r=node.getBoundingClientRect(),b=bounds();
+    const maxX=Math.max(0,b.right-b.left-r.width),maxY=Math.max(0,b.bottom-b.top-r.height);
+    const x=clamp(e.clientX-g.offsetX-b.left,0,maxX),y=clamp(e.clientY-g.offsetY-b.top,0,maxY);
+    const point={x:x/Math.max(1,maxX),y:y/Math.max(1,maxY)};
+    positions.set(g.key,point);apply(node,point,b);paths();
+  },{capture:true,passive:false});
+  document.addEventListener('pointerup',e=>{
+    const g=gesture;if(!g||g.id!==e.pointerId)return;
+    if(g.moved){e.preventDefault();blocked={x:e.clientX,y:e.clientY,until:performance.now()+400};}
+    gesture=null;
+  },true);
+  function cancel(){
+    const g=gesture;gesture=null;
+    if(!g||!g.moved)return;
+    if(g.original)positions.set(g.key,g.original);else positions.delete(g.key);
+    schedule();
+  }
+  document.addEventListener('pointercancel',cancel,true);
+  window.addEventListener('blur',cancel);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')cancel()});
+  document.addEventListener('click',e=>{
+    if(blocked&&e.detail&&performance.now()<blocked.until&&Math.hypot(e.clientX-blocked.x,e.clientY-blocked.y)<20){
+      e.preventDefault();e.stopImmediatePropagation();blocked=null;
+    }
+  },true);
+  schedule();
+})();
