@@ -133,3 +133,5 @@ require('./mascot-visit-size-unit.cjs');
 require('./family-christmas-ownership.cjs');
 
 require('./flying-back-unit.cjs');
+
+require('./desktop-card-arrangement.cjs');

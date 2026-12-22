@@ -10,17 +10,97 @@ const FGDrag=(()=>{
   .fg-drag-ghost{position:fixed;z-index:10000;pointer-events:none!important;display:flex;gap:3px;opacity:.9;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 5px #0009)}
   .fg-drag-ghost *{pointer-events:none!important;animation:none!important}
   [data-fg-selected]{outline:2px solid #ffdc78!important;outline-offset:-2px}
+  @media(min-width:1024px) and (pointer:fine){
+    #screen-game:has([data-fg-free-card], [data-fg-free-group]) :is(#card-hand-dock,#tabletop-area){overflow:visible!important}
+    #screen-game [data-fg-free-card]{translate:var(--fg-free-x,0px) var(--fg-free-y,0px)!important;position:relative;z-index:25!important;cursor:grab;touch-action:none}
+    #screen-game [data-fg-free-group]{position:relative;z-index:24!important}
+  }
   `;document.head.append(style);
   function bind(el,resolve,commit,group=()=>[el],cancel=null){
     if(!el)return;el.dataset.fgDrag='';el.draggable=false;sources.set(el,{resolve,commit,group,cancel});
   }
   function clear(){if(!gesture)return;gesture.ghost?.remove();gesture.target?.classList.remove('fg-drop-ready');gesture=null;}
   function live(){return (gameState?.status==='playing'||gameState?.mode==='solitaire')&&!isHostDisconnected&&!gameState.tableWait;}
-  const source=e=>e?.closest('[data-fg-drag]');
+  const faceCards='button.castle-card:not(.back),button.uno-card:not(.back),button.skipbo-card:not(.back),button.special-face:not(.back),button.num-card:not(.back)';
+  const desktop=()=>innerWidth>=1024&&matchMedia('(pointer:fine)').matches;
+  const gameScreen=()=>$('screen-game');
+  const handDock=()=>$('card-hand-dock');
+  const placements=new Map();
+  let placementRound='',arrangeFrame=0;
+  function layoutScope(){return [gameState?.code,gameState?.mode,gameState?.roundNumber,gameState?.family?.id].join('/');}
+  function refreshScope(){
+    const scope=layoutScope();
+    if(scope!==placementRound){placements.clear();placementRound=scope;}
+  }
+  function cardKey(node){
+    const scope=node.closest('#card-hand-dock')?'hand':node.closest('[aria-label="Staged cards"],[aria-label="Cards staged for play"],.pino-draft,.poker-draft')?'draft':'table';
+    const identify=n=>n.dataset.piece||n.dataset.fgDraftKey||(n.dataset.rank?[n.dataset.rank,n.dataset.suit].join('/'):n.getAttribute('aria-label')||n.title||n.textContent.trim());
+    const identity=identify(node);
+    const siblings=[...node.parentElement.querySelectorAll(faceCards)].filter(n=>identify(n)===identity);
+    return scope+'/'+identity+'/'+siblings.indexOf(node);
+  }
+  function freeBounds(){
+    const r=gameScreen()?.getBoundingClientRect();
+    return r&&r.width&&r.height?{left:Math.max(0,r.left),top:Math.max(0,r.top),right:Math.min(innerWidth,r.right),bottom:Math.min(innerHeight,r.bottom)}:null;
+  }
+  function forgetCard(node){
+    placements.delete(cardKey(node));node.removeAttribute('data-fg-free-card');
+    node.style.removeProperty('--fg-free-x');node.style.removeProperty('--fg-free-y');
+  }
+  function positionCard(node,point,bounds){
+    node.removeAttribute('data-fg-free-card');
+    const r=node.getBoundingClientRect();
+    if(!r.width||!r.height)return;
+    const x=bounds.left+point.x*Math.max(0,bounds.right-bounds.left-r.width),y=bounds.top+point.y*Math.max(0,bounds.bottom-bounds.top-r.height);
+    const zoom=node.currentCSSZoom||r.width/Math.max(1,node.offsetWidth)||1;
+    node.style.setProperty('--fg-free-x',(x-r.left)/zoom+'px');
+    node.style.setProperty('--fg-free-y',(y-r.top)/zoom+'px');
+    node.setAttribute('data-fg-free-card','');
+  }
+  function arrangeCards(nodes,x,y){
+    if(!desktop())return false;
+    const bounds=freeBounds();if(!bounds)return false;
+    const unique=[...new Set(nodes)].filter(n=>n.isConnected&&n.matches(faceCards)&&gameScreen()?.contains(n));
+    if(!unique.length||unique.length!==nodes.length)return false;
+    refreshScope();
+    const rects=unique.map(n=>n.getBoundingClientRect()),width=rects.reduce((sum,r)=>sum+r.width,0)+3*(unique.length-1);
+    const height=Math.max(...rects.map(r=>r.height)),available=bounds.right-bounds.left;
+    const step=unique.length>1?Math.min(1,Math.max(0,(available-rects.at(-1).width)/Math.max(1,width-rects.at(-1).width))):1;
+    const used=unique.length>1?(width-rects.at(-1).width)*step+rects.at(-1).width:width;
+    let left=Math.max(bounds.left,Math.min(bounds.right-used,x-used/2));
+    const top=Math.max(bounds.top,Math.min(bounds.bottom-height,y-height/2));
+    unique.forEach((node,i)=>{
+      const r=rects[i],point={x:Math.max(0,Math.min(1,(left-bounds.left)/Math.max(1,available-r.width))),y:Math.max(0,Math.min(1,(top-bounds.top)/Math.max(1,bounds.bottom-bounds.top-r.height)))};
+      placements.set(cardKey(node),point);positionCard(node,point,bounds);left+=(r.width+3)*step;
+    });
+    return true;
+  }
+  function restoreCards(){
+    arrangeFrame=0;refreshScope();
+    const screen=gameScreen(),bounds=freeBounds();
+    if(!screen)return;
+    if(!placements.size){for(const node of screen.querySelectorAll('[data-fg-free-card]'))node.removeAttribute('data-fg-free-card');return;}
+    for(const node of screen.querySelectorAll(faceCards)){
+      const point=desktop()&&bounds&&(handDock()?.contains(node)||sources.has(node))?placements.get(cardKey(node)):null;
+      if(point)positionCard(node,point,bounds);
+      else if(node.hasAttribute('data-fg-free-card'))node.removeAttribute('data-fg-free-card');
+    }
+  }
+  function scheduleCards(){if(!arrangeFrame)arrangeFrame=requestAnimationFrame(restoreCards);}
+  const screen=gameScreen();
+  if(screen)new MutationObserver(scheduleCards).observe(screen,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
+  window.addEventListener('resize',scheduleCards);
+  const source=e=>e?.closest('[data-fg-drag]')||(desktop()?e?.closest(faceCards):null);
+  function privateConfig(el){
+    if(!desktop()||!el?.matches(faceCards)||!handDock()?.contains(el))return null;
+    const selected=n=>n.hasAttribute('data-fg-selected')||n.getAttribute('aria-pressed')==='true'||n.classList.contains('selected');
+    return {resolve:()=>null,commit:()=>{},group:()=>selected(el)?[...handDock().querySelectorAll(faceCards)].filter(selected):[el],cancel:null};
+  }
   function targetAt(x,y){return document.elementFromPoint(x,y);}
   document.addEventListener('pointerdown',e=>{
-    const el=source(e.target),config=sources.get(el);
-    if(!config||!live()||!e.isPrimary||e.button!==0||el.disabled)return;
+    const el=source(e.target);
+    const config=el&&!el.disabled?sources.get(el)||privateConfig(el):privateConfig(el);
+    if(!config||!live()||!e.isPrimary||e.button!==0)return;
     clear();block=null;gesture={started:performance.now(),el,config,id:e.pointerId,x:e.clientX,y:e.clientY,mode:gameState.mode,code:gameState.code};
   },true);
   function valid(g){return live()&&g.el.isConnected&&g.mode===gameState.mode&&g.code===gameState.code;}
@@ -30,8 +110,9 @@ const FGDrag=(()=>{
     if(!g.ghost&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<8)return;
     if(!g.ghost){
       const ghost=document.createElement('div');ghost.className='fg-drag-ghost';ghost.setAttribute('aria-hidden','true');
-      for(const node of g.config.group()){
-        const clone=node.cloneNode(true),r=node.getBoundingClientRect();clone.removeAttribute('id');clone.removeAttribute('data-incoming');
+      g.nodes=g.config.group().filter(node=>node?.isConnected);
+      for(const node of g.nodes){
+        const clone=node.cloneNode(true),r=node.getBoundingClientRect();clone.removeAttribute('id');clone.removeAttribute('data-incoming');clone.removeAttribute('data-fg-free-card');
         clone.style.cssText+=';width:'+r.width+'px;height:'+r.height+'px;flex:none;';ghost.append(clone);
       }
       document.body.append(ghost);g.ghost=ghost;
@@ -46,8 +127,8 @@ const FGDrag=(()=>{
     const cancel=!moved&&g.config.cancel&&valid(g)&&performance.now()-g.started>=500;
     clear();if(!moved&&!cancel)return;e.preventDefault();block={until:performance.now()+400,x:e.clientX,y:e.clientY};
     if(cancel)g.config.cancel();
-    else if(t)g.config.commit(t);
-    else if (moved && valid(g)) {
+    else if(t){for(const n of g.nodes||[])if(n.hasAttribute('data-fg-free-card'))forgetCard(n);g.config.commit(t);}
+    else if (moved && valid(g)&&!arrangeCards(g.nodes||[g.el],e.clientX,e.clientY)) {
       g.el.dispatchEvent(new CustomEvent('table-arrange', {bubbles:true,
         detail:{x:e.clientX, y:e.clientY, startX:g.x, startY:g.y}}));
     }
@@ -78,6 +159,7 @@ const FGDrag=(()=>{
 (() => {
   const table = $('castle-table');
   const area = $('tabletop-area');
+  const boundsElement=()=>innerWidth>=1024&&matchMedia('(pointer:fine)').matches?$('screen-game'):area;
   const groups = [
     '#screen-game[data-piece-type="gin"] .castle-pile-summary',
     '#screen-game[data-piece-type="kingscorners"] .extra-cell',
@@ -101,12 +183,13 @@ const FGDrag=(()=>{
   function apply(box, point) {
     box.style.translate = '';
     const rect = box.getBoundingClientRect();
-    const bounds = area.getBoundingClientRect();
+    const bounds = boundsElement().getBoundingClientRect();
     if (!rect.width || !bounds.width) return;
     const x = bounds.left + point.x * Math.max(0, bounds.width - rect.width);
     const y = bounds.top + point.y * Math.max(0, bounds.height - rect.height);
     const zoom = box.currentCSSZoom || rect.width / box.offsetWidth;
     box.style.translate = (x - rect.left) / zoom + 'px ' + (y - rect.top) / zoom + 'px';
+    box.toggleAttribute('data-fg-free-group',boundsElement()!==area);
   }
   function restore() {
     frame = 0;
@@ -130,6 +213,7 @@ const FGDrag=(()=>{
   function cancel() {
     if (!drag) return;
     drag.box.style.translate = drag.previous;
+    drag.box.toggleAttribute('data-fg-free-group',!!drag.previous&&boundsElement()!==area);
     drag.box.classList.remove('moving-table-group');
     drag = null;
   }
@@ -154,7 +238,7 @@ const FGDrag=(()=>{
       box.setPointerCapture(event.pointerId);
       box.classList.add('moving-table-group');
     }
-    const bounds = area.getBoundingClientRect();
+    const bounds = boundsElement().getBoundingClientRect();
     const rect = box.getBoundingClientRect();
     const clamp = n => Math.max(0,Math.min(1,n));
     drag.point = {
@@ -168,7 +252,7 @@ const FGDrag=(()=>{
     const box = event.target.closest(selector);
     if (!box || !area.clientHeight) return;
     const {x,y,startX,startY} = event.detail;
-    const bounds = area.getBoundingClientRect();
+    const bounds = boundsElement().getBoundingClientRect();
     if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return;
     const rect = box.getBoundingClientRect();
     const point = {

@@ -1,0 +1,15 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const s=fs.readFileSync(require('path').resolve(__dirname,'../game-drag.js'),'utf8');
+const a=s.slice(s.indexOf("  const faceCards="),s.indexOf("  const source=e=>"));
+const points=[];
+const parent={querySelectorAll:()=>nodes};
+const mk=(id,x,y)=>({dataset:{piece:id},parentElement:parent,isConnected:true,offsetWidth:100,currentCSSZoom:1,style:{setProperty(k,v){this[k]=v},removeProperty(k){delete this[k]}},attrs:new Set(),matches:()=>true,closest:q=>q==='#card-hand-dock'?parent:null,getAttribute:()=>null,hasAttribute(k){return this.attrs.has(k)},setAttribute(k){this.attrs.add(k)},removeAttribute(k){this.attrs.delete(k)},getBoundingClientRect(){return {left:x,top:y,width:100,height:140}}});
+const nodes=[mk('a',100,600),mk('b',300,600),mk('c',500,600)];
+const screen={contains:()=>true,getBoundingClientRect:()=>({left:0,top:0,right:1366,bottom:768,width:1366,height:768}),querySelectorAll:()=>nodes};
+const ctx={innerWidth:1366,innerHeight:768,gameState:{code:'SOLO',mode:'gin',roundNumber:1},matchMedia:()=>({matches:true}),$:id=>id==='screen-game'?screen:parent,MutationObserver:class{observe(){}},window:{addEventListener(){}},requestAnimationFrame:()=>1,sources:new WeakMap()};vm.createContext(ctx);vm.runInContext(a,ctx);
+assert.equal(ctx.arrangeCards([nodes[0],nodes[1]],900,200),true);assert.equal(nodes[0].style['--fg-free-x'],'698.5px');assert.ok(Math.abs(parseFloat(nodes[1].style['--fg-free-x'])-601.5)<1e-6);assert.equal(nodes[0].style['--fg-free-y'],'-470px');assert.ok(nodes[0].attrs.has('data-fg-free-card'));
+assert.equal(ctx.arrangeCards([nodes[2]],1366,768),true);assert.equal(nodes[2].style['--fg-free-x'],'766px');assert.equal(nodes[2].style['--fg-free-y'],'28px');
+ctx.gameState.roundNumber=2;ctx.restoreCards();assert.ok(nodes.every(n=>!n.attrs.has('data-fg-free-card')));
+ctx.innerWidth=390;assert.equal(ctx.arrangeCards([nodes[0]],30,100),false);
+assert.ok(s.includes('else if(t){')&&s.includes('!arrangeCards(g.nodes')&&s.includes('boundsElement().getBoundingClientRect()'));
+console.log('PASS desktop two-card group, viewport edge clamping, round clear, mobile unchanged, legal drop priority');
