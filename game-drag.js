@@ -6,7 +6,8 @@ const FGDrag=(()=>{
   style.textContent=`
   [data-fg-drag]{touch-action:none;cursor:grab;user-select:none}
   [data-fg-drag]:active{cursor:grabbing}
-  .fg-drop-ready{outline:2px solid #ffdc78!important;outline-offset:-2px}
+  /* Broad tabletop regions accept drops without a full-area outline; precise destinations still show feedback. */
+  .fg-drop-ready:not(:is(#tabletop-area,#castle-table,#board-sets-container,.castle-pile-summary,[aria-label="Staged cards"],[aria-label="Cards staged for play"])){outline:2px solid #ffdc78!important;outline-offset:-2px}
   .fg-drag-ghost{position:fixed;z-index:10000;pointer-events:none!important;display:flex;gap:3px;opacity:.9;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 5px #0009)}
   .fg-drag-ghost *{pointer-events:none!important;animation:none!important}
   [data-fg-selected]{outline:2px solid #ffdc78!important;outline-offset:-2px}
