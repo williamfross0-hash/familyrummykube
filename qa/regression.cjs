@@ -140,3 +140,5 @@ require('./mascot-local-size.cjs');
 require('./atelier-status.cjs');
 require('./yahtzee-status-drag.cjs');
 require('./specialty-active.cjs');
+require('./shared-board-status-drag.cjs');
+require('./legacy-status-parts.cjs');

@@ -188,3 +188,15 @@
   color:#fff33c!important;font-weight:700!important;
   text-shadow:0 1px 2px #000,0 0 3px #000!important;
 }
+
+/* The edition and Candy Land side rails hold ordinary informational labels
+   and controls, plus distinct physical game cards/pieces. Clear only the
+   enclosing UI shell; never its descendants or the actual tabletop board. */
+#screen-game#screen-game .fg-board-table .fg-rail-tools:is(.classic-rail-controls,.candy-side) {
+  background:transparent!important;border-color:transparent!important;
+  border-image:none!important;outline:none!important;box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+#screen-game .fg-board-table .fg-rail-tools:is(.classic-rail-controls,.candy-side) > :is(h3,b,strong,p,small) {
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
