@@ -1,0 +1,190 @@
+/* Internal status grouping only. No roster, seat order, box dimensions,
+   gameplay pieces, physical card scales, drag transforms, or active outlines.
+   Safe center retains a readable leading edge if content exceeds its slot. */
+#screen-game:not([data-piece-type^="lantern"]) :is(.player-status-header,.castle-seat-header,.special-seat-status,.at-seat-status,.word-seat-summary) {
+  align-content:safe center;
+  justify-content:safe center;
+  align-items:center;
+  text-align:center;
+}
+#screen-game:not([data-piece-type^="lantern"]) :is(.table-seat,.hearts-seat,.extra-seat,.special-seat,.uno-seat,.poker-seat,.fg-table-seat,.y-seat,.cp-seat,.disc-player,.candy-seat) {
+  align-content:safe center;
+  justify-items:center;
+}
+#screen-game:not([data-piece-type^="lantern"]) :is(.fg-table-seat,.y-seat,.cp-seat,.disc-player,.candy-seat,.at-seat-status) {
+  justify-content:safe center;
+  text-align:center;
+}
+#screen-game:not([data-piece-type^="lantern"]) :is(.table-seat,.hearts-seat,.extra-seat,.special-seat,.skipbo-seat,.castle-seat-header) .status-deck {
+  align-self:center;
+  justify-self:center;
+}
+#screen-game:not([data-piece-type^="lantern"]) :is(.player-status-header,.castle-seat-header,.special-seat-status) :is(.table-seat-name,.fg-seat-name) {
+  min-width:0; min-inline-size:0; text-align:center;
+}
+#screen-game:not([data-piece-type^="lantern"]) .candy-seat > strong + span {
+  margin-inline-start:0;
+}
+#screen-game:not([data-piece-type^="lantern"]) .fg-board-table .fg-table-seat > :is(.fg-seat-name,.fg-seat-detail,.fg-bill-tray) {
+  justify-self:center;
+}
+
+#screen-game:not([data-piece-type^="lantern"]) .skipbo-seat>strong {
+  text-align:center;
+}
+
+/* Known side-by-side card grids: keep the deck intrinsic and let only the
+   associated readable text column wrap. These modes own those two tracks.
+   Do not reinterpret Golf/Durak's compact multi-seat templates, UNO/Cribbage
+   pending fits, or wide/multiple mascot variants. */
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .player-status-header {
+  grid-template-columns:auto minmax(0,max-content)!important;
+  justify-content:safe center!important;
+}
+#screen-game:is([data-piece-type="hearts"],[data-piece-type="crazyeights"],[data-piece-type="gofish"]):not([data-wide-mascots]) #castle-table .hearts-seat,
+#screen-game[data-piece-type="spades"]:not([data-wide-mascots]) #castle-table .spades-seats>.hearts-seat {
+  grid-template-columns:auto minmax(0,max-content)!important;
+  justify-content:safe center!important;
+}
+#screen-game:is([data-piece-type="hearts"],[data-piece-type="crazyeights"],[data-piece-type="gofish"]):not([data-wide-mascots]) #castle-table .hearts-seat :is(.table-seat-name,strong,small),
+#screen-game[data-piece-type="spades"]:not([data-wide-mascots]) #castle-table .spades-seats>.hearts-seat :is(.table-seat-name,small),
+#screen-game[data-piece-type="gin"]:not([data-wide-mascots]) #table-seats .player-status-header :is(.table-seat-name,.gin-seat-score) {
+  text-align:center;
+}
+#screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat {
+  grid-template-columns:auto minmax(0,max-content)!important;
+  justify-content:safe center!important;
+}
+#screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat>.nn-name {
+  justify-content:center; text-align:center;
+}
+#screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) .castle-panel:not(.fg-expanded-card-table)>.fg-stable-extra-seats:not(.fg-memory-seats):is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"])>.extra-seat>:is(.nn-stats,.nn-seat-action) {
+  justify-items:center;justify-self:center;text-align:center;
+}
+
+/* Cash grids keep their existing named areas and display all denominations.
+   On roomy screens the fractional columns previously separated small names
+   and balances across the full status card; equal fr rows separated details.
+   Intrinsic rows can scroll from the safe leading edge when genuinely long.
+   Small/late Life and large-seat compact layouts keep their established fits. */
+@media(min-width:651px) and (min-height:551px) {
+  #screen-game:is([data-piece-type="life"],[data-piece-type="monopoly"]):not([data-wide-mascots]) .fg-board-table .fg-table-seat:has(.fg-cash-total):not(:has(>.studio-pet:not([data-team="poke-smiley"]))) {
+    grid-template-columns:minmax(0,max-content) minmax(0,max-content)!important;
+    justify-content:safe center!important;
+    align-content:safe center!important;
+  }
+  #screen-game[data-piece-type="life"]:not([data-wide-mascots]) .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total):has(>.studio-pet[data-team="poke-smiley"]) {
+    grid-template-columns:minmax(0,max-content) minmax(0,max-content) minmax(0,23%)!important;
+  }
+  #screen-game[data-piece-type="monopoly"]:not([data-wide-mascots]) .fg-board-table .fg-table-seat.studio-seat:has(.fg-cash-total):has(>.studio-pet[data-team="poke-smiley"]) {
+    grid-template-columns:minmax(0,max-content) minmax(0,max-content) minmax(0,min(34%,calc(var(--seat-pet-size)*var(--seat-pet-count,1))))!important;
+  }
+  #screen-game[data-piece-type="life"]:not([data-wide-mascots]) .fg-board-table .fg-table-seat:has(.fg-cash-total):not(:has(>.studio-pet:not([data-team="poke-smiley"])))>.fg-bill-tray {
+    width:fit-content; max-width:100%;
+  }
+  #screen-game[data-piece-type="life"]:not([data-wide-mascots]) .fg-board-table .fg-table-seat:has(.fg-cash-total):not(:has(>.studio-pet:not([data-team="poke-smiley"])))>.fg-bill-tray>.fg-bill-stack {
+    flex:0 1 34px;
+  }
+  #screen-game[data-piece-type="life"]:not([data-wide-mascots]) .fg-board-table:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) .fg-table-seat:has(.fg-cash-total):not(:has(>.studio-pet:not([data-team="poke-smiley"]))) {
+    grid-template-rows:auto auto auto!important;
+    row-gap:clamp(2px,.45vmin,6px);
+  }
+  #screen-game[data-piece-type="monopoly"]:not([data-wide-mascots]) .fg-board-table:is([data-seat-count="2"],[data-seat-count="3"],[data-seat-count="4"]) .fg-table-seat:has(.fg-cash-total):not(:has(>.studio-pet:not([data-team="poke-smiley"]))) {
+    grid-template-rows:auto auto!important;
+    row-gap:clamp(2px,.45vmin,6px);
+  }
+}
+/* One free local mascot uses a separate physical 40/42px overlay. Its
+   existing placeholder is the reset anchor. For standard two-player
+   domino seats reserve the whole physical portrait at the group's side,
+   not the far corner. Match local/owner attributes before the placeholder
+   is marked hidden so reset and first layout use the same geometry.
+   Wide, paid, disconnected/takeover and 3–8 seat variants keep their
+   current physical reservations and are separately held for visual QA. */
+#screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) #castle-table .fg-domino-table .domino-seats[data-seat-count="2"]>.extra-seat:has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(>button)) {
+  --fg-status-pet-physical:42px;
+  --fg-status-pet-space:calc(var(--fg-status-pet-physical) / var(--layout-zoom,1) / var(--compact-status-zoom,1));
+  grid-template-columns:minmax(0,max-content) var(--fg-status-pet-space)!important;
+  grid-template-rows:auto auto auto!important;
+  align-content:safe center!important;justify-content:safe center!important;
+  padding-block-start:.3rem!important;
+}
+#screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) #castle-table .fg-domino-table .domino-seats[data-seat-count="2"]>.extra-seat:has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(>button))>strong {
+  grid-column:1;grid-row:1;align-self:center;max-width:100%!important;
+}
+#screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) #castle-table .fg-domino-table .domino-seats[data-seat-count="2"]>.extra-seat:has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(>button))>.domino-count {
+  grid-column:1;grid-row:2;justify-self:center;
+}
+#screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) #castle-table .fg-domino-table .domino-seats[data-seat-count="2"]>.extra-seat:has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(>button))>.domino-score {
+  grid-column:1;grid-row:3;justify-self:center;
+}
+#screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) #castle-table .fg-domino-table .domino-seats[data-seat-count="2"]>.extra-seat:has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(>button))>.studio-pet[data-local-pet][data-team="poke-smiley"] {
+  position:static!important; grid-column:2;grid-row:1/4;
+  width:var(--fg-status-pet-space)!important;height:var(--fg-status-pet-space)!important;
+  min-width:0;min-height:0;max-width:none;max-height:none;
+  align-self:center;justify-self:center;margin:0!important;
+}
+@media(max-width:600px),(max-height:500px) and (max-width:1023px) {
+  #screen-game:not([data-wide-mascots]):not([data-piece-type^="lantern"]) #castle-table .fg-domino-table .domino-seats[data-seat-count="2"]>.extra-seat:has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(>button)) {
+    --fg-status-pet-physical:40px;
+  }
+}
+
+
+/* Roomy non-cash strategy seats: same outer box and existing first grid
+   row, with content-sized name/token row and physical free-mascot reset
+   anchor together. The seated placeholder does not control floating
+   portrait drag, animation or persisted position. Do not apply to paid,
+   multiple or compact mascots or to later cash/status variants. */
+@media(min-width:951px) and (min-height:551px) and (hover:hover) and (pointer:fine) {
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total)) {
+    grid-template-columns:minmax(0,max-content) 42px!important;
+    justify-content:safe center!important;
+  }
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total))>.disc-player {
+    width:fit-content;max-width:100%;justify-self:center;
+    justify-content:safe center;
+  }
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total))>.studio-pet[data-local-pet][data-team="poke-smiley"] {
+    width:100%!important;justify-self:center;justify-content:center;
+  }
+}
+
+
+/* Compact two-player non-cash strategy seat: the free local floating portrait
+   is physically 40px. Keep the full reset anchor inside the central group.
+   Landscape uses adjacent intrinsic tracks; portrait stacks the row and
+   portrait to avoid shrinking the name/token inside a narrow left rail.
+   No board, outer seat, token, drag, paid, wide or multi-seat geometry changes. */
+@media(max-width:600px),(max-height:500px) and (max-width:1023px) {
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table[data-seat-count="2"] .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total)):not(:has(>:not(.disc-player,.studio-pet))) {
+    grid-template-columns:minmax(0,max-content) 40px!important;
+    grid-template-rows:auto!important;
+    align-content:safe center!important;justify-content:safe center!important;
+  }
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table[data-seat-count="2"] .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total)):not(:has(>:not(.disc-player,.studio-pet)))>.disc-player {
+    width:fit-content;max-width:100%;justify-self:center;
+    justify-content:safe center;
+  }
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table[data-seat-count="2"] .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total)):not(:has(>:not(.disc-player,.studio-pet)))>.studio-pet[data-local-pet][data-team="poke-smiley"] {
+    width:40px!important;height:40px!important;
+    min-width:40px;min-height:40px;max-width:40px;max-height:40px;
+    justify-self:center;justify-content:center;
+  }
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table[data-seat-count="2"] .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total)):not(:has(>:not(.disc-player,.studio-pet)))>.studio-pet[data-local-pet][data-team="poke-smiley"]>.seat-portrait {
+    width:40px!important;height:40px!important;
+    min-width:40px;min-height:40px;max-width:40px;max-height:40px;
+  }
+}
+@media(max-width:600px) and (orientation:portrait) {
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table[data-seat-count="2"] .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total)):not(:has(>:not(.disc-player,.studio-pet))) {
+    grid-template-columns:minmax(0,max-content)!important;
+    grid-template-rows:auto 40px!important;
+  }
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table[data-seat-count="2"] .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total)):not(:has(>:not(.disc-player,.studio-pet)))>.disc-player {
+    grid-column:1;grid-row:1;
+  }
+  #screen-game:is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="reversi"],[data-piece-type="connect4"],[data-piece-type="battleship"],[data-piece-type="go"]):not([data-wide-mascots]) .fg-board-table[data-seat-count="2"] .fg-table-seat.studio-seat:has(>.disc-player):has(>.studio-pet[data-local-pet][data-team="poke-smiley"]):not(:has(.fg-cash-total)):not(:has(>:not(.disc-player,.studio-pet)))>.studio-pet[data-local-pet][data-team="poke-smiley"] {
+    grid-column:1;grid-row:2;
+  }
+}
