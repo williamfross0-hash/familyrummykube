@@ -224,8 +224,11 @@
     gameState.players.forEach((p,i)=>{
       const box=cardElement(roster,'div','','special-seat');box.dataset.backOwner=p.id;
       const pts=v.score[i]+(bull && gameState.status==='playing'?v.table.points[i]:0);
-      cardElement(box,'strong',p.name+' · '+pts);
-      cardElement(box,'small',bull?(isHost||p===me?p.rack.length:p.rackCount)+' cards'+(v.table.ready[i]?' ✓':''):'4 cards');
+      const status=cardElement(box,'div','','special-seat-status');
+      const label=cardElement(status,'strong',p.name+' · '+pts);
+      // Opening peeks are simultaneous; turnIndex is only a scheduling cursor until all are ready.
+      if(!bull && gameState.status==='playing' && v.table.ready.every(Boolean) && i===gameState.turnIndex) label.setAttribute('aria-current','true');
+      cardElement(status,'small',bull?(isHost||p===me?p.rack.length:p.rackCount)+' cards'+(v.table.ready[i]?' ✓':''):'4 cards');
       if(!bull && i!==mine && click('target',i+'-0')) {
         slots.forEach(j=>cardElement(box,'button',String(j+1),'castle-action').onclick=click('target',i+'-'+j));
       }

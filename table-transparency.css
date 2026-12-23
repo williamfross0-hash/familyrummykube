@@ -116,3 +116,87 @@
   color:#745100!important;
   font-weight:800!important;
 }
+
+/* Shared-board status seats can also live inside the action dock (Atelier /
+   Family editions). Clear these known layout shells irrespective of ancestry;
+   do not clear their board cells, cards, racks, pieces or action buttons. */
+#screen-game#screen-game :is(.fg-board-table,.fg-board-field,.fg-seat-list,
+  .fg-table-seats,.fg-board-table .fg-table-seat),
+#screen-game#screen-game #card-hand-dock .at-table :is(.at-stage:not(.at-preview),
+  .at-side,.at-seat-status,.at-team-role,.at-agent-count) {
+  background:transparent!important;
+  border-color:transparent!important;
+  border-image:none!important;
+  outline:none!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+/* Compact status overlay is physically separate from the full-height slot;
+   preserve owner/team/score and existing interactive takeover button. */
+#screen-game .fg-table-seat > .at-seat-status {
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.3em;
+  width:max-content;max-width:100%;min-width:0;justify-self:center;align-self:center;
+  text-align:center;overflow-wrap:anywhere;
+}
+#screen-game .at-seat-status > :is(.at-seat-name,.at-seat-score,.at-team-role),
+#screen-game .at-agent-count {
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
+#screen-game#screen-game .at-codenames [data-team="red"] :is(.at-team-role),
+#screen-game#screen-game .at-codenames .at-agent-count[data-team="red"] {color:#ffd0cc!important}
+#screen-game#screen-game .at-codenames [data-team="blue"] :is(.at-team-role),
+#screen-game#screen-game .at-codenames .at-agent-count[data-team="blue"] {color:#cce7ff!important}
+/* All adopted strategy/word rows already receive aria-current on the outer
+   shared seat; emphasize their actual name instead of restoring a frame. */
+#screen-game#screen-game .fg-table-seat[aria-current="true"] >
+  :is(.at-seat-status,.disc-player,.word-seat-summary,.candy-seat,.extra-seat) > strong,
+#screen-game#screen-game .at-seats > [data-fg-status-current] > .at-seat-name {
+  color:#fff33c!important;font-weight:700!important;
+  text-shadow:0 1px 2px #000,0 0 3px #000!important;
+}
+
+/* Scrabble adopts the word-side report into its right rail. The wrapper is
+   not the physical bag/rack/board; keep those child artifacts untouched. */
+#screen-game#screen-game .fg-board-table .fg-rail-tools.word-side {
+  background:transparent!important;border-color:transparent!important;
+  border-image:none!important;outline:none!important;box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+#screen-game .fg-rail-tools.word-side > :is(b,strong,small),
+#screen-game .fg-rail-tools.word-side .word-bag-display > strong {
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
+/* Specialty games: the compact name/count status moves independently of its
+   won/drafted cards, target-choice buttons and physical table/pile artwork.
+   Reproduce the original two-row name/count sizing inside this wrapper. */
+#screen-game#screen-game .special-seat:has(> .special-seat-status) {
+  grid-template-rows:auto;
+}
+#screen-game#screen-game .special-seat-status {
+  display:grid;grid-template-rows:minmax(2.3em,auto) minmax(1.15em,auto);
+  gap:.15rem;align-content:start;justify-self:center;width:max-content;
+  min-width:0;max-width:100%;
+  background:transparent!important;border-color:transparent!important;
+  border-image:none!important;outline:none!important;box-shadow:none!important;
+}
+#screen-game#screen-game .special-seat-status > :is(strong,small) {
+  display:block;font-size:.74rem;line-height:1.15;overflow-wrap:anywhere;
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
+#screen-game#screen-game .special-seat-status > strong {align-self:center}
+#screen-game#screen-game .special-seat-status > strong[aria-current="true"] {
+  color:#fff33c!important;font-weight:700!important;
+  text-shadow:0 1px 2px #000,0 0 3px #000!important;
+}
+
+/* The edition and Candy Land side rails hold ordinary informational labels
+   and controls, plus distinct physical game cards/pieces. Clear only the
+   enclosing UI shell; never its descendants or the actual tabletop board. */
+#screen-game#screen-game .fg-board-table .fg-rail-tools:is(.classic-rail-controls,.candy-side) {
+  background:transparent!important;border-color:transparent!important;
+  border-image:none!important;outline:none!important;box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+#screen-game .fg-board-table .fg-rail-tools:is(.classic-rail-controls,.candy-side) > :is(h3,b,strong,p,small) {
+  text-shadow:0 1px 2px #000,0 0 3px #000;
+}
