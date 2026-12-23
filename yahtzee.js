@@ -95,6 +95,16 @@
       },points+(i===12?-8:0)+(points===50||bonus?70:0)+(i===10&&points?30:0),null,'box'+i);
     },
     render(root,me,v){const theme=current(),t=v.table,turn=gameState.turnIndex,main=cardPanel(root,'Yahtzee · '+theme[1]);main.classList.add('y-game');skin(main,theme);
+      // The printed sheet remains a physical, fixed object. Each player has
+      // an independent, name-draggable status overlay above the tray and sheet.
+      const seats=cardElement(main,'div','','y-seats');seats.setAttribute('role','region');seats.setAttribute('aria-label','Players around the table');
+      gameState.players.forEach((p,i)=>{
+        const seat=cardElement(seats,'div','','y-seat');seat.dataset.backOwner=p.id;
+        if(p.id===me.id)seat.dataset.yLocal='';
+        if(i===turn)seat.setAttribute('aria-current','true');
+        cardElement(seat,'strong',p.name);
+        cardElement(seat,'small',total(t.sheets[i])+' pts');
+      });
       const layout=cardElement(main,'div','','y-layout'),left=cardElement(layout,'div','','y-tray'),sheet=cardElement(layout,'div','','y-paper');
       const motion=FGBoardRoll.view('yahtzee',{...v,table:{serial:t.rolls?t.throwId:0,rollFrom:[],pos:[],rollActor:t.rollActor,rollPhase:t.rollPhase}},FGDice.duration);
       const choices=new Map(motion.pending?[]:v.choices.map((m,i)=>[m.target,i]));
@@ -127,7 +137,7 @@
       motion.arm();
       const roll=cardElement(left,'button',t.rolls?'Roll again':'Roll five dice','castle-action');bind(roll,'roll');
       const table=cardElement(sheet,'table'),header=table.createTHead().insertRow();cardElement(header,'th','Scorecard');
-      gameState.players.forEach((p,i)=>{const th=cardElement(header,'th',p.name);th.dataset.backOwner=p.id;if(i===turn)th.setAttribute('aria-current','true');});
+      gameState.players.forEach((p,i)=>{const th=cardElement(header,'th',p.name);if(i===turn)th.setAttribute('aria-current','true');});
       const body=table.createTBody();names.forEach((name,i)=>{const row=body.insertRow();cardElement(row,'th',name);t.sheets.forEach((a,s)=>{const cell=row.insertCell(),key='box'+i;if(s===turn&&choices.has(key)){const label=v.choices[choices.get(key)].label;bind(cardElement(cell,'button',label.split(' · ').pop()),key);}else cell.textContent=a.boxes[i]??'—';});});
       for(const [label,fn] of [['Upper bonus',a=>a.boxes.slice(0,6).reduce((n,v)=>n+(v||0),0)>=63?35:0],['Extra Yahtzees',a=>a.bonus],['Total',total]]){const row=body.insertRow();cardElement(row,'th',label);t.sheets.forEach(a=>row.insertCell().textContent=fn(a));}
       compareScorecards(sheet,table,me.id,v.id);

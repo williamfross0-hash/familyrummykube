@@ -334,7 +334,7 @@
     $('screen-game').toggleAttribute('data-wide-mascots',maxPets>1);
     const seatsByOwner=new Map();
     if(!lobby){
-      const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat,.disc-player,.at-seats > [data-back-owner],.candy-seat,.word-side > [data-back-owner],.y-paper th[data-back-owner]';
+      const seatSelector='.table-seat,.hearts-seat,.castle-panel,.skipbo-seat,.extra-seat,.special-seat,.disc-player,.at-seats > [data-back-owner],.candy-seat,.word-side > [data-back-owner],.y-seat';
       for(const marker of $('screen-game').querySelectorAll('[data-back-owner]')){
         // Board status cards own the mascot, including cards that adopt a nested player row.
         const container=marker.closest('.fg-table-seat')||marker.closest(seatSelector);

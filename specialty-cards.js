@@ -51,9 +51,12 @@
       box.dataset.backOwner=p.id;
       const collection=sushi?v.table.plates[i]:v.table.won[i];
       const points=sushi?v.score[i]:collection.reduce((n,q)=>n+queens[q][1],0);
-      cardElement(box,'strong',p.name+' · '+points+' pts','');
+      const status=cardElement(box,'div','','special-seat-status');
+      const label=cardElement(status,'strong',p.name+' · '+points+' pts','');
+      // Sushi Go! picks are simultaneous; only Sleeping Queens has a unique turn owner.
+      if(!sushi && gameState.status==='playing' && i===gameState.turnIndex) label.setAttribute('aria-current','true');
       const count=isHost||p===me?p.rack.length:p.rackCount;
-      cardElement(box,'small',count+' cards'+(sushi?(v.table.ready[i]?' · Ready':' · Picking'):(gameState.turnIndex===i?' · Turn':'')),'');
+      cardElement(status,'small',count+' cards'+(sushi?(v.table.ready[i]?' · Ready':' · Picking'):(gameState.turnIndex===i?' · Turn':'')),'');
       const row=cardElement(box,'div','','special-collection');
       if(sushi){
         const kinds=new Map();

@@ -67,8 +67,10 @@ const atelier = (() => {
         const actor=gameState.players[activeSeat];if(mode!=='codenames')el(side,'strong',actor.name+' · '+phase);
         const seats=el(side,'div','','at-seats');
         gameState.players.forEach((p,i)=>{
-          const seat=el(seats,'span',p.name+(v.table.totals?' '+v.table.totals[i]:'')+(mode==='codenames'&&p===me?' (You)':''));
+          const seat=el(seats,'span','','at-seat-status');
           seat.dataset.backOwner=p.id;
+          el(seat,'strong',p.name+(mode==='codenames'&&p===me?' (You)':''),'at-seat-name');
+          if(v.table.totals)el(seat,'small',String(v.table.totals[i]),'at-seat-score');
           if(mode==='codenames'){
             seat.classList.add('at-code-seat');seat.dataset.team=i%2===0?'red':'blue';
             el(seat,'small',(i%2===0?'Red':'Blue')+' · '+(i<2?'Spymaster':'Operative'),'at-team-role');

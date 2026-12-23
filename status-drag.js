@@ -3,7 +3,7 @@
 (() => {
   const screen=document.getElementById('screen-game');
   if(!screen)return;
-  const selector='.castle-seat-header,.table-seat,.fg-table-seat,.skipbo-seat,.hearts-seat,.uno-seat,.special-seat,.poker-seat,.extra-seat,.cp-seat,.disc-player,.candy-seat,.estate-player,.y-seat,.at-seats > [data-back-owner],.word-seat-summary,.castle-panel[data-back-owner] > h3';
+  const selector='.castle-seat-header,.table-seat,.fg-table-seat:not(:has(> .at-seat-status)),.at-seat-status,.skipbo-seat,.hearts-seat,.uno-seat,.special-seat:not(:has(> .special-seat-status)),.special-seat-status,.poker-seat,.extra-seat,.cp-seat,.disc-player,.candy-seat,.estate-player,.y-seat,.at-seats > [data-back-owner],.word-seat-summary,.castle-panel[data-back-owner] > h3';
   const nameSelector='.table-seat-name,.fg-seat-name,.castle-seat-header h3,.player-status-header strong,h3,strong,small,.fg-seat-detail,.fg-cash-total,.nn-stats';
   const inactiveSelector='button,input,select,textarea,a,summary,[role="button"],[role="img"],.counted-deck,.counted-pile,.studio-pet,.seat-portrait,[data-fg-drag],.castle-card,.rummy-tile';
   const positions=new Map();
@@ -102,6 +102,13 @@
     }
   }
   function handle(node){
+    // Atelier's renderer puts a compact label into a full-height shared board
+    // slot. Move only the text/score/role row, not its invisible seat rectangle.
+    if(node.matches('.at-seat-status')){
+      const name=node.querySelector('.at-seat-name');
+      if(name?.textContent.trim())name.setAttribute('data-fg-status-handle','');
+      return;
+    }
     if(node.matches('.at-seats > [data-back-owner],.castle-panel[data-back-owner] > h3')&&node.textContent.trim())node.setAttribute('data-fg-status-handle','');
     for(const el of node.querySelectorAll(nameSelector)){
       if(el.closest(inactiveSelector)||el.closest(selector)!==node&&el.closest('.fg-table-seat')!==node)continue;
