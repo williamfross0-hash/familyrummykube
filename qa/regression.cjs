@@ -145,4 +145,6 @@ require('./legacy-status-parts.cjs');
 require('./legacy-card-piles.cjs');
 require('./core-seat-status-drag.cjs');
 
+require('./status-content-center.cjs');
+
 require('./status-turn-hotfix.cjs');
