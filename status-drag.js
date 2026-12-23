@@ -5,7 +5,7 @@
   if(!screen)return;
   const selector='.castle-seat-header,.table-seat,.fg-table-seat:not(:has(> .at-seat-status)),.at-seat-status,.skipbo-seat,.hearts-seat,.uno-seat,.special-seat:not(:has(> .special-seat-status)),.special-seat-status,.poker-seat,.extra-seat,.cp-seat,.disc-player,.candy-seat,.estate-player,.y-seat,.at-seats > [data-back-owner],.word-seat-summary,.castle-panel[data-back-owner] > h3';
   const nameSelector='.table-seat-name,.fg-seat-name,.castle-seat-header h3,.player-status-header strong,h3,strong,small,.fg-seat-detail,.fg-cash-total,.nn-stats';
-  const inactiveSelector='button,input,select,textarea,a,summary,[role="button"],[role="img"],.counted-deck,.counted-pile,.studio-pet,.seat-portrait,[data-fg-drag],.castle-card,.rummy-tile,.fg-bill-tray,.word-rack-backs,.domino-count,.status-deck';
+  const inactiveSelector='button,input,select,textarea,a,summary,[role="button"],[role="img"],.counted-deck,.counted-pile,.studio-pet,.seat-portrait,[data-fg-drag],.castle-card,.rummy-tile,.fg-bill-tray,.word-rack-backs,.domino-count,.status-deck,.skipbo-pile,.skipbo-discards,.skipbo-stock-stack,.table-seat-card,.table-pile-back,.tile-deck,.skipbo-card,.uno-card';
   const positions=new Map();
   let scope='',gesture=null,frame=0,blocked=null;
   const desktop=()=>innerWidth>=1024&&matchMedia('(pointer:fine)').matches;
@@ -86,6 +86,24 @@
     // Keep its established grid/flex positions; translate the text groups as
     // one logical display without reparenting any grid cells or art.
     if(!node.matches('.fg-table-seat')||!node.closest('.fg-board-table')){
+      // Core card/tile seat renderers can nest their actual hand stacks in
+      // the status header; Skip-Bo also nests playable discard/stock piles.
+      // Move recognized text labels only, descending into that header (never
+      // into any physical pile). Leave the layout and click targets in place.
+      if(node.matches('.table-seat,.skipbo-seat,.uno-seat,.poker-seat')&&
+        node.querySelector('.counted-deck,.counted-pile,.status-deck,.table-seat-card,.table-pile-back,.tile-deck,.skipbo-pile,.skipbo-discards,.skipbo-stock-stack,.castle-card,.skipbo-card,.uno-card,.domino-count,.domino-piece,.rummy-tile')){
+        const labels=[];
+        function collect(parent){
+          for(const child of parent.children){
+            if(child.matches(inactiveSelector))continue;
+            if(child.matches('.player-status-header,.table-seat-name')&&child.querySelector(inactiveSelector)){collect(child);continue;}
+            if(child.matches(nameSelector)&&!child.querySelector(inactiveSelector))labels.push(child);
+            else if(child.matches('.player-status-header'))collect(child);
+          }
+        }
+        collect(node);
+        return labels;
+      }
       // Legacy card and domino seats also combine physical counted stacks
       // with status text. Their groups use the same independent motion.
       const row=node.matches('.extra-seat,.hearts-seat')?node:

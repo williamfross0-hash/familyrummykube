@@ -26,6 +26,31 @@ function registerTable(id, config) {
   } else cardElement(panel,'p',config.rules);
   $('help-panel-howto').after(panel);
 }
+// Public tabletop inventory: draw count and already-public discard top only.
+function paintExtraCardPile(node,mode,label,g) {
+  if(!['thirtyone','ninetynine','kingscorners'].includes(mode))return false;
+  if(mode==='ninetynine'&&/^Total · \d+$/.test(label)){node.classList.add('fg-extra-public-info');return true;}
+  if(/^Stock · \d+$/.test(label)&&Number.isInteger(g.stockCount)&&g.stockCount>=0){
+    node.textContent='';node.classList.add('fg-extra-public-pile');
+    const stock=renderCountedDeck(node,'Stock',g.stockCount);
+    stock.classList.add('fg-public-pile');
+    cardElement(stock,'span',label,'fg-pile-count-compact');
+    return true;
+  }
+  if(mode!=='kingscorners'&&label.startsWith('Discard · ')){
+    const top=g.discard.at(-1);
+    const face=top&&FGPublicCardFace(fgName(top),'fg-extra-discard-face');
+    if(!face){node.classList.add('fg-extra-public-pile');return true;} // No phantom card when empty.
+    node.textContent='';node.classList.add('fg-extra-public-pile');
+    cardElement(node,'span',label,'fg-phone-pile-text');
+    const visual=cardElement(node,'span','','fg-extra-discard-visual');
+    cardElement(visual,'span','Discard');
+    face.setAttribute('aria-label','Discard top '+fgName(top));
+    visual.append(face);
+    return true;
+  }
+  return false;
+}
 function tableDeal(g,count) {
   for (const p of gameState.players) p.rack=g.stock.splice(0,count);
 }
@@ -163,7 +188,8 @@ function paintDomino(el, tile, player) {
     },true);
     for(const [key,label,style,art] of targets) {
       const i=g.choices.findIndex(m=>m.target===key && key!=null && m.card==null);
-      const node=cardElement(board,active && i>=0?'button':'span',label,'extra-cell');
+      const inventoryCell=['thirtyone','ninetynine','kingscorners'].includes(gameState.mode)&&/^(Stock|Discard) · /.test(label);
+      const node=cardElement(board,active && i>=0?'button':inventoryCell?'div':'span',label,'extra-cell');
       if(key!=null)node.dataset.dropTarget=String(key);
       if(style) node.classList.add(style);
       if(memory){
@@ -186,6 +212,7 @@ function paintDomino(el, tile, player) {
         pile.dataset.stack=count===0?'empty':count===1?'single':'many';
         pile.setAttribute('aria-label',count+' face-down dominoes available');
       }
+      paintExtraCardPile(node,gameState.mode,label,g);
       if(active && i>=0){node.onclick=()=>submit(i);node.title=g.choices[i].label;}
       if(active&&gameState.mode==='kingscorners'&&key!=null){
         const legal=g.choices.flatMap((m,i)=>Array.isArray(m.target)&&m.target[0]===key?[{to:m.target[1],i}]:[]);
@@ -967,7 +994,7 @@ function chickenFootLayout(t) {
   registerTable('ninetynine',{name:'Ninety-Nine',min:2,max:8,deck:52,
     rules:'Three lives each. Play one card and draw. An ace adds one, a four holds, a ten subtracts ten (floor zero), and a king sets 99. Other face cards add ten. If every play exceeds 99, lose a life and reset the total. Last player standing wins.',
     start(g){tableDeal(g,3);g.public.total=0;g.public.lives=players().map(()=>3);g.phase='Keep the total at or below 99';},
-    board:v=>[[null,'Total · '+v.table.total+(v.discard.length?' · '+fgName(v.discard[0]):'')]],
+    board:v=>[[null,'Stock · '+v.stockCount],[null,'Total · '+v.table.total],[null,'Discard · '+(v.discard.length?fgName(v.discard[0]):'Empty')]],
     moves(g,s,r,add){const t=g.public;let legal=false;
       for(const c of r){const n=rank(c),total=n===13?99:n===10?Math.max(0,t.total-10):t.total+(n===4?0:Math.min(10,n));if(total>99)continue;
         legal=true;add(fgName(c)+' → '+total,()=>{fgRemove(r,[c]);g.discard.push(c);t.total=total;

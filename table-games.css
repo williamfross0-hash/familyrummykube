@@ -948,3 +948,26 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
  #screen-game[data-piece-type="spades"] #castle-table .fg-ranked-play{min-width:0;max-width:100%}
  #screen-game[data-piece-type="spades"] #castle-table .fg-ranked-play>small{font-size:.68rem;line-height:1.05}
 }
+
+/* Public stock and discard faces stay on the felt, not inside a decorative
+   information box. Existing compact pile labels remain in phone layouts. */
+#screen-game#screen-game .extra-board > .extra-cell.fg-extra-public-pile {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:0;width:auto;height:auto;min-height:0;gap:.25rem;
+  background:transparent!important;border-color:transparent!important;
+  outline:none!important;box-shadow:none!important;
+}
+/* Ninety-Nine's running total is text, not a physical tabletop object. */
+#screen-game#screen-game .extra-board > .extra-cell.fg-extra-public-info {
+  background:transparent!important;border-color:transparent!important;
+  outline:none!important;box-shadow:none!important;text-shadow:0 1px 2px #000;
+}
+#screen-game .fg-extra-public-pile .fg-extra-discard-visual {
+  display:flex;flex-direction:column;align-items:center;gap:.15rem;
+}
+#screen-game .fg-extra-public-pile .fg-public-pile {margin:0}
+#screen-game .fg-extra-public-pile .fg-extra-discard-face {margin:0}
+@media(max-width:700px){
+  #screen-game .fg-extra-public-pile .fg-extra-discard-visual {display:none}
+  #screen-game .fg-extra-public-pile .fg-phone-pile-text {display:inline}
+}
