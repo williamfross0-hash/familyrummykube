@@ -1,0 +1,127 @@
+// Actual table-games renderer with deterministic DOM and public snapshots.
+// Only registration UI and card drawing helpers are stubbed.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=n=>fs.readFileSync(path.resolve(__dirname,'..',n),'utf8');
+const matchesSimple=(n,s)=>{
+  if(s==='.fg-table-seat:not(:has(> .at-seat-status))')return n.classes.has('fg-table-seat')&&!n.children.some(x=>x.classes.has('at-seat-status'));
+  if(s.includes(' > ')){const [parent,child]=s.split(' > ');return !!n.parentElement&&matchesSimple(n,child)&&matchesSimple(n.parentElement,parent)}
+  const attr=s.match(/\[([^\]=]+)(?:="([^"]+)")?\]/g)||[];
+  for(const a of attr){const [,k,v]=a.match(/\[([^\]=]+)(?:="([^"]+)")?\]/);const val=n.getAttribute(k);if(val===null||(v!==undefined&&val!==v))return false;}
+  const rest=s.replace(/\[[^\]]+\]/g,'');
+  const id=rest.match(/#([\w-]+)/);if(id&&n.id!==id[1])return false;
+  const cls=[...rest.matchAll(/\.([\w-]+)/g)];if(cls.some(c=>!n.classes.has(c[1])))return false;
+  const tag=rest.match(/^[a-z][\w-]*/i);return !tag||n.tagName.toLowerCase()===tag[0].toLowerCase();
+};
+class Node {
+  constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.classes=new Set();this.text='';this.css={};this.style={setProperty:(k,v)=>this.css[k]=String(v),removeProperty:k=>delete this.css[k]};this.rect={left:0,top:0,width:0,height:0};this.currentCSSZoom=1;
+    this.classList={add:(...c)=>c.forEach(x=>this.classes.add(x)),contains:c=>this.classes.has(c),remove:c=>this.classes.delete(c)};}
+  set className(s){this.classes=new Set(s.split(/\s+/).filter(Boolean))}
+  get className(){return [...this.classes].join(' ')}
+  set textContent(x){this.text=String(x);this.children=[]}
+  get textContent(){return this.text+this.children.map(x=>x.textContent).join('')}
+  get childElementCount(){return this.children.length}
+  get firstElementChild(){return this.children[0]}
+  get offsetWidth(){return this.rect.width}
+  append(...ns){for(const n of ns){n.remove();n.parentElement=this;this.children.push(n)}}
+  prepend(n){n.remove();n.parentElement=this;this.children.unshift(n)}
+  replaceChildren(...ns){this.children=[];this.text='';this.append(...ns)}
+  before(n){const p=this.parentElement,i=p.children.indexOf(this);n.remove();p.children.splice(i,0,n);n.parentElement=p;}
+  addEventListener(){}
+  remove(){if(this.parentElement)this.parentElement.children=this.parentElement.children.filter(x=>x!==this);this.parentElement=null}
+  setAttribute(k,v){this.attrs[k]=String(v)}
+  getAttribute(k){if(k.startsWith('data-')){const q=k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase());return this.dataset[q]!==undefined?String(this.dataset[q]):this.attrs[k]??null}return this.attrs[k]??null}
+  removeAttribute(k){delete this.attrs[k]}
+  matches(s){return s.split(',').some(q=>matchesSimple(this,q.trim()))}
+  closest(s){return this.matches(s)?this:this.parentElement?.closest(s)||null}
+  contains(n){return n===this||this.children.some(x=>x.contains(n))}
+  querySelectorAll(s){return this.children.flatMap(x=>[...(x.matches(s)?[x]:[]),...x.querySelectorAll(s)])}
+  querySelector(s){return this.querySelectorAll(s)[0]||null}
+  getBoundingClientRect(){let {left,top,width,height}=this.rect;for(let n=this;n;n=n.parentElement){left+=parseFloat(n.css['--fg-status-x'])||0;top+=parseFloat(n.css['--fg-status-y'])||0;}return {left,top,width,height,right:left+width,bottom:top+height}}
+}
+const source=read('table-games.js');
+function fixture(mode,stockCount,discard,host=false){
+  const root=new Node('div'),status=new Node('span');
+  const cardElement=(p,t,v,c)=>{const n=new Node(t);n.textContent=v??'';n.className=c||'';p.append(n);return n};
+  const players=[{id:'me',name:'Player',connected:true,rack:[{rank:2,suit:0,id:'card'}]},{id:'opp',name:'Opponent',connected:true,rackCount:3,rack:[{rank:3,suit:0,id:'opp-3'},{rank:5,suit:1,id:'opp-5'},{rank:7,suit:2,id:'opp-7'}]}];
+  const view={id:1,hand:1,turn:1,choices:[],phase:'Play',stockCount,discard,table:{total:19,lives:[3,3],piles:Array.from({length:8},()=>[])},score:[0,0]};
+  const model={id:1,hand:1,turn:1,phase:mode==='thirtyone'?'Draw or knock':mode==='ninetynine'?'Keep the total at or below 99':'Choose a card or pile',stock:Array.from({length:stockCount},(_,i)=>({rank:8+i%4,suit:i%4,id:'hidden-'+i})),discard:[...discard],score:[0,0],public:view.table,knocker:null,selected:null,passes:0};
+  const gameState={mode,status:'playing',players,turnIndex:1,family:host?model:view};
+  const fmt=c=>String(({14:'A',13:'K',12:'Q',11:'J'})[c.rank]||c.rank)+['♣','♦','♥','♠'][c.suit];
+  const renderCountedDeck=(parent,label,count)=>{
+    const wrapper=cardElement(parent,'div','','counted-pile');cardElement(wrapper,'span',label);
+    const back=cardElement(wrapper,'span','','counted-deck'+(!count?' empty':''));back.setAttribute('role','img');
+    back.setAttribute('aria-label',label+': '+count+' face-down cards');cardElement(back,'span',count,'deck-count');return wrapper;
+  };
+  const FGPublicCardFace=(label,cls)=>{const n=new Node('span');n.className='castle-card '+cls;n.setAttribute('aria-label',label);n.dataset.card=label;return n};
+  const ctx=vm.createContext({gameState,isHost:host,isHostDisconnected:false,cardElement,renderCountedDeck,FGPublicCardFace,fgName:fmt,fgNames:r=>r.map(fmt).join(' '),
+    cardPanel:(parent,label)=>{const p=cardElement(parent,'section','','castle-panel');cardElement(p,'h3',label);return p},
+    $:id=>id==='castle-table'?root:status,
+    familyGames:{},GAME_MODES:{},startKids(){},fgMoves(){},fgView(){},renderFamily(){},
+    fgNext:s=>(s+1)%players.length,fgLow:c=>c.rank===14?1:c.rank,fgRemove(r,cards){for(const c of cards)r.splice(r.indexOf(c),1)},castleSuits:['♣','♦','♥','♠']});
+  // Registration builds menu/help UI, not the tabletop. Replace just this UI
+  // function; run the unmodified actual rules registration and renderFamily.
+  const start=source.indexOf('function registerTable('),end=source.indexOf('// Public tabletop inventory',start);
+  const fallback=source.indexOf('function tableDeal(',start);
+  vm.runInContext(source.slice(0,start)+'function registerTable(id,config){tableGames.set(id,config)}\n'+source.slice(end<0?fallback:end),ctx);
+  vm.runInContext('renderFamily(gameState.players[0])',ctx);
+  return {root,view,gameState,ctx,model};
+}
+for(const mode of ['thirtyone','ninetynine','kingscorners']){
+  for(const [count,discard] of [[40,[{rank:13,suit:2,id:'shown'}]],[1,[{rank:2,suit:1,id:'shown'}]],[0,[]]]){
+    const {root,view}=fixture(mode,count,discard);
+    const board=root.querySelector('.extra-board'),piles=board.querySelectorAll('.fg-extra-public-pile');
+    const stock=board.querySelector('.counted-deck');
+    assert(stock,mode+' physical stock must exist even when empty');
+    assert.equal(stock.querySelector('.deck-count').textContent,String(count),mode);
+    assert.equal(stock.getAttribute('aria-label'),'Stock: '+count+' face-down cards');
+    assert.equal(stock.closest('.fg-public-pile').querySelector('.fg-pile-count-compact').textContent,'Stock · '+count);
+    assert.equal(stock.dataset.backOwner,undefined,'global stock must not become a player mascot anchor');
+    if(mode!=='kingscorners'){
+      const face=board.querySelector('.fg-extra-discard-face');
+      if(discard.length){assert(face,mode+' physical discard top');assert.equal(face.getAttribute('aria-label'),'Discard top '+(count===40?'K♥':'2♦'));assert(board.querySelector('.fg-phone-pile-text'))}
+      else assert.equal(face,null,'no phantom discard face');
+    }
+    if(mode==='ninetynine')assert.equal(board.querySelector('.fg-extra-public-info')?.textContent,'Total · 19');
+    if(mode==='kingscorners')assert.equal(board.querySelectorAll('.extra-cell').length,9,'preserve eight legal pile cells and central stock');
+    assert.equal(view.stockCount,count);assert.deepEqual(view.discard,discard,'public snapshot unchanged');
+  }
+}
+
+// Host-authoritative moves and viewer redaction: exercise original registered
+// rule callbacks and original fgView, then render every post-move snapshot.
+for(const mode of ['thirtyone','ninetynine','kingscorners']){
+  const {root,ctx,model,gameState}=fixture(mode,3,[{rank:13,suit:2,id:'old-public'}],true);
+  function publicState(seat){return vm.runInContext('fgView('+seat+')',ctx)}
+  // Use the actual model; the guest sees only a public stock count and one
+  // visible discard, never the stock array or any of its card identities.
+  const before=publicState(0);
+  assert.equal(before.stockCount,3);
+  assert.equal(before.discard[0].id,'old-public');
+  assert.equal(before.choices.length,0);
+  assert(!JSON.stringify(before).includes('hidden-'));
+  assert(!Object.prototype.hasOwnProperty.call(before,'stock'));
+  const moves=vm.runInContext('fgMoves(1)',ctx);
+  const selected=moves.find(m=>mode==='thirtyone'?m.label==='Draw from stock':mode==='ninetynine'?m.card==='opp-3':m.label==='Draw and end turn');
+  assert(selected,mode+' expected legal move');
+  selected.run();
+  assert.equal(model.stock.length,2,mode+' stock decremented');
+  if(mode==='thirtyone'){
+    assert.equal(gameState.players[1].rack.length,4);
+    const discardMove=vm.runInContext('fgMoves(1)',ctx).find(m=>m.card==='opp-3');
+    assert(discardMove);discardMove.run();
+  }
+  const after=publicState(1);assert.equal(after.stockCount,2);
+  assert(!JSON.stringify(after).includes('hidden-'));
+  if(mode==='kingscorners')assert.equal(after.discard[0].id,'old-public');
+  else assert.equal(after.discard[0].id,'opp-3');
+  if(mode==='ninetynine')assert.equal(after.table.total,22);
+  vm.runInContext('renderFamily(gameState.players[1])',ctx);
+  const board=root.querySelector('.extra-board');
+  assert.equal(board.querySelector('.counted-deck').querySelector('.deck-count').textContent,'2');
+  if(mode!=='kingscorners')assert.equal(board.querySelector('.fg-extra-discard-face').getAttribute('aria-label'),'Discard top 3♣');
+  if(mode==='kingscorners')assert.equal(board.querySelectorAll('.extra-cell').length,9);
+}
+console.log('PASS 3 actual host-rule move transitions: stock draw, discard replacement, Ninety-Nine total update and Kings in the Corners draw-and-end-turn, with private stock redaction.');
+
+const css=read('table-games.css');assert.match(css,/\.fg-extra-public-pile\s*\{[^}]*background:transparent!important/);assert.match(css,/@media\(max-width:700px\)\{\s*#screen-game \.fg-extra-public-pile \.fg-extra-discard-visual \{display:none\}/);
+console.log('PASS 9 actual renderer scenarios: physical public inventory and empty stock, discard face and phone labels, no concealed identity, no state mutation. Real-browser geometry/visual QA required.');

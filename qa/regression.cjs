@@ -142,3 +142,5 @@ require('./yahtzee-status-drag.cjs');
 require('./specialty-active.cjs');
 require('./shared-board-status-drag.cjs');
 require('./legacy-status-parts.cjs');
+require('./legacy-card-piles.cjs');
+require('./core-seat-status-drag.cjs');
