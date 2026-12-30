@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Games · Frog repair review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#20382e;color:#fff5de;font:15px system-ui}main{max-width:1200px;margin:auto;padding:16px}h1{font-size:1.4rem;margin:0 0 8px}p{margin:0 0 14px}header{display:flex;align-items:center;flex-wrap:wrap;gap:12px}select{font:inherit;padding:6px;color:#20382e;background:#fff5de;border-radius:5px}#stage{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}figure{margin:0;min-width:0;text-align:center;max-width:100%}figcaption{font-weight:650;margin:0 0 5px}.art{display:grid;place-items:center;width:min(var(--size),calc(100vw - 40px));aspect-ratio:1/1;background:var(--bg);border:1px solid #c2ad7a;border-radius:8px;overflow:hidden}.art img{width:100%;height:100%;object-fit:contain}.status{font-size:11px;overflow-wrap:anywhere;max-width:var(--size);margin:5px auto}#stage{--size:358px;--bg:#fff5de}
+</style></head><body><main>
+<h1>Puddle Philharmonic · Frog 6 and 7 repair comparison</h1>
+<p>Compare the unchanged native animation, a conditional repair study and original transparent artwork. This diagnostic makes no profile, mapping, purchase or game changes.</p>
+<header><label>Rank <select id="rank"><option value="6">6 · Harp</option><option value="7">7 · Timpani</option></select></label>
+<label>Size <select id="mode"><option value="game">Game (358px)</option><option value="thumb">Compact (73px)</option></select></label>
+<label>Background <select id="bg"><option value="#fff5de">Cream</option><option value="#233545">Dark</option><option value="#ffffff">White</option></select></label>
+<label><input type="checkbox" id="pause"> Pause (original static reference)</label></header>
+<section id="stage" aria-label="Side-by-side animation comparison">
+<figure><figcaption>Original native</figcaption><div class="art"><img id="old" alt="Original native artwork"></div><p class="status" id="old-status" role="status"></p></figure>
+<figure><figcaption>Repair study Rig 155 — HOLD</figcaption><div class="art"><img id="new" alt="Unapproved repair study"></div><p class="status" id="new-status" role="status"></p></figure>
+<figure><figcaption>Original static artwork</figcaption><div class="art"><img id="poster" alt="Original transparent reference"></div><p class="status" id="poster-status" role="status"></p></figure>
+</section></main>
+<script>
+(()=>{'use strict';
+const rank=document.querySelector('#rank'),mode=document.querySelector('#mode'),bg=document.querySelector('#bg'),pause=document.querySelector('#pause'),stage=document.querySelector('#stage');
+const old=document.querySelector('#old'),candidate=document.querySelector('#new'),poster=document.querySelector('#poster');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)'),visible=new Map();let suspended=false;
+const set=(el,url)=>{if(el.getAttribute('src')!==url)el.src=url};
+const still=()=> 'deck-art/studio/frog/f'+rank.value+'.webp';
+function render(){
+ const r=rank.value,m=mode.value;if(!['6','7'].includes(r)||!['game','thumb'].includes(m))return;
+ stage.style.setProperty('--size',m==='game'?'358px':'73px');stage.style.setProperty('--bg',bg.value);
+ const enabled=!pause.checked&&!document.hidden&&!suspended&&!reduce.matches;
+ set(poster,still());
+ for(const [el,path] of [[old,'living-actions/native/frog-'+r+'-'+m+'.webp'],[candidate,'qa-art/frogs/frog-'+r+'-'+m+'.webp?v=rig155-frog-review']]){
+  set(el,enabled&&visible.get(el)?path:still());
+ }
+}
+for(const el of [old,candidate,poster]){const status=document.querySelector('#'+el.id+'-status');const label=()=>status.textContent=(el.complete&&el.naturalWidth?el.naturalWidth+'×'+el.naturalHeight:'Loading')+' · '+(el.getAttribute('src')||'');el.addEventListener('load',label);el.addEventListener('error',()=>{status.textContent='Unable to load · '+el.getAttribute('src')});}
+const observer=new IntersectionObserver(entries=>{for(const e of entries)visible.set(e.target,e.isIntersecting);render()});
+observer.observe(old);observer.observe(candidate);
+for(const el of [rank,mode,bg,pause])el.addEventListener('change',render);
+document.addEventListener('visibilitychange',render);reduce.addEventListener('change',render);
+window.addEventListener('pagehide',()=>{suspended=true;render()});window.addEventListener('pageshow',()=>{suspended=false;render()});render();
+})();
+</script></body></html>

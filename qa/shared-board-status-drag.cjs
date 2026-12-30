@@ -51,7 +51,7 @@ function fixture(mode,count,viewer){
     const board=place(node(null,'div','actual-board'),410,60,890,890),word=mode==='scrabble',sequence=mode==='sequence',disc=['checkers','go','chess'].includes(mode);
     const rows=(word||disc||sequence)?state.players.map((p,i)=>{
       const row=node(null,'div',word?'word-seat-summary':sequence?'extra-seat':'disc-player');row.dataset.backOwner=p.id;
-      if(disc)node(row,'span','disc-piece','');
+      if(disc){const indicator=node(row,'span',mode==='go'?'disc-piece':'strategy-artwork fg-cutout','');indicator.setAttribute('aria-hidden','true');}
       node(row,'strong','',p.name);
       if(word){node(row,'small','','10 pts');node(row,'small','','Rack · 7');
         if(i!==viewer){const backs=node(row,'div','word-rack-backs');for(let j=0;j<7;j++)node(backs,'span','word-tile-back');}
@@ -71,6 +71,7 @@ function fixture(mode,count,viewer){
         label.querySelectorAll('small').forEach((n,j)=>place(n,24,y+23+j*15,100,14));
         const backs=label.querySelector('.word-rack-backs');if(backs){place(backs,175,y+6,160,38);[...backs.children].forEach((n,j)=>place(n,175+20*j,y+6,18,30));}
       }else if(sequence){place(label.querySelector('.counted-deck'),180,y+6,100,35);}
+      else if(disc){place(label.querySelector('.disc-piece,.strategy-artwork'),12,y+5,36,36);place(label.children.at(-1),24,y+26,70,16);}
       else if(!disc){
         const detail=s.querySelector('.fg-seat-detail');place(detail,20,y+35,130,18);
         const cash=s.querySelector('.fg-cash-total');if(cash)place(cash,170,y+6,90,22);
@@ -93,15 +94,16 @@ for(const mode of ['monopoly','life','scrabble','checkers','chess','go','sequenc
     const name=target.querySelector('strong'),nameBefore=name.getBoundingClientRect();
     const word=mode==='scrabble',sequence=mode==='sequence',disc=['checkers','chess','go'].includes(mode),money=['monopoly','life'].includes(mode);
     const moving=(word||sequence)?[...target.querySelector('.word-seat-summary,.extra-seat').children].filter(n=>n.matches('strong,small')):
-      disc?[target.querySelector('.disc-player')]:[...target.children].filter(n=>n.matches('.fg-seat-name,.fg-seat-detail,.fg-cash-total'));
-    const fixed=[target,board,...seats.filter(s=>s!==target),...target.querySelectorAll('.fg-bill-tray,.fg-bill-stack,.word-rack-backs,.word-tile-back,.counted-deck,.studio-pet,.seat-portrait')];
+      disc?[...target.querySelector('.disc-player').children].filter(n=>n.matches('strong,span')&&!n.matches('.strategy-artwork,.disc-piece,.fg-cutout')):[...target.children].filter(n=>n.matches('.fg-seat-name,.fg-seat-detail,.fg-cash-total'));
+    const fixed=[target,board,...seats.filter(s=>s!==target),...target.querySelectorAll('.fg-bill-tray,.fg-bill-stack,.word-rack-backs,.word-tile-back,.counted-deck,.studio-pet,.seat-portrait,.disc-piece,.strategy-artwork')];
     const originalFixed=fixed.map(n=>n.getBoundingClientRect()),originalMoving=moving.map(n=>n.getBoundingClientRect());
     const event=(t,x,y)=>({target:t,isPrimary:true,button:0,pointerId:1,clientX:x,clientY:y,preventDefault(){},stopPropagation(){this.stopped=true}});
-    for(const physical of target.querySelectorAll('.fg-bill-stack,.fg-bill-tray small,.word-tile-back,.counted-deck,.seat-portrait')){
+    for(const physical of target.querySelectorAll('.fg-bill-stack,.fg-bill-tray small,.word-tile-back,.counted-deck,.seat-portrait,.disc-piece,.strategy-artwork')){
       assert.equal(physical.getAttribute('data-fg-status-handle'),null);
       const e=event(physical,100,100);listeners.get('pointerdown')(e);assert(!e.stopped,'physical art must not start status drag');
     }
     if(money)for(const qty of target.querySelector('.fg-bill-tray').querySelectorAll('small'))assert.equal(qty.getAttribute('data-fg-status-handle'),null,'bill quantity is not status handle');
+    if(disc)assert.equal(moving[1].getAttribute('data-fg-status-handle'),'','plain turn/count span is draggable');
     const e=event(name,nameBefore.left+5,nameBefore.top+5);listeners.get('pointerdown')(e);assert(e.stopped);
     listeners.get('pointermove')(event(name,1750,900));listeners.get('pointerup')(event(name,1750,900));
     assert(name.getBoundingClientRect().left>1500&&name.getBoundingClientRect().top>800);

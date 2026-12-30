@@ -145,4 +145,23 @@ require('./legacy-status-parts.cjs');
 require('./legacy-card-piles.cjs');
 require('./core-seat-status-drag.cjs');
 
+// Scoped portal and public tabletop inventory regressions; browser geometry still required.
+require('./status-portal-geometry.cjs');
+require('./sequence-public-piles.cjs');
+require('./board-responsive-rails.cjs');
+require('./public-trick-and-sevens.cjs');
+require('./strategy-edge-coordinates.cjs');
+require('./cribbage-roster.cjs');
+require('./domino-public-yard.cjs');
+require('./skipbo-fit.cjs');
+require('./skipbo-landscape-fit.cjs');
+require('./skipbo-status-hit.cjs');
+require('./uno-roster-fit.cjs');
+require('./uno-compact-landscape.cjs');
+require('./chicken-foot-fit.cjs');
+require('./chicken-foot-safe-floor.cjs');
+require('./chicken-foot-portrait.cjs');
+require('./estate-picker-compact.cjs');
+
+require('./status-content-center.cjs');
 require('./status-turn-hotfix.cjs');

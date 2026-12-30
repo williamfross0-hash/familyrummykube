@@ -971,3 +971,234 @@ button.extra-cell,button.domino-piece{outline:2px solid #ffdb73;cursor:pointer}
   #screen-game .fg-extra-public-pile .fg-extra-discard-visual {display:none}
   #screen-game .fg-extra-public-pile .fg-phone-pile-text {display:inline}
 }
+
+/* Sequence: public automatic-draw stock and actual last discard in the
+   existing side rail; never take a square from the 100-space board. */
+#screen-game .fg-sequence-info > .fg-sequence-inventory {
+  display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;
+  width:100%;gap:.25rem .5rem;min-width:0;
+}
+#screen-game .fg-sequence-inventory > .fg-extra-public-pile {
+  display:flex;flex-direction:column;align-items:center;min-width:0;max-width:100%;
+  background:transparent;border:0;box-shadow:none;
+}
+
+/* Sevens and Knock-Out Whist: show only cards that have actually become public.
+   The Sevens columns correspond to ranks (ace low); an unstarted suit stays empty. */
+#screen-game[data-piece-type="sevens"] .fg-sevens-board{
+ display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:.25rem;align-content:center;
+ flex:1 1 auto;min-height:0;min-width:0;width:100%;
+}
+#screen-game[data-piece-type="sevens"] .fg-sevens-row{
+ display:grid;grid-template-columns:1.3rem minmax(0,1fr);align-items:center;gap:.25rem;min-height:0;
+}
+#screen-game[data-piece-type="sevens"] .fg-sevens-suit{font-size:1.15rem;text-align:center}
+#screen-game[data-piece-type="sevens"] .fg-sevens-ranks{
+ display:grid;grid-template-columns:repeat(13,minmax(0,1fr));align-items:center;justify-items:center;
+ min-width:0;min-height:0;gap:clamp(1px,.25vw,4px);
+}
+#screen-game[data-piece-type="sevens"] .fg-sevens-face{
+ margin:0!important;max-width:100%!important;min-width:0!important;pointer-events:none;
+}
+#screen-game[data-piece-type="sevens"] .fg-sevens-empty{grid-column:1/-1;text-align:center}
+#screen-game[data-piece-type="knockoutwhist"] .fg-knockout-board{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;flex:1 1 auto;min-width:0;min-height:0;
+}
+#screen-game[data-piece-type="knockoutwhist"] .fg-knockout-trick{
+ display:flex;align-items:flex-start;justify-content:center;gap:clamp(2px,.8vw,12px);width:100%;min-width:0;
+}
+#screen-game[data-piece-type="knockoutwhist"] .fg-knockout-play{
+ display:flex;flex-direction:column;align-items:center;gap:.2rem;min-width:0;max-width:calc(100% / 7);
+ text-align:center;overflow-wrap:anywhere;
+}
+#screen-game[data-piece-type="knockoutwhist"] .fg-knockout-face{margin:0!important;max-width:100%!important;min-width:0!important;pointer-events:none}
+#screen-game[data-piece-type="knockoutwhist"] .fg-whist-taken{
+ grid-column:1/-1;grid-row:auto;display:flex;flex-direction:column;align-items:center;min-width:0;
+}
+#screen-game[data-piece-type="knockoutwhist"] .fg-whist-taken .fg-pile-count-compact{white-space:nowrap}
+/* Rig184 isolated thirty-one / ninety-nine action accessibility.
+   Preserve the original fixed outer dock and physical card/pile dimensions.
+   Header and sort share one row; on short landscape controls share the hand row. */
+#screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel {
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto;align-content:start;align-items:center;
+  gap:.12rem .5rem;min-height:0!important;
+}
+#screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>h3 {
+  grid-column:1;grid-row:1;min-width:0;margin:0!important;
+}
+#screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>.fg-hand-sorts {
+  grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0!important;
+}
+#screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>.dock-cards {
+  grid-column:1/-1;grid-row:2;margin-block:0!important;
+}
+#screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>.dock-details {
+  grid-column:1/-1;grid-row:3;min-width:0;margin:0!important;
+}
+@media (max-height:550px) and (orientation:landscape) {
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel {
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>.dock-cards {grid-column:1;grid-row:2}
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>.dock-details {grid-column:2;grid-row:2}
+}
+/* Keep the rack at its existing physical dimensions and avoid grid stretch. */
+#screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>.dock-cards {
+  justify-self:start;align-self:center;min-width:0;
+}
+/* A short outer dock can still have room beside, rather than below, the hand.
+   On narrow portrait limit to action phases (three cards); other phases preserve rack. */
+@media(min-width:1200px), (max-width:359px) and (orientation:portrait) {
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel:has(>.dock-details .castle-action) {
+   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel:has(>.dock-details .castle-action)>.dock-cards {grid-column:1;grid-row:2}
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel:has(>.dock-details .castle-action)>.dock-details {grid-column:2;grid-row:2}
+}
+@media(min-width:1200px) {
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel {
+   grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>.dock-cards {grid-column:1;grid-row:2}
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) #card-hand-dock .stable-card-panel>.dock-details {grid-column:2;grid-row:2}
+}
+/* Rig186: keep the complete Thirty-One draw choice group visible at 320px.
+   Full-width heading reduces line wrapping; sort stays above the unchanged rack.
+   The action column spans the sort/rack rows; no card or pile sizing changes. */
+@media (max-width:359px) and (orientation:portrait) {
+ #screen-game#screen-game[data-piece-type="thirtyone"] #card-hand-dock .stable-card-panel:has(>.dock-details .castle-action) {
+  grid-template-rows:auto auto auto;gap:.12rem .35rem;
+ }
+ #screen-game#screen-game[data-piece-type="thirtyone"] #card-hand-dock .stable-card-panel:has(>.dock-details .castle-action)>h3 {
+  grid-column:1/-1;grid-row:1;
+ }
+ #screen-game#screen-game[data-piece-type="thirtyone"] #card-hand-dock .stable-card-panel:has(>.dock-details .castle-action)>.fg-hand-sorts {
+  grid-column:1;grid-row:2;justify-self:start;
+ }
+ #screen-game#screen-game[data-piece-type="thirtyone"] #card-hand-dock .stable-card-panel:has(>.dock-details .castle-action)>.dock-cards {
+  grid-column:1;grid-row:3;align-self:start;
+ }
+ #screen-game#screen-game[data-piece-type="thirtyone"] #card-hand-dock .stable-card-panel:has(>.dock-details .castle-action)>.dock-details {
+  grid-column:2;grid-row:2/4;align-self:start;
+ }
+}
+/* Rig187: release unused vertical status reservations, not artwork.
+   Keep column widths, card/pile sizes and equal seat content/mascot space.
+   Never suppress a nonempty action. Short landscape needs its own pass. */
+@media (orientation:portrait), (min-height:551px) {
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table {
+   justify-content:flex-start!important;
+   gap:.15rem!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.fg-stable-extra-seats {
+   row-gap:.2rem!important;margin-block:.15rem!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.fg-stable-extra-seats>.extra-seat {
+   grid-template-rows:minmax(2.1em,auto) auto auto auto;
+   gap:.1rem!important;min-height:0!important;block-size:auto!important;
+   padding-block-end:.1rem!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-name {
+   height:auto!important;min-height:2.1em;overflow-wrap:anywhere;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-stats {
+   grid-template-rows:none;grid-auto-rows:auto;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>:is(.nn-hand,.nn-seat-action) {
+   height:auto!important;min-height:0;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-seat-action:empty {
+   display:none;
+ }
+}
+/* Rig188 number-game tablet/phone table-only reflow. Maintain all art
+   caps, equally sized status slots and all nonempty reconnect actions. */
+@media(max-width:950px) {
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table {
+   justify-content:flex-start!important;gap:2px!important;padding-block:2px!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>h3 {
+   margin:0!important;padding:0!important;min-height:0!important;min-block-size:0!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.fg-stable-extra-seats {
+   row-gap:2px!important;margin-block:0!important;grid-auto-rows:1fr;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.fg-stable-extra-seats>.extra-seat {
+   grid-template-rows:minmax(2.1em,auto) auto auto auto;
+   gap:1px!important;min-height:0!important;block-size:auto!important;padding-block-end:0!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.fg-stable-extra-seats:not(:has(.studio-pet))>.extra-seat {
+   padding-block-start:1px!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-name {
+   height:auto!important;min-height:2.1em;overflow-wrap:anywhere;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-stats {
+   grid-template-rows:none;grid-auto-rows:auto;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>:is(.nn-hand,.nn-seat-action) {
+   height:auto!important;min-height:0;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-seat-action:empty {display:none}
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.extra-board {
+   margin:0!important;gap:2px!important;min-block-size:0!important;padding:0!important;
+ }
+}
+@media(max-width:950px) and (max-height:550px) and (orientation:landscape) {
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table {
+   display:grid!important;grid-template-columns:minmax(0,1fr) minmax(108px,26%);grid-template-rows:auto auto;
+   align-content:start;align-items:center;justify-items:center;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>h3 {grid-column:1/-1;grid-row:1}
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.fg-stable-extra-seats {
+   grid-column:1;grid-row:2;width:100%;column-gap:2px!important;grid-template-columns:repeat(var(--nn-compact-columns),minmax(0,1fr));
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.extra-board {
+   grid-column:2;grid-row:2;align-self:center;max-width:100%;
+ }
+}
+/* Rig188 short landscape: give each unscaled hand back a dedicated
+   horizontal cell; status text remains separate and centered inside a
+   uniform seat. Public stock and discard sit side by side, total below. */
+@media(max-width:950px) and (max-height:550px) and (orientation:landscape) {
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.fg-stable-extra-seats>.extra-seat {
+   grid-template-columns:minmax(36px,.85fr) minmax(0,1.6fr);
+   grid-template-rows:auto auto auto;align-content:center;column-gap:2px!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-hand {
+   grid-column:1;grid-row:1/3;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-name {
+   grid-column:2;grid-row:1;min-height:0!important;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-stats {
+   grid-column:2;grid-row:2;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table .extra-seat>.nn-seat-action {
+   grid-column:1/-1;grid-row:3;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.extra-board {
+   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;align-items:center;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.extra-board>.fg-extra-public-pile {
+   width:100%!important;min-width:0!important;padding:0!important;max-width:none!important;white-space:normal!important;overflow-wrap:anywhere;
+ }
+ #screen-game#screen-game:is([data-piece-type="thirtyone"],[data-piece-type="ninetynine"]) .fg-expanded-card-table>.extra-board>.fg-extra-public-info {
+   grid-column:1/-1;grid-row:2;width:100%!important;min-width:0!important;min-block-size:0!important;
+ }
+}
+
+/* Rig189 568x320 Ninety-Nine only: free the last nine pixels from
+   duplicate inventory text and total padding; never alter art size. */
+@media (max-width:700px) and (max-height:550px) and (orientation:landscape) {
+ #screen-game#screen-game[data-piece-type="ninetynine"] .fg-expanded-card-table>.extra-board>.fg-extra-public-pile {
+   gap:0!important;line-height:1.05;
+ }
+ #screen-game#screen-game[data-piece-type="ninetynine"] .fg-expanded-card-table>.extra-board>.fg-extra-public-info {
+   padding-block:0!important;line-height:1.05;min-height:0!important;
+ }
+ #screen-game#screen-game[data-piece-type="ninetynine"] .fg-expanded-card-table>.extra-board {
+   row-gap:0!important;
+ }
+}

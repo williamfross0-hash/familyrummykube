@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data:;connect-src 'none';object-src 'none';frame-src 'none';form-action 'none'">
+<title>Rig180 isolated wider cash status QA — not a game</title>
+<link rel="stylesheet" href="table-games.css"><link rel="stylesheet" href="shop-studio.css"><link rel="stylesheet" href="monopoly.css"><link rel="stylesheet" href="life.css"><link rel="stylesheet" href="shared-board.css"><link rel="stylesheet" href="stable-controls.css"><link rel="stylesheet" href="board-left-layout.css"><link rel="stylesheet" href="active-turn.css"><link rel="stylesheet" href="display-fit.css"><link rel="stylesheet" href="table-transparency.css"><link rel="stylesheet" href="status-content-center.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#124334;color:#fff4de;font:14px/1.15 system-ui;overflow:hidden}
+#screen-game{position:relative;width:100vw;height:100dvh;overflow:hidden}
+#screen-game>header{height:76px;display:flex;align-items:center;justify-content:center;font-size:12px;border-bottom:1px solid #b9ad80}
+#screen-game .estate-stage{height:100%;min-height:0;container-type:size}
+#screen-game:has(.probe-hint) .estate-board{background:#cec29e;--estate-dark:#664f42;--estate-light:#f5e8bf}
+.estate-token{background:#c97033;color:#fff;display:inline-grid;place-items:center;border-radius:100%}
+.probe-hint{color:#53391c;font:700 14px Georgia;grid-area:2/2/-2/-2;place-self:center}
+#card-hand-dock{background:#1b3c30}
+</style></head><body>
+<div id="screen-game"><header>ISOLATED broader cash status fixture — not gameplay</header><main id="tabletop-area"><div id="castle-table"></div></main><div id="card-hand-dock" hidden></div><span id="turn-status-text" hidden></span></div>
+<script src="shared-board.js"></script><script src="status-cash-wide-pointer-slice.js"></script><script>
+const $=id=>document.getElementById(id),screen=$('screen-game');
+let gameState={status:'playing',mode:'life',players:[],turnIndex:0,code:'isolated-a'},myPlayerId='local';
+const isHost=false,defaultPet='poke-smiley',dlg={open:false},wallet={stillMascot:true};let activePet='poke-smiley';
+const myPets=()=>[activePet],displayedPets=x=>x;
+const node=(tag,text,cls)=>{let el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;};
+const paintMascot=(el,pet)=>{if(el.dataset.pet===pet)return;el.dataset.pet=pet;const img=document.createElement('img');img.alt='';img.src='poke-smiley.webp';el.replaceChildren(img)}; // exact free mascot path/IMG element as shop-studio.js; other pets not tested
+const mascotName=()=> 'Synthetic portrait';
+const tables={};function registerTable(mode,data){tables[mode]=data}
+function registerBoardShop({themes}){return ()=>themes[0]}
+const cartoonById=new Map(),paintCartoonBoard=()=>false,isHostDisconnected=false,sendAction=()=>{throw Error('Fixture is independent, no gameplay submit')};
+function cardElement(parent,tag,txt,cls){const e=node(tag,txt,cls);parent.append(e);return e}
+let panelCount=0;
+function cardPanel(root,title){const dest=panelCount++===0?root:$('card-hand-dock');const e=cardElement(dest,'section','','castle-panel stable-card-panel');cardElement(e,'h3',title);return e;}
+function fixture(mode,count,late,baseline,room){
+ // Separate HTML navigations select exact baseline/candidate before render. No runtime CSS toggle.
+ gameState.mode=mode;gameState.code=room||'isolated-a';screen.dataset.pieceType=mode;
+ gameState.players=Array.from({length:count},(_,i)=>({id:i?'bot'+i:'local',name:i?(i===1?'Aunt Clara (Bot)':'Bot '+i):'Player1'}));
+ const root=$('castle-table');root.replaceChildren();$('card-hand-dock').replaceChildren();panelCount=0;
+ if(new URLSearchParams(location.search).get('runtime')==='1'){
+   $('card-hand-dock').hidden=false;
+   const per=f=>Array.from({length:count},(_,i)=>typeof f==='function'?f(i):f),balance=per(i=>mode==='life'?(late?242000+i*7319:100000+i*25000):late?1387+i*113:1500+i*100);
+   const t=mode==='life'?{piece:per(i=>i),pos:per(i=>late?31:3),balance,salary:per(25000),job:per('Work'),home:per(!!late),partner:per(!!late),child:per(!!late),spin:4,serial:0}:{piece:per(i=>i),pos:per(i=>i?32:9),money:balance,out:per(false),jail:per(0),owner:Array(40).fill(null),level:Array(40).fill(0),mortgage:Array(40).fill(false),dice:[],serial:0};
+   tables[mode].render(root,gameState.players[0],{id:'isolated',turn:1,phase:mode==='life'?'Spin':'Roll dice',table:t,choices:[{label:mode==='life'?'Spin':'Roll dice'}]});
+ }else{
+
+ const main=node('div','','estate-game '+(mode==='life'?'life-game':'')),layout=node('div','','estate-layout'),stage=node('div','','estate-stage'),board=node('div','','estate-board '+(mode==='life'?'life-board':''));root.append(main);main.append(layout);layout.append(stage);stage.append(board);
+ board.append(node('span',mode+' fixture board','probe-hint'));
+ const bal=Array.from({length:count},(_,i)=>mode==='life'?(late?242000+i*7319:100000+i*25000):late?1387+i*113:1500+i*100);
+ const detail=i=>mode==='life'?(late?'32 · Work $25k · Home · Partner · Child · Retired':'4 · Work $25k'):(i?'Park Place':'Cedar St');
+ FGBoardTable.surround(stage,board,gameState.players,0,0,(el,i)=>{const token=node('span','',mode==='life'?'estate-token life-token':'estate-token');el.append(token);FGBoardTable.token(token,mode==='life'?'life-photo/milestones.webp':'estate-art/miniatures-0.webp',mode==='life'?32+i:i,8,mode==='life'?5:4)},bal,mode==='life'?[100000,50000,20000,10000,5000,1000,500,100,50,20,10,5,1]:[500,100,50,20,10,5,1],{detail});
+ }
+ const local=screen.querySelector('.fg-table-seat[data-local-seat]');local.classList.add('studio-seat');local.dataset.seatPets='1';local.style.setProperty('--seat-pet-count','1');const b=node('span','','studio-pet');b.dataset.localPet='';b.dataset.team=activePet;b.dataset.count='1';b.dataset.motion='still';const p=node('span','','seat-portrait');paintMascot(p,activePet);b.append(p);local.append(b);
+ if(typeof syncLocalMascots==='function')syncLocalMascots();
+}
+function cashSnap(){
+ const rr=e=>{let r=e?.getBoundingClientRect();return r?[r.x,r.y,r.width,r.height]:null};
+ const paintRect=(el)=>{
+  const r=rr(el),style=getComputedStyle(el),sx=r[2]/(el.offsetWidth||r[2]),sy=r[3]/(el.offsetHeight||r[3]);
+  let left=0,right=0,top=0,bottom=0;
+  for(const sh of style.boxShadow.match(/(?:[^,(]|\([^)]*\))+/g)||[]){
+   if(sh.includes('inset'))continue;
+   const values=[...sh.matchAll(/(-?[0-9.]+)px/g)].map(m=>+m[1]);
+   if(values.length<2)continue;
+   const [x,y,blur=0,spread=0]=values,extent=blur+spread;
+   left=Math.max(left,(-x+extent)*sx);right=Math.max(right,(x+extent)*sx);
+   top=Math.max(top,(-y+extent)*sy);bottom=Math.max(bottom,(y+extent)*sy);
+  }
+  return [r[0]-left,r[1]-top,r[2]+left+right,r[3]+top+bottom];
+ };
+ const inkRects=el=>{const range=document.createRange();range.selectNodeContents(el);return [...range.getClientRects()].map(r=>[r.x,r.y,r.width,r.height]);};
+ const visible=e=>e?.getClientRects().length&&getComputedStyle(e).display!=='none';
+ const seats=[...screen.querySelectorAll('.fg-table-seat')].map(e=>{
+  const r=rr(e),p=e.querySelector('.studio-pet>.seat-portrait'),text=[...e.querySelectorAll(':scope>.fg-seat-name,:scope>.fg-cash-total,:scope>.fg-seat-detail,:scope>.fg-bill-tray')].filter(visible).map(c=>({rect:rr(c),name:c.className,text:c.textContent,ink:inkRects(c),scroll:[c.scrollWidth,c.clientWidth,c.scrollHeight,c.clientHeight]}));
+  const bills=[...e.querySelectorAll('.fg-bill-stack')].filter(visible).map(c=>({rect:rr(c),text:c.textContent,ratio:getComputedStyle(c).aspectRatio,paint:paintRect(c),shadow:getComputedStyle(c).boxShadow,scroll:[c.scrollWidth,c.clientWidth,c.scrollHeight,c.clientHeight]})),style=getComputedStyle(e),tok=e.querySelector('.estate-token');
+  const boxes=[...text.filter(c=>c.rect[2]>0&&c.rect[3]>0).map(x=>x.rect),...bills.map(x=>x.rect),...(p?[rr(p)]:[])];
+  return {rect:r,p:rr(p),text,bills,token:rr(tok),tokenReady:tok?.classList.contains('fg-cutout'),nameText:rr(e.querySelector('.fg-seat-name>strong')),grid:style.gridTemplateColumns,rows:style.gridTemplateRows,scroll:[e.scrollWidth,e.clientWidth,e.scrollHeight,e.clientHeight],nativeScrollbar:[e.offsetWidth-e.clientWidth-parseFloat(style.borderLeftWidth)-parseFloat(style.borderRightWidth),e.offsetHeight-e.clientHeight-parseFloat(style.borderTopWidth)-parseFloat(style.borderBottomWidth)],bg:style.backgroundColor,border:style.borderColor,shadow:style.boxShadow,local:e.hasAttribute('data-local-seat'),union:[Math.min(...boxes.map(b=>b[0])),Math.min(...boxes.map(b=>b[1])),Math.max(...boxes.map(b=>b[0]+b[2])),Math.max(...boxes.map(b=>b[1]+b[3]))]};
+ });
+ const float=document.querySelector('.fg-local-mascot');
+ return {viewport:[innerWidth,innerHeight],screen:rr(screen),rail:rr(screen.querySelector('.fg-seat-list')),board:rr(screen.querySelector('.estate-board')),screenScroll:[screen.scrollWidth,screen.scrollHeight],bodyScroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],seats,floating:rr(float),imageDecoded:!!float?.querySelector('img')?.naturalWidth,ghost:[...document.querySelectorAll('[data-fg-status-ghost]')].map(rr)};
+}
+window.cashSnap=cashSnap;
+window.fixture=fixture;
+</script><script src="table-pieces.js"></script><script src="monopoly.js"></script><script src="life.js"></script><script src="status-cash-wide-mascot-slice.js"></script><script src="status-drag.js"></script><script>const pars=new URLSearchParams(location.search),mode=pars.get('mode')||'life',count=Number(pars.get('count')||2),late=pars.get('late')==='1',scale=Number(pars.get('scale')||1);
+if(scale!==1){screen.dataset.fgDisplayFit='';screen.style.setProperty('--fg-display-scale',String(scale))}
+if(pars.has('header'))screen.querySelector('header').style.height=Number(pars.get('header'))+'px';
+fixture(mode,count,late,false);
+window.firstDom=cashSnap();requestAnimationFrame(()=>window.firstRaf=cashSnap());</script></body></html>

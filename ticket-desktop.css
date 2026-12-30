@@ -1,0 +1,103 @@
+/* Isolated Ticket desktop rail candidate; no shared/cross-game layout changes. */
+@media (min-width: 900px) and (min-height: 600px) {
+  #screen-game #card-hand-dock > .at-table.at-ticket .fg-board-table {
+    grid-template-columns: minmax(100px, 0.65fr) minmax(0, 3.5fr) minmax(250px, 1.5fr);
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools {
+    padding: 6px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools .at-head {
+    font-size: 13px;
+    line-height: 1.25;
+    min-height: 0;
+    padding: 3px;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools > strong {
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools .at-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools .at-controls > button.castle-action {
+    width: 100%;
+    min-height: 60px;
+    margin: 0;
+    padding: 4px 6px;
+    font-size: 13px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: normal;
+  }
+  /* Stable hit targets: include disabled tray buttons so legal-state changes
+     do not resize or reorder the visible card rows. Retain authored graphics. */
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools .at-controls label > select {
+    box-sizing: border-box;
+    min-height: 60px;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools .ed-tray > button.ed-token {
+    box-sizing: border-box;
+    min-width: 60px;
+    min-height: 60px;
+  }
+}
+
+/* Narrow tall desktop only: preserve widths and action/select targets, but
+   budget less tray-row height after natural train-card hand growth.
+   All targets must still pass the rendered 44px gate at actual display fit. */
+@media (min-width: 900px) and (max-width: 1000px) and (min-height: 900px) {
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools .ed-tray > button.ed-token {
+    min-height: 52px;
+  }
+}
+
+/* Eight-or-more train cards, shorter narrow-tall desktop only.
+   The authored market/rack headings take their own row rather than
+   consuming one token slot. Keep every card and destination visible. */
+@media (min-width: 900px) and (max-width: 1000px) and (min-height: 900px) and (max-height: 973px) {
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools:has(> .ed-tray + .ed-tray > button.ed-token:nth-of-type(8)) .ed-tray {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(60px, 1fr));
+    gap: 3px;
+    margin: 2px 0;
+    align-items: stretch;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools:has(> .ed-tray + .ed-tray > button.ed-token:nth-of-type(8)) .ed-tray > strong {
+    grid-column: 1 / -1;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools:has(> .ed-tray + .ed-tray > button.ed-token:nth-of-type(8)) .ed-tray > button.ed-token {
+    min-height: 48px;
+    width: 100%;
+    margin: 0;
+    padding: 3px 2px;
+    font-size: 13px;
+    line-height: 1.2;
+    overflow-wrap: normal;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools:has(> .ed-tray + .ed-tray > button.ed-token:nth-of-type(8)) .at-controls label > select,
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools:has(> .ed-tray + .ed-tray > button.ed-token:nth-of-type(8)) .at-controls > button.castle-action {
+    min-height: 48px;
+  }
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools:has(> .ed-tray + .ed-tray > button.ed-token:nth-of-type(8)) > p,
+  #screen-game #card-hand-dock > .at-table.at-ticket .at-side.fg-rail-tools:has(> .ed-tray + .ed-tray > button.ed-token:nth-of-type(8)) .at-controls > label {
+    margin: 2px 0;
+  }
+}
+
+/* Separate desktop-only experiment; not part of 391d.
+   Ticket map's existing viewBox is 600x390, and authored SVG border is 3px.
+   Size the outer box to the largest aspect-correct content rectangle fitting
+   the field. Keep the map's coordinates, graphics, labels, border, and rail. */
+@media (min-width: 900px) and (min-height: 600px) {
+  #screen-game #card-hand-dock > .at-table.at-ticket .fg-board-field > .at-map {
+    box-sizing: border-box;
+    width: min(100cqw, calc((100cqh - 6px) * 600 / 390 + 6px));
+    height: min(100cqh, calc((100cqw - 6px) * 390 / 600 + 6px));
+    max-width: 100%;
+    max-height: 100%;
+  }
+}

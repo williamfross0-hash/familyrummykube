@@ -121,7 +121,7 @@
     }
     SHOP_CARD_BACKS.push(back);
     const rankArt = Object.fromEntries(ranks.map((rank, i) => [rank, {
-      name:captions[i], motion:'portrait', picture:directory + 'f' + (i+1) + '.webp'
+      name:captions[i], motion:'portrait', picture:directory + 'f' + (i+1) + (key==='frog'&&(i===5||i===6)?'-rig157':'') + '.webp'
     }]));
     SHOP_CARD_FACES.push({id, name, cost:500, rankArt});
   }

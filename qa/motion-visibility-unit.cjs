@@ -111,10 +111,11 @@ for(const name of Object.keys(f.nativeInfo).filter(k=>k.includes('-back-'))){
   const mode=compact?'thumb':'game', timing=f.nativeInfo[name][mode];
   assert.equal(actor.dataset.frameAsset,name);assert.equal(actor.dataset.backScene,num);
   assert.equal(actor.dataset.livingRank,undefined);assert.equal(actor.style.objectFit,'cover');
-  assert.equal(actor.src,'living-actions/stills/'+name+'.webp'+(name==='frog-back-9'?'?v=rig64-repairs':''));
-  io([intersect(actor,true)]);assert(actor.src.endsWith(name+'-'+mode+'.webp?v='+(name==='frog-back-9'?'rig64-repairs':'rig49')));
+  if(name==='toast-back-5'||name==='toast-back-13')assert.equal(actor.dataset.livingAction,'paired-source-pupil-gaze');
+  assert.equal(actor.src,name==='toast-back-13'?'deck-art/studio/toast/b13.webp':name==='toast-back-5'?'deck-art/studio/toast/b5.webp':'living-actions/stills/'+name+'.webp'+(name==='frog-back-9'?'?v=rig64-repairs':''));
+  io([intersect(actor,true)]);assert(actor.src.endsWith(name+'-'+mode+'.webp?v='+(name==='toast-back-13'?'rig125-toast13-gaze':name==='toast-back-5'?'rig123-toast-gaze':name==='frog-back-9'?'rig64-repairs':'rig49')));
   assert.equal(Number(actor.dataset.cycleMs),timing[1]);assert.equal(Number(actor.dataset.frameCount),timing[0]);
-  io([intersect(actor,false)]);assert.equal(actor.src,'living-actions/stills/'+name+'.webp'+(name==='frog-back-9'?'?v=rig64-repairs':''));
+  io([intersect(actor,false)]);assert.equal(actor.src,name==='toast-back-13'?'deck-art/studio/toast/b13.webp':name==='toast-back-5'?'deck-art/studio/toast/b5.webp':'living-actions/stills/'+name+'.webp'+(name==='frog-back-9'?'?v=rig64-repairs':''));
  }
 }
 console.log('PASS all 13 Orchid static paths, native portrait back mapping and visibility');

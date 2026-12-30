@@ -11,15 +11,23 @@
 <h2 style="font-size:1rem">Compact card backs</h2><section id="shop-cardbacks-grid" class="thumb-stage" aria-label="Compact renderer diagnostic"></section><div id="thumb-readout" class="readout" aria-label="Compact render measurements"></div><div id="environment" class="diagnostic-note"></div>
 <dialog id="design-preview" aria-labelledby="preview-title"><header><h2 id="preview-title">Game-size preview</h2><button id="close" type="button">Close</button></header><section class="preview-felt" aria-label="Sample table"></section><footer><button id="game-prev" type="button" aria-label="Previous design">←</button><span id="game-selection" role="status"></span><button id="game-next" type="button" aria-label="Next design">→</button><div id="game-readout" class="readout" aria-label="Game render measurements"></div></footer></dialog>
 </main>
-<script src="living-set-motion.js?v=rig92-holiday-repairs"></script><script src="legacy-back-gate.js?v=rig92-sunrise-ready"></script>
+<script src="living-set-motion.js?v=rig125-toast13-native"></script><script src="legacy-back-gate.js?v=rig139-cross-mode-poster"></script>
 <script>
 'use strict';
 const groups={
-  'sunrise-final':{id:'bubble-sub',title:'Glowing Sunrises — final 18 eligible',ranks:[28,29,30,32,35,36,37,38,39,41,43,45,47,48,49,50,51,52]},
-  sunrise:{id:'bubble-sub',title:'Glowing Sunrises — all native',ranks:[1,2,3,4,5,6,8,9,10,11,13,14,15,16,17,19,20,21,23,24,25,27,28,29,30,32,35,36,37,38,39,41,43,45,47,48,49,50,51,52]},
+  'sunrise-final':{id:'bubble-sub',title:'Glowing Sunrises — final 25 native',ranks:[28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52]},
+  sunrise:{id:'bubble-sub',title:'Glowing Sunrises — all native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52]},
   cabins:{id:'christmas-cabins',title:'Christmas Cabins — native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
   saints:{id:'catholic-saints',title:'Catholic Saints — native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
   lighthouse:{id:'rocky-coast-light',title:'Lighthouses — native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12]},
+  thanksgiving:{id:'thanksgiving-scenes',title:'Thanksgiving — native backs',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'new-year':{id:'new-year-scenes',title:'Midnight Celebrations — native backs',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'valentine':{id:'valentine-scenes',title:'Valentine’s Day Scenes — native backs',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'st-patrick':{id:'st-patrick-scenes',title:'St Patrick’s Day Scenes — native backs',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'easter':{id:'easter-scenes',title:'Easter Scenes — native backs',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'independence':{id:'independence-scenes',title:'Independence Day Scenes — native backs',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'memorial':{id:'memorial-scenes',title:'Memorial Day Scenes — native backs',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'labor':{id:'labor-scenes',title:'Labor Day Scenes — native backs',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
   fireworks:{id:'midnight-fireworks',title:'Fireworks — native',ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]}
 };
 const $=id=>document.getElementById(id),coll=$('collection'),rank=$('rank'),count=$('count'),compact=$('shop-cardbacks-grid'),dialog=$('design-preview'),game=dialog.querySelector('.preview-felt'),reduce=matchMedia('(prefers-reduced-motion: reduce)');

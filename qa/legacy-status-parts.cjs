@@ -58,18 +58,23 @@ function fixture(mode,kind){
       const row=node(seat||table,'div',kind==='hearts'?'hearts-seat':kind==='craps'?'cp-seat':'extra-seat','',{left:x+2,top:y+2,width:230,height:210});
       row.dataset.backOwner=p.id;if(seat)seat.dataset.backOwner=p.id;
       (seat||row).setAttribute('aria-current',String(i===1));
-      const name=node(row,'strong',kind==='card'?'nn-name':'',p.name,{left:x+20,top:y+15,width:90,height:22});
-      const stats=node(row,kind==='card'?'div':'small',kind==='card'?'nn-stats':kind==='domino'?'domino-score':'','Cards: 5',{left:x+20,top:y+kindHeight(kind),width:90,height:20});
+      // Actual public Hearts DOM: header contains status-deck and strong
+      // table-seat-name; live-play phase and score are separate direct siblings.
+      const header=kind==='hearts'?node(row,'div','player-status-header','',{left:x+10,top:y+10,width:215,height:35}):row;
+      const name=node(header,'strong',kind==='card'?'nn-name':kind==='hearts'?'table-seat-name':'',p.name,{left:x+20,top:y+15,width:90,height:22});
+      const phase=kind==='hearts'?node(row,'div','live-play','Choosing',{left:x+20,top:y+40,width:90,height:14}):null;
+      const stats=node(row,kind==='card'?'div':'small',kind==='card'?'nn-stats':kind==='domino'?'domino-score':'','Cards: 5',{left:x+20,top:y+(phase?58:kindHeight(kind)),width:90,height:20});
       let physical=null;
       if(kind==='domino')physical=node(row,'span','domino-count','5',{left:x+30,top:y+44,width:60,height:95});
       else if(kind!=='craps'){
-        const hand=node(row,'div',kind==='hearts'?'status-deck':kind==='card'?'nn-hand':'counted-pile','',{left:x+115,top:y+44,width:100,height:144});
-        physical=node(hand,'span','counted-deck','5',{left:x+115,top:y+44,width:100,height:144});
+        const hand=node(header,'div',kind==='hearts'?'status-deck':kind==='card'?'nn-hand':'counted-pile','',{left:x+115,top:y+44,width:100,height:144});
+        const pile=kind==='hearts'?node(hand,'div','counted-pile','',{left:x+115,top:y+44,width:100,height:144}):hand;
+        physical=node(pile,'span','counted-deck','5',{left:x+115,top:y+44,width:100,height:144});
         physical.setAttribute('role','img');
       }
       const mascot=node(row,'span','studio-pet','Mascot',{left:x+160,top:y+5,width:30,height:30});
       const control=node(row,'button','takeover','Take over',{left:x+160,top:y+180,width:55,height:20});
-      return {seat:seat||row,row,name,stats,physical,mascot,control};
+      return {seat:seat||row,row,header,name,phase,stats,physical,mascot,control};
     });
   }
   function kindHeight(kind){return kind==='domino'?145:40}
@@ -82,7 +87,7 @@ const event=(target,x,y)=>({target,isPrimary:true,button:0,pointerId:1,clientX:x
 for(const [mode,kind] of [['thirtyone','card'],['ninetynine','card'],['germanwhist','card'],['sevens','card'],['knockoutwhist','card'],['idoubtit','card'],['kingscorners','card'],['drawdominoes','domino'],['bergen','domino'],['chickenfoot','domino'],['mexicantrain','domino'],['sequence','sequence'],['hearts','hearts'],['spades','hearts'],['euchre','hearts'],['durak','hearts'],['craps','craps']]){
   const {seats,stock,state,render,listeners,restore,compact}=fixture(mode,kind);
   const [local,opp]=seats;
-  const original={name:rect(opp.name),stats:rect(opp.stats),seat:rect(opp.seat),stock:rect(stock),local:rect(local.seat),mascot:rect(opp.mascot),control:rect(opp.control),physical:opp.physical&&rect(opp.physical)};
+  const original={name:rect(opp.name),stats:rect(opp.stats),phase:opp.phase&&rect(opp.phase),header:rect(opp.header),seat:rect(opp.seat),stock:rect(stock),local:rect(local.seat),mascot:rect(opp.mascot),control:rect(opp.control),physical:opp.physical&&rect(opp.physical)};
   if(opp.physical){
     const p=event(opp.physical,original.physical.left+5,original.physical.top+5);listeners.get('pointerdown')(p);assert.equal(p.stopped,undefined,mode+' physical piece must not activate status drag');
   }
@@ -92,6 +97,14 @@ for(const [mode,kind] of [['thirtyone','card'],['ninetynine','card'],['germanwhi
   assert(nameMoved.left>1600&&nameMoved.top>650,mode+' name reachable far right');
   assert.equal(nameMoved.left-original.name.left,statsMoved.left-original.stats.left,mode+' status parts move coherently');
   assert.equal(nameMoved.top-original.name.top,statsMoved.top-original.stats.top,mode);
+  if(opp.phase){
+    assert.equal(rect(opp.phase).left-original.phase.left,nameMoved.left-original.name.left,mode+' phase moves with name');
+    assert.equal(rect(opp.phase).top-original.phase.top,nameMoved.top-original.name.top,mode+' phase moves with name');
+    assert.deepEqual(rect(opp.header),original.header,mode+' physical header fixed');
+    const phaseStart=event(opp.phase,rect(opp.phase).left+5,rect(opp.phase).top+5);
+    listeners.get('pointerdown')(phaseStart);assert.equal(phaseStart.stopped,true,mode+' phase drag handle');
+    listeners.get('pointerup')(phaseStart);
+  }
   assert.deepEqual(rect(stock),original.stock,mode);assert.deepEqual(rect(local.seat),original.local,mode);
   assert.equal(state.turnIndex,1,mode+' no game-state changes');
   if(kind!=='craps'){
@@ -104,6 +117,15 @@ for(const [mode,kind] of [['thirtyone','card'],['ninetynine','card'],['germanwhi
   assert.deepEqual(rect(fresh.name),nameMoved,mode+' survives redraw');
   assert.deepEqual(rect(fresh.stats),statsMoved,mode+' stats survive redraw');
   if(fresh.physical)assert.deepEqual(rect(fresh.physical),original.physical,mode);
+  if(fresh.phase){
+    assert.deepEqual(rect(fresh.phase),rect(opp.phase),mode+' phase survives redraw');
+    const art=new Node('span');art.className='castle-card';art.rect={...fresh.phase.rect};fresh.phase.append(art);restore();
+    assert.equal(fresh.phase.getAttribute('data-fg-status-handle'),null);
+    assert.equal(fresh.phase.getAttribute('data-fg-status-free'),null);
+    assert.deepEqual(rect(art),rect(fresh.phase),mode+' physical replacement not displaced');
+    art.remove();restore();
+    assert.equal(fresh.phase.getAttribute('data-fg-status-handle'),'');
+  }
   compact(true);assert.deepEqual(rect(fresh.name),original.name,mode+' compact view unchanged');
   compact(false);assert.deepEqual(rect(fresh.name),nameMoved,mode+' desktop placement restored');
   state.code='new-game';restore();assert.deepEqual(rect(fresh.name),original.name,mode+' room reset');

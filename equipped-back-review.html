@@ -22,11 +22,21 @@
 'use strict';
 // Only fictional test data, allocated fresh on page load and never persisted.
 const groups={
-  'sunrise-final':{id:'bubble-sub',title:'Glowing Sunrises — final 18 eligible',sceneCount:52,ranks:[28,29,30,32,35,36,37,38,39,41,43,45,47,48,49,50,51,52]},
-  sunrise:{id:'bubble-sub',title:'Glowing Sunrises — all native',sceneCount:52,ranks:[1,2,3,4,5,6,8,9,10,11,13,14,15,16,17,19,20,21,23,24,25,27,28,29,30,32,35,36,37,38,39,41,43,45,47,48,49,50,51,52]},
+  'sunrise-final':{id:'bubble-sub',title:'Glowing Sunrises — final 25 native',sceneCount:52,ranks:[28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52]},
+  sunrise:{id:'bubble-sub',title:'Glowing Sunrises — all native',sceneCount:52,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52]},
   cabins:{id:'christmas-cabins',title:'Christmas Cabins — native',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
   saints:{id:'catholic-saints',title:'Catholic Saints — native',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
   lighthouse:{id:'rocky-coast-light',title:'Lighthouses — native',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12]},
+  thanksgiving:{id:'thanksgiving-scenes',title:'Thanksgiving — native backs',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'new-year':{id:'new-year-scenes',title:'Midnight Celebrations — native backs',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'valentine':{id:'valentine-scenes',title:'Valentine’s Day Scenes — native backs',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'st-patrick':{id:'st-patrick-scenes',title:'St Patrick’s Day Scenes — native backs',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'easter':{id:'easter-scenes',title:'Easter Scenes — native backs',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'independence':{id:'independence-scenes',title:'Independence Day Scenes — native backs',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'memorial':{id:'memorial-scenes',title:'Memorial Day Scenes — native backs',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  'labor':{id:'labor-scenes',title:'Labor Day Scenes — native backs',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]},
+  toast:{id:'studio-toast',title:'Breakfast Bandits — native backs',sceneCount:13,ranks:[1,2,5,6,8,9,10,11,13]},
+  post:{id:'studio-post',title:'Letters Home — native backs',sceneCount:13,ranks:[1,2,5,6,7,9,10,11,13]},
   fireworks:{id:'midnight-fireworks',title:'Fireworks — native',sceneCount:13,ranks:[1,2,3,4,5,6,7,8,9,10,11,12,13]}
 };
 const fixtureCatalog=[...new Map(Object.values(groups).map(group=>[group.id,{id:group.id,name:group.title,sceneCount:group.sceneCount}])).values()];
@@ -50,7 +60,7 @@ const zoneInfo={
  castle:{key:'pile/table',className:'castle-card back',title:'Synthetic castle back'}
 };
 </script>
-<script src="living-set-motion.js?v=rig92-holiday-repairs"></script><script src="legacy-back-gate.js?v=rig92-sunrise-ready"></script><script src="player-backs.js?v=rig57-legacy-poster"></script>
+<script src="living-set-motion.js?v=rig125-toast13-native"></script><script src="legacy-back-gate.js?v=rig139-cross-mode-poster"></script><script src="player-backs.js?v=rig57-legacy-poster"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),coll=$('collection'),rank=$('rank'),zone=$('zone'),count=$('count'),screen=$('fixture-table'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -72,14 +82,14 @@ function chooseRound(group,zoneKey,wanted){
  return null;
 }
 function fixtureCards(){return [...screen.querySelectorAll('.fixture-card')];}
-function clear(){for(const card of fixtureCards())window.FGLegacyBackMotion.unmount(card);screen.replaceChildren();}
+function clear(){for(const card of fixtureCards())window.FGLegacyBackMotion.unmount(card);screen.replaceChildren();window.FGFrameMotion.refreshVisibility();}
 let metadataPhase=0;
 function setFictionalValues(card,index){
  const phases=[['K','♠'],['2','♥'],['7','♦'],['A','♣']];
  const values=phases[(metadataPhase+index)%phases.length];
  card.dataset.rank=values[0];card.dataset.suit=values[1];
 }
-function snapshot(card){return {id:card.dataset.tableBack,scene:card.dataset.backScene,art:card.style.getPropertyValue('--card-back')};}
+function snapshot(card){const im=card.querySelector(':scope > .fg-living-back');return {id:card.dataset.tableBack,scene:card.dataset.backScene,art:card.style.getPropertyValue('--card-back'),child:im?.getAttribute('src')||'',asset:im?.dataset.frameAsset||''};}
 function redraw(){
  clear();$('error').textContent='';$('selection').textContent='';$('metadata-result').textContent='';
  const group=groups[coll.value],z=zoneInfo[zone.value],expected=consecutiveNative(group,Number(rank.value),Number(count.value));
@@ -102,7 +112,7 @@ function redraw(){
  update();
 }
 function update(){
- const rows=fixtureCards().map(card=>{const r=card.getBoundingClientRect(),s=snapshot(card);return 'R'+(Number(s.scene)+1)+' · '+s.id+' · visible='+ (card.dataset.motionVisible||'pending')+' · '+r.width.toFixed(2)+'×'+r.height.toFixed(2)+' · '+(s.art||'no art');});
+ const rows=fixtureCards().map(card=>{const r=card.getBoundingClientRect(),s=snapshot(card),im=card.querySelector(':scope > .fg-living-back');return 'R'+(Number(s.scene)+1)+' · '+s.id+' · visible='+ (im?.dataset.motionVisible||card.dataset.motionVisible||'pending')+' · '+r.width.toFixed(2)+'×'+r.height.toFixed(2)+' · '+(s.art||'no art')+(s.child?' · '+s.asset+' · '+s.child:'');});
  const value=rows.join('\n');if($('readout').textContent!==value)$('readout').textContent=value;
  const env='Document hidden='+document.hidden+' · reduced motion='+reduce.matches+' · viewport '+innerWidth+'×'+innerHeight;
  if($('environment').textContent!==env)$('environment').textContent=env;
@@ -119,7 +129,7 @@ $('metadata').onclick=()=>{
  update();
 };
 $('hide').onchange=e=>{screen.hidden=e.currentTarget.checked;update();};
-const monitor=new MutationObserver(update);monitor.observe(screen,{subtree:true,childList:true,attributes:true,attributeFilter:['style','data-motion-visible','hidden']});
+const monitor=new MutationObserver(update);monitor.observe(screen,{subtree:true,childList:true,attributes:true,attributeFilter:['style','data-motion-visible','hidden','src','data-frame-asset']});
 const sizeObserver=new ResizeObserver(update);sizeObserver.observe(screen);
 window.addEventListener('resize',update);document.addEventListener('visibilitychange',update);reduce.addEventListener('change',update);
 choices(q.get('rank'));redraw();

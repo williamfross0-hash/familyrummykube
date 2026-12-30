@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Frog 6/7 · Isolated equipped-surface review</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#1c362c;color:#fff3d9;font:15px/1.4 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:16px}h1{font-size:1.35rem;margin:0 0 8px}p{margin:8px 0}button,select{font:inherit}
+button:not(.castle-card),select{border:1px solid #a8b594;border-radius:5px;padding:6px 10px;background:#fff5de;color:#294036;cursor:pointer}button:disabled{cursor:default}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.surface{min-width:0;min-height:156px;border:1px solid #536b60;border-radius:9px;padding:12px;margin:12px 0;background:#254338}
+.surface h2{font-size:1rem;margin:0 0 8px}
+#game-grid,#shop-cardfaces-grid,#modal-grid{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-width:0}
+#game-grid,#modal-grid{--art:64px;--w:90px}#shop-cardfaces-grid{--art:35px;--w:37px}
+.castle-card{flex:none;position:relative;display:grid;place-items:center;width:var(--w);height:calc(var(--w)*1.4);overflow:hidden;min-width:0;padding:0;background:#f5e8ca;border:1px solid #c6b48e;border-radius:7px;color:#273027;pointer-events:none}
+.castle-card.red{color:#a5232e}
+.standard-card-center{display:grid;place-items:center;min-width:0;width:100%;height:auto}
+.rank-creature{display:block;width:var(--art);height:var(--art);max-width:100%;object-fit:contain;aspect-ratio:1;animation:none}
+.card-ink{position:absolute;top:2px;left:3px;font-size:clamp(8px,calc(var(--w)*.16),22px);font-weight:800;line-height:1;pointer-events:none}
+.card-ink.bottom{top:auto;left:auto;right:3px;bottom:2px;transform:rotate(180deg)}
+.readout{display:grid;gap:4px;min-height:165px;max-height:195px;overflow:auto;font:12px/1.35 ui-monospace,monospace;background:#152b22;padding:8px;border-radius:5px;overflow-wrap:anywhere}
+.readout p{margin:0;min-height:21px} #events{height:142px;overflow:auto;white-space:pre-wrap;font:11px/1.2 ui-monospace,monospace;background:#152b22;padding:8px}
+#blank-test{min-height:115vh;display:grid;align-content:start;gap:12px;border-top:1px solid #637c6e;padding-top:20px;margin-top:50vh}
+#modal{max-width:min(95vw,650px);max-height:88vh;overflow:auto;background:#29453b;color:#fff3d9;border:1px solid #aabc9e;border-radius:8px;padding:16px}
+#modal::backdrop{background:#0d201cdd}#modal h2{font-size:1rem}
+@media(max-width:480px){main{padding:10px}.surface{padding:8px}#game-grid,#shop-cardfaces-grid{justify-content:flex-start}.readout{font-size:11px}}
+</style></head><body><main>
+<h1>Frog 6/7 · Isolated equipped-surface review</h1>
+<p>QA only. These read-only sample cards use the candidate catalogue and exact shared motion decorator. Card wrappers and rank ink are fixture markup, not a real game, equipped wallet, or normal game renderer.</p>
+<p id="gateMessage" role="status">This page requires the explicit Rig 169 QA gate.</p>
+<button id="start" type="button" hidden>Start isolated QA preview</button>
+<section id="fixture" hidden>
+<div class="controls">
+<label>Game artwork <select id="gameSize"><option value="64" selected>64 px</option><option value="112">112 px</option><option value="256">256 px</option></select></label>
+<label>Compact artwork <select id="thumbSize"><option value="35" selected>35 px</option><option value="56">56 px</option><option value="96">96 px</option></select></label>
+<label><input type="checkbox" id="hideGame"> Hide game samples</label>
+<label><input type="checkbox" id="hideCompact"> Hide compact samples</label>
+<button type="button" id="swap">Swap surfaces / set actual mode</button>
+<button type="button" id="remount">Destroy and remount</button>
+<button type="button" id="showModal">Open modal sample</button>
+<button type="button" id="offscreen">Scroll all samples offscreen</button>
+</div>
+<section class="surface" id="gameSection"><h2>Game hand · two synthetic face-up cards</h2><div id="game-grid"></div></section>
+<section class="surface" id="compactSection"><h2>Compact shop surface · same rank catalogue</h2><div id="shop-cardfaces-grid"></div></section>
+<p>Actual lifecycle evidence: source equality, decoded dimensions, on-screen geometry and real browser media preference.</p>
+<div id="readout" class="readout" role="status" aria-live="off"></div>
+<h2 style="font-size:1rem">Actual observed transitions</h2><pre id="events"></pre>
+</section>
+<section id="blank-test" hidden><h2>Offscreen test area</h2><p>All game and compact art must be outside the viewport; verify the actual readout, not just this label.</p><div id="offreadout" class="readout"></div><button type="button" id="return">Return to samples</button></section>
+<dialog id="modal"><h2>Modal synthetic game sample</h2><div id="modal-grid"></div><button type="button" id="closeModal">Close modal</button></dialog>
+</main>
+<script>
+'use strict';
+// Entirely page-local catalogue arrays; no game, account, wallet, or persistence implementation.
+var SHOP_THEMES=[],SHOP_TILES=[],SHOP_CARD_BACKS=[],SHOP_CARD_FACES=[];
+// The real candidate living-set decorator wraps this deliberately synthetic base painter.
+function paintFace(card,item){
+ const art=item.rankArt[card.dataset.rank];
+ const center=document.createElement('span');center.className='standard-card-center';center.setAttribute('aria-hidden','true');
+ const img=document.createElement('img');img.className='rank-creature';img.alt=art.name;img.src=art.picture;
+ center.append(img);card.append(center);
+}
+const $=id=>document.getElementById(id), gate=new URLSearchParams(location.search).get('qa')==='rig169';
+let deck=null,started=false,lastReadout="",lastLog="";
+const log=[], records=new Map(), watched=new WeakSet(), motions=window.matchMedia('(prefers-reduced-motion: reduce)');
+function loadOnly(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('Could not load '+src));document.head.append(s);});}
+function card(rank,suit,grid,tag){
+ const c=document.createElement('button');c.type='button';c.tabIndex=-1;c.className='castle-card'+(suit==='♦'?' red':'');
+ c.setAttribute('aria-disabled','true');c.dataset.rank=String(rank);c.dataset.suit=suit;c.dataset.qaCard=tag;
+ c.setAttribute('aria-label',rank+(suit==='♦'?' of diamonds':' of clubs')+' (read-only sample)');
+ for(const position of ['top','bottom']){const ink=document.createElement('span');ink.className='card-ink'+(position==='bottom'?' bottom':'');ink.setAttribute('aria-hidden','true');ink.textContent=rank+suit;c.append(ink);}
+ grid.append(c);paintFace(c,deck);
+ const im=c.querySelector('img.rank-creature');
+ if(!im||im.dataset.frameAsset!=='frog-'+rank)throw Error('Candidate decorator did not mount frog-'+rank);
+ return c;
+}
+function fill(grid,tag){for(const [rank,suit] of [[6,'♣'],[7,'♦']])card(rank,suit,grid,tag+'-'+rank);}
+function sizes(){
+ for(const [grid,size,isCompact] of [[$('game-grid'),Number($('gameSize').value),false],[$('shop-cardfaces-grid'),Number($('thumbSize').value),true],[$('modal-grid'),Number($('gameSize').value),false]]){
+  grid.style.setProperty('--art',size+'px');grid.style.setProperty('--w',Math.round(size/(isCompact?35/37:63.59/89.69))+'px');
+ }
+ if(started)FGFrameMotion.refreshVisibility();
+}
+function exactDecoded(im,src){try{return !!src&&im.complete&&im.naturalWidth>0&&im.currentSrc===new URL(src,document.baseURI).href;}catch{return false;}}
+function cards(){return [...document.querySelectorAll('[data-qa-card]')];}
+function entry(c){
+ const im=c.querySelector('img.rank-creature'),d=im.dataset,mode=d.livingTempo,source=im.getAttribute('src');
+ const exact=exactDecoded(im,source),visible=d.motionVisible==='true',expectedSize=mode==='thumb'?96:256;
+ const expected='living-actions/native/frog-repairs-rig166/frog-'+c.dataset.rank+'-'+mode+(visible&&!document.hidden&&!motions.matches&&d.nativeFailed!=='true'?'':'-still')+'.webp';
+ const route=source===expected&&d.nativeUrl==='living-actions/native/frog-repairs-rig166/frog-'+c.dataset.rank+'-'+mode+'.webp';
+ const r=im.getBoundingClientRect(),placement=c.closest('#shop-cardfaces-grid')?'compact':c.closest('dialog')?'modal':'game';
+ const state=exact&&route&&im.naturalWidth===expectedSize&&im.naturalHeight===expectedSize?(source===d.nativeUrl?'native-ready':'poster-ready'):'pending or mismatch';
+ const transition=[placement,mode,d.motionVisible,source,state,document.visibilityState,motions.matches].join('|');
+ const msg=c.dataset.qaCard+' · '+placement+' '+mode+' · '+state+' · '+Math.round(r.width*100)/100+'×'+Math.round(r.height*100)/100+' CSS px · '+im.naturalWidth+'² source · '+(d.frameCount||'?')+'/'+(d.cycleMs||'?')+'ms · '+(source||'None');
+ return {transition,msg};
+}
+function render(){
+ if(!started)return;
+ const rows=['Document '+document.visibilityState+' · OS reduced motion '+(motions.matches?'on':'off')+' · '+innerWidth+'×'+innerHeight+' CSS px'];
+ for(const c of cards()){
+  const {transition,msg}=entry(c);rows.push(msg);
+  if(records.get(c)!==transition){
+   records.set(c,transition);log.push(new Date().toISOString()+' '+msg);
+   if(log.length>64)log.shift();
+  }
+ }
+ for(const c of [...records.keys()])if(!c.isConnected)records.delete(c);
+ const snapshot=rows.join('\n');if(snapshot!==lastReadout){lastReadout=snapshot;for(const id of ['readout','offreadout'])$(id).replaceChildren(...rows.map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));}
+ const history=log.join('\n');if(history!==lastLog){lastLog=history;$('events').textContent=history;}
+}
+let scheduled=false;
+function schedule(){if(scheduled||!started)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;render();});}
+const observer=new MutationObserver(schedule), resize=new ResizeObserver(schedule);
+function watch(){
+ observer.disconnect();resize.disconnect();
+ for(const c of cards()){
+  const im=c.querySelector('img.rank-creature');resize.observe(im);
+  observer.observe(im,{attributes:true,attributeFilter:['src','data-motion-visible','data-native-url','data-living-tempo','data-native-failed']});
+  if(!watched.has(im)){watched.add(im);im.addEventListener('load',schedule);im.addEventListener('error',schedule);}
+ }
+ schedule();
+}
+function remount(){
+ observer.disconnect();resize.disconnect();
+ $('game-grid').replaceChildren();$('shop-cardfaces-grid').replaceChildren();$('modal-grid').replaceChildren();
+ fill($('game-grid'),'game');fill($('shop-cardfaces-grid'),'compact');
+ $('hideGame').checked=$('hideCompact').checked=false;$('gameSection').hidden=$('compactSection').hidden=false;
+ // Fresh elements have fresh observer registrations, same actual route on every mount.
+ watch();FGFrameMotion.refreshVisibility();render();
+}
+async function start(){
+ if(started||!gate)return;$('start').disabled=true;
+ try{
+  // Names are deliberately QA-only aliases of byte-identical held candidate sources.
+  await loadOnly('frog-rig169-preview-studio.js?v=rig169');
+  await loadOnly('frog-rig169-preview-living.js?v=rig169');
+  deck=SHOP_CARD_FACES.find(x=>x.id==='studio-frog');
+  if(!deck||!window.FGLivingSets||!window.FGFrameMotion)throw Error('Candidate catalogue / runtime missing');
+  for(const n of [6,7]){
+   const prefix='living-actions/native/frog-repairs-rig166/frog-'+n;
+   if(deck.rankArt[n].picture!==prefix+'-game-still.webp'||FGFrameMotion.nativeInfo['frog-'+n].game.join()!=='26,1430'||FGFrameMotion.nativeInfo['frog-'+n].thumb.join()!=='26,2300')throw Error('Unexpected candidate route for rank '+n);
+  }
+  started=true;$('fixture').hidden=$('blank-test').hidden=false;$('start').hidden=true;
+  $('gateMessage').textContent='Candidate source loaded only into this QA page. No ordinary app scripts or profile are loaded.';
+  sizes();remount();
+ }catch(e){started=false;observer.disconnect();resize.disconnect();$('fixture').hidden=$('blank-test').hidden=true;$('game-grid').replaceChildren();$('shop-cardfaces-grid').replaceChildren();$('gateMessage').textContent='QA startup failed: '+e.message+'. Reload before retrying.';$('start').hidden=false;$('start').disabled=true;}
+}
+if(gate){$('gateMessage').textContent='Ready for isolated QA. This action does not open or change an ordinary game.';$('start').hidden=false;}
+$('start').addEventListener('click',start);
+for(const id of ['gameSize','thumbSize'])$(id).addEventListener('change',()=>{sizes();schedule();});
+$('hideGame').addEventListener('change',()=>{$('gameSection').hidden=$('hideGame').checked;FGFrameMotion.refreshVisibility();schedule();});
+$('hideCompact').addEventListener('change',()=>{$('compactSection').hidden=$('hideCompact').checked;FGFrameMotion.refreshVisibility();schedule();});
+$('swap').addEventListener('click',()=>{
+ const game=$('game-grid'),compact=$('shop-cardfaces-grid'),g=[...game.children],c=[...compact.children];game.append(...c);compact.append(...g);
+ for(const x of g)FGFrameMotion.setTempo(x.querySelector('img.rank-creature'),'thumb');
+ for(const x of c)FGFrameMotion.setTempo(x.querySelector('img.rank-creature'),'game');
+ FGFrameMotion.refreshVisibility();schedule();
+});
+$('remount').addEventListener('click',remount);
+$('showModal').addEventListener('click',()=>{
+ $('modal-grid').replaceChildren();$('modal').showModal();fill($('modal-grid'),'modal');watch();FGFrameMotion.refreshVisibility();schedule();
+});
+$('closeModal').addEventListener('click',()=>$('modal').close());
+$('modal').addEventListener('close',()=>{$('modal-grid').replaceChildren();watch();FGFrameMotion.refreshVisibility();schedule();});
+$('offscreen').addEventListener('click',()=>$('blank-test').scrollIntoView({block:'start'}));
+$('return').addEventListener('click',()=>$('fixture').scrollIntoView({block:'start'}));
+document.addEventListener('visibilitychange',()=>{render();});motions.addEventListener('change',schedule);window.addEventListener('resize',schedule);
+</script></body></html>

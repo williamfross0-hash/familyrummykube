@@ -1026,3 +1026,18 @@ dialog.studio .mascot-sample:has(img) { width: clamp(2rem, 7vmin, 2.6rem); heigh
   grid-column:1/-1;grid-row:3;margin-block:0!important;
  }
 }
+
+/* Cribbage: Your own physical hand is already visible in the dock. Keep
+   your status/name, but do not render a second concealed representation. */
+#screen-game[data-piece-type="cribbage"] #table-seats .table-seat[data-fg-seat-local] .status-deck{
+ display:none!important;
+}
+/* Cribbage's desktop roster and hand panel share the same outer zoom.
+   Neither applies the nominal .92 compact-status factor, so using its
+   reciprocal here makes opponent stacks 8.7% larger than face/crib cards.
+   Preserve deliberately compact phone counters and all other games. */
+@media(min-width:1024px) and (min-height:650px){
+ #screen-game[data-piece-type="cribbage"] #tabletop-area #table-seats.table-seats .table-seat .status-deck .counted-pile>.counted-deck{
+  zoom:var(--table-card-scale,1)!important;
+ }
+}

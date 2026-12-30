@@ -113,7 +113,7 @@
   let lastFit;
   const previous = fitTabletopCards;
   const cache = new WeakMap();
-  function fit(region, property, signature, scaleOwner = region, fitsSeats = () => true, linkedBoard = null) {
+  function fit(region, property, signature, scaleOwner = region, fitsSeats = () => true, linkedBoard = null, minimum = 0) {
     if (!region.clientWidth || !region.clientHeight) return;
     const key = () => [region.clientWidth, region.clientHeight, signature,
       linkedBoard?.clientWidth, linkedBoard?.clientHeight].join('/');
@@ -129,8 +129,13 @@
     };
     set(1);
     if (!fits()) {
-      let lower = 0, upper = 1;
-      for (let i = 0; i < 8; i++) {
+      // Chicken Foot's content may overflow even at any piece scale.
+      // Establish the mode-specific physical safety floor first; an
+      // impossible geometry must never collapse the tiles into dots.
+      const floor=Math.max(0, Math.min(1,minimum));
+      let lower = floor, upper = 1;
+      if (floor) set(floor);
+      if (!floor || fits() || floor===1) for (let i = 0; i < 8; i++) {
         const middle = (lower + upper) / 2;
         set(middle);
         if (fits()) lower = middle;
@@ -202,7 +207,30 @@
       const fitsSeat = () => counters.every(counter => counter.getBoundingClientRect().width <= counter.parentElement.getBoundingClientRect().width) &&
         (!chain || (area.scrollHeight <= area.clientHeight && area.scrollWidth <= area.clientWidth));
       const signature = [scale, rack.querySelectorAll('.domino-piece').length, counters.map(counter=>counter.parentElement.clientWidth).join(','), chain?.childElementCount, area.clientHeight].join('/');
-      fit(rack, '--domino-fit', signature, screen, fitsSeat);
+      // Independent physical safety floor for Chicken Foot only; the
+      // withdrawn experimental shared fitter is neither needed nor loaded.
+      // Use actual computed zoom-chain values, not widths of resized tiles.
+      let minimum=0;
+      if (gameState.mode === 'chickenfoot') {
+        const zoom = el => {
+          if (Number.isFinite(el?.currentCSSZoom) && el.currentCSSZoom>0) return el.currentCSSZoom;
+          let total=1;
+          for(let node=el;node;node=node.parentElement){
+            const raw=getComputedStyle(node).zoom,value=parseFloat(raw);
+            if(Number.isFinite(value)&&value>0)total*=String(raw).endsWith('%')?value/100:value;
+          }
+          return total;
+        };
+        const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+        const target=20;
+        const zRack=zoom(rack),zBoard=zoom(chain||board);
+        const zSeats=Math.min(...counters.map(counter=>zoom(counter.parentElement)));
+        minimum=Math.min(1,Math.max(.375,target/(3.5*rem*Math.min(zRack,zBoard,zSeats))));
+        // CSS protects the independently sized public tree even if its
+        // available container cannot fit the meaningful minimum.
+        screen.style.setProperty('--chicken-safe-unit', (target/zBoard)+'px');
+      }
+      fit(rack, '--domino-fit', signature, screen, fitsSeat, null, minimum);
     }
   };
 })();

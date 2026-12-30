@@ -19,6 +19,13 @@ const context=vm.createContext({
  myPets(){throw Error('Encouragement must not inspect equipped mascots')}
 });
 vm.runInContext(original,context);
+// The extracted helper normally closes over the live compact-screen policy.
+context.compactMascotsOff=true;
+assert.equal(context.displayCheer('win'),undefined);
+assert.equal(current,null);
+assert.equal(timers.length,0);
+assert.equal(portraits.length,0);
+context.compactMascotsOff=false;
 for(const event of [undefined,'uno','tiles','win','emptyRack','qwirkle','ticket','carcassonne']){
  context.wallet.stillMascot=event==='tiles';
  const result=context.displayCheer(event);

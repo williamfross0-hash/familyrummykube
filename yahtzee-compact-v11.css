@@ -1,0 +1,178 @@
+/* Rig192 independently scoped Yahtzee V11 candidate. No Codenames selectors. */
+@media(max-width:740px){
+#screen-game#screen-game[data-piece-type="yahtzee"]>header{
+   padding:3px 5px!important;gap:3px!important;align-content:center!important
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"]>header>div{gap:3px!important;flex-wrap:wrap!important}
+#screen-game#screen-game[data-piece-type="yahtzee"]>header :is(button,select){
+   min-height:24px!important;padding:3px 4px!important;font-size:11px!important;line-height:1.08!important;max-width:100%;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"]{
+   --fg-action-dock:clamp(3rem,10dvh,5rem);
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] #card-hand-dock .stable-card-panel{padding:2px!important;margin:0!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] #card-hand-dock .stable-card-panel>h3{min-block-size:1.6rem!important;margin:0!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] #card-hand-dock .stable-card-panel p{margin:1px 0!important;line-height:1.12}
+#screen-game#screen-game[data-piece-type="yahtzee"]:not([data-wide-mascots]) .y-seats{
+   display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:1px!important
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"]:not([data-wide-mascots]) .y-seats:not(:has(>.y-seat:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
+#screen-game#screen-game[data-piece-type="yahtzee"]:not([data-wide-mascots]) .y-seat{
+   float:none!important;width:100%!important;height:100%;margin:0!important;padding:1px!important;
+   display:flex!important;min-width:0!important;flex-direction:column;justify-content:center;align-items:center;
+   gap:1px!important;text-align:center;line-height:1.08!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-seat :is(strong,small){margin:0!important;line-height:1.08!important;overflow-wrap:anywhere}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-paper{padding:2px!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-paper :is(td,th){padding:1px 2px!important;line-height:1.07!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-paper td button{padding:1px 2px!important;line-height:1.07!important;min-height:14px!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-tray{gap:2px!important;padding:3px!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-tray>.castle-action{margin:0!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-title{padding:2px 3px!important}
+}
+@media(max-width:740px) and (min-width:600px),(max-height:550px) and (orientation:landscape){
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-layout{
+   grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)!important;grid-template-rows:auto!important;
+   gap:3px!important;align-items:center!important
+ }
+}
+@media(max-height:550px) and (orientation:landscape){
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-seats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(max-width:740px){
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper table{
+   display:block!important;width:100%!important;min-width:0!important;table-layout:fixed;
+   font-size:clamp(8px,1.6vmin,12px)!important;line-height:1.05!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper thead{display:block}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper thead tr{
+   display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper tbody{
+   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,auto));grid-auto-flow:column;column-gap:2px;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper tbody tr{
+   display:grid;grid-template-columns:minmax(0,1.65fr) repeat(2,minmax(0,1fr));align-items:center;min-width:0;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper :is(td,th){
+   font-size:inherit!important;line-height:1.05!important;min-width:0;padding:1px!important;word-break:normal;overflow-wrap:anywhere;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper td button{
+   padding:1px!important;min-height:16px!important;min-width:0!important;font-size:inherit!important;line-height:1.05!important
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-paper .y-compare{
+   gap:2px!important;font-size:clamp(9px,1.6vmin,12px)!important;padding:0!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-paper .y-compare select{
+   padding:1px!important;font-size:inherit!important;min-width:0;max-width:65%;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-tray{
+   grid-template-columns:repeat(3,minmax(0,1fr));gap:2px!important;align-content:center;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-tray :is(.y-title,.y-rack){grid-column:1/-1}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-tray>.castle-action{font-size:clamp(9px,1.65vmin,12px)!important;padding:2px!important;min-width:0}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-seat{font-size:clamp(9px,1.7vmin,12px)!important}
+}
+@media(max-width:700px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-cup{width:2.7rem!important;max-width:2.7rem!important;flex:0 0 2.7rem}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-layout{grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important;align-items:start!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-tray{grid-template-columns:1fr!important}
+#screen-game#screen-game[data-piece-type="yahtzee"]>.y-game, #screen-game#screen-game[data-piece-type="yahtzee"] .y-game{min-height:0!important}
+}
+@media(max-width:700px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game{
+  display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-rows:auto auto minmax(0,1fr);
+  gap:2px;align-content:start;align-items:start;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game>h3{
+  grid-column:1;grid-row:1;margin:0!important;font-size:12px;line-height:1.1;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game>.y-seats{
+  grid-column:1;grid-row:2;margin:0!important;min-height:0;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game>.y-layout{display:contents!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-tray{
+  grid-column:1;grid-row:3;align-self:start;padding:2px!important;gap:2px!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper{
+  grid-column:2;grid-row:1/4;align-self:start;min-height:0;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-seats .y-seat:not(.studio-seat){
+   line-height:1!important;gap:0!important;padding:0!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-seats .y-seat :is(strong,small){
+   font-size:8px!important;line-height:1!important;overflow-wrap:anywhere!important;
+ }
+}
+@media(max-width:700px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game{
+  grid-template-columns:minmax(0,49fr) minmax(0,51fr);
+  grid-template-rows:auto auto auto;gap:1px;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-seats{
+  grid-auto-rows:1fr;gap:1px!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-tray{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:1px!important;padding:1px!important;border-width:4px!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-tray .y-title{
+  font-size:11px!important;line-height:1.05!important;padding:0!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-rack{
+  gap:1px!important;justify-content:center!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-tray>.castle-action{
+   width:100%;max-width:100%;font-size:9px!important;line-height:1.1!important;
+   min-height:18px!important;padding:1px!important;margin:0!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper{
+   padding:1px!important;border-width:2px!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game .y-paper tbody tr{
+   grid-template-columns:minmax(0,1.75fr) repeat(2,minmax(0,1fr));
+ }
+}
+@media(max-width:700px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game[data-piece-type="yahtzee"] #castle-table:has(>.y-game):not(:has(>.y-game>.y-seats>.y-seat:nth-child(3))){
+  display:grid;grid-template-columns:minmax(0,49fr) minmax(0,51fr);
+  grid-template-rows:auto auto auto auto;align-content:start;align-items:start;gap:1px;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] #castle-table:has(>.y-game):not(:has(>.y-game>.y-seats>.y-seat:nth-child(3)))>.y-game{display:contents!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] #castle-table:has(>.y-game):not(:has(>.y-game>.y-seats>.y-seat:nth-child(3)))>.y-game>.y-layout{display:contents!important}
+#screen-game#screen-game[data-piece-type="yahtzee"] #castle-table:has(>.y-game):not(:has(>.y-game>.y-seats>.y-seat:nth-child(3))) .y-paper{grid-column:2;grid-row:1/5;align-self:start}
+#screen-game#screen-game[data-piece-type="yahtzee"] #castle-table:has(>.y-game):not(:has(>.y-game>.y-seats>.y-seat:nth-child(3)))>.castle-panel:not(.y-game){
+  grid-column:1;grid-row:4;gap:1px!important;padding:0!important;margin:0!important;
+  min-height:0!important;align-items:start;line-height:1.05;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] #castle-table:has(>.y-game):not(:has(>.y-game>.y-seats>.y-seat:nth-child(3)))>.castle-panel:not(.y-game)>:is(h3,p){
+  font-size:10px!important;line-height:1.05!important;margin:0!important;padding:0!important;min-height:0!important;
+ }
+}
+@media(max-width:359px) and (orientation:portrait), (max-width:700px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game[data-piece-type="yahtzee"] #castle-table>.castle-panel:not(.y-game){
+  gap:1px!important;padding:0!important;margin:0!important;min-height:0!important;
+  height:auto!important;line-height:1.05;align-items:start;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] #castle-table>.castle-panel:not(.y-game)>:is(h3,p){
+  font-size:10px!important;line-height:1.05!important;margin:0!important;padding:0!important;min-height:0!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game{
+  margin-block:0!important;padding-block:0!important;gap:1px!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"] .y-game>.y-seats{
+  margin-block:0!important;padding-block:0!important;
+ }
+}
+@media(max-width:359px) and (orientation:portrait), (max-width:700px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game[data-piece-type="yahtzee"]:has(.y-seat:nth-child(8)){
+  --fg-action-dock:24px!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"]:has(.y-seat:nth-child(8)) #card-hand-dock{
+  flex:0 0 auto!important; height:auto!important; min-height:0!important;
+  min-block-size:0!important; padding:2px 4px!important; margin:0!important;
+ }
+#screen-game#screen-game[data-piece-type="yahtzee"]:has(.y-seat:nth-child(8)) #card-hand-dock #turn-status-text{
+  font-size:12px!important;line-height:1.1!important;min-height:0!important;padding:0!important;margin:0!important;
+ }
+}

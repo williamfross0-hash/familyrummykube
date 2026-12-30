@@ -167,7 +167,7 @@ const FGDrag=(()=>{
     '.labeled-hand', '.castle-pile-pair', '.castle-panel > .live-play',
     '.castle-panel > .castle-row:has(> .castle-card)', '.casino-hand',
     '.skipbo-builds > .skipbo-pile', '.skipbo-last', '.bull-row', '.number-piles',
-    '.special-collection', '.domino-chain:not(:has(.chicken-arm))', '.chicken-arm',
+    '.special-collection', '.domino-chain:not(.chicken-branches):not(:has(.chicken-arm))', '.chicken-arm',
     '.y-rack', '.castle-panel > .counted-pile',
     '#screen-game[data-piece-type="mexicantrain"] .extra-cell',
     '#screen-game[data-piece-type="sevens"] .extra-cell'

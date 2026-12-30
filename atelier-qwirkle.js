@@ -1,6 +1,175 @@
 (() => {
   const A=atelier, shapes=['●','◆','✦','■','✚','✹'],names=['circle','diamond','star','square','cross','burst'],colors=['red','blue','yellow','green','purple','orange'];
   const label=i=>colors[Math.floor(i/6)]+' '+names[i%6];
+  // A single physical tile dimension must fit BOTH separately sized board and private rail.
+  // Resize from stable surrounding field/rail extents after the synchronous board rehome.
+  function rackFitSize(fieldW,fieldH,cols,rows,rackW,rackH,count,gap){
+    if(![fieldW,fieldH,cols,rows,rackW,rackH,count,gap].every(Number.isFinite)||cols<1||rows<1||count<1)return 0;
+    let best=0;
+    for(let across=1;across<=count;across++){
+      const down=Math.ceil(count/across),cap=Math.floor(Math.min(fieldW/cols,fieldH/rows,(rackW-(across-1)*gap)/across,(rackH-(down-1)*gap)/down));
+      best=Math.max(best,cap);
+    }
+    return best;
+  }
+  // Narrow prospective desktop empty-board rail correction. Source scope from
+  // actual Rig402: 106+106+4 > measured rack content215.647 CSS -> six rows.
+  // One CSS px smaller permits two per row; retain original size in all other
+  // cases and do not enlarge tiles, alter gap, scroll policy or controls.
+  function desktopEmptyRailCap(original,fieldW,fieldH,cols,rows,rackW,rackH,count,gap){
+    if(![original,fieldW,fieldH,cols,rows,rackW,rackH,count,gap].every(Number.isFinite)||cols!==1||rows!==1||count!==6||gap!==4||original<2||rackW<1||rackH<1)return original;
+    const normalized=rackFitSize(fieldW,fieldH,cols,rows,rackW,rackH,count,gap);
+    if(normalized!==original-1&&!(original===109&&normalized===105))return original;
+    const across=size=>Math.min(count,Math.floor((rackW+gap)/(size+gap)));
+    const oldAcross=across(original),newAcross=across(normalized);
+    if(oldAcross!==1||newAcross!==2)return original;
+    const required=(size,a)=>{const down=Math.ceil(count/a);return down*size+(down-1)*gap;};
+    return required(original,oldAcross)>rackH&&required(normalized,newAcross)<=rackH?normalized:original;
+  }
+  // Rig412: independently restrict the normalized budget to the observed
+  // observed desktop pending-two states with four remaining rack tiles,
+  // including the naturally grown 5x4 / seven occupied tile state.
+  function desktopPendingRailCap(original,fieldW,fieldH,cols,rows,rackW,rackH,count,gap,pending){
+    if(![original,fieldW,fieldH,cols,rows,rackW,rackH,count,gap,pending].every(Number.isFinite)||cols<1||rows<1||count!==4||pending!==2||gap!==4||original<2||rackW<1||rackH<1)return original;
+    const normalized=rackFitSize(fieldW,fieldH,cols,rows,rackW,rackH,count,gap);
+    if(normalized<1||normalized>=original)return original;
+    const across=size=>Math.min(count,Math.floor((rackW+gap)/(size+gap)));
+    const oldAcross=across(original),newAcross=across(normalized);
+    if(oldAcross!==1||newAcross<1)return original;
+    const required=(size,a)=>{const down=Math.ceil(count/a);return down*size+(down-1)*gap;};
+    return required(original,oldAcross)>rackH&&required(normalized,newAcross)<=rackH?normalized:original;
+  }
+  // Rig413: normalize the remaining desktop rail states once, according
+  // to their actual available CSS-pixel budget and flex packing, not a
+  // growing list of individual pending counts or arbitrary board dimensions.
+  // Preserve the previous size whenever it already fits or a reduction
+  // cannot be proven to fit both board and private rail.
+  function desktopOverflowRailCap(original,fieldW,fieldH,cols,rows,rackW,rackH,count,gap){
+    if(![original,fieldW,fieldH,cols,rows,rackW,rackH,count,gap].every(Number.isFinite)||
+      original<2||fieldW<1||fieldH<1||cols<1||rows<1||rackW<1||rackH<1||count<1||gap!==4)return original;
+    const across=size=>Math.min(count,Math.floor((rackW+gap)/(size+gap)));
+    const required=size=>{const n=across(size);if(n<1)return Infinity;
+      const down=Math.ceil(count/n);return down*size+(down-1)*gap;};
+    // Only actual width/wrap-derived overflow allows a change.
+    if(required(original)<=rackH)return original;
+    const normalized=rackFitSize(fieldW,fieldH,cols,rows,rackW,rackH,count,gap);
+    if(normalized<1||normalized>=original||
+      normalized*cols>fieldW||normalized*rows>fieldH||
+      required(normalized)>rackH)return original;
+    return normalized;
+  }
+  let sizingObserver=null;
+  function matchRackAndBoard(board,side,rack,buttons,pendingCount){
+    sizingObserver?.disconnect();sizingObserver=null;
+    requestAnimationFrame(()=>{
+      if(!board.isConnected||!rack.isConnected||!buttons.length)return;
+      const field=board.parentElement,rail=side.parentElement;
+      if(!field?.classList.contains('fg-board-field')||!rail?.classList.contains('fg-seats-right'))return;
+      const px=(style,key)=>parseFloat(style[key])||0;
+      const inner=(e,axis)=>{const c=getComputedStyle(e);return axis==='x'?e.clientWidth-px(c,'paddingLeft')-px(c,'paddingRight'):e.clientHeight-px(c,'paddingTop')-px(c,'paddingBottom');};
+      let last=0;
+      const resize=()=>{
+        if(!board.isConnected||!rack.isConnected){local.disconnect();return;}
+        // Compact landscape has a measured zero rack budget when every private
+        // label/control occupies a separate full-width row. Keep the board's shared
+        // square allocation and minimum status reservation; give the extra horizontal
+        // space to the private rail. Pair short noninteractive labels with the header
+        // and Direction row; preserve each button's existing text, font and padding.
+        const grid=field.parentElement, landscape=matchMedia('(max-height:550px) and (orientation:landscape)').matches;
+        const ownGrid=grid===rail.parentElement&&grid.classList.contains('fg-board-table');
+        const children=[...side.children],notes=children.filter(e=>e.tagName==='P'),controls=children.filter(e=>e.classList.contains('at-controls'));
+        const props=(e,values)=>{for(const [k,v] of Object.entries(values))if(e.style[k]!==v)e.style[k]=v;};
+        if(ownGrid&&landscape){
+          props(grid,{gridTemplateColumns:'clamp(118px,13cqw,240px) min(100cqh,calc(100cqw - 2 * clamp(118px,13cqw,240px))) minmax(0,1fr)'});
+          props(side,{display:'grid',height:'100%',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gridTemplateRows:'auto auto auto minmax(0,1fr) auto',alignItems:'start'});
+          const place=(e,row,col,align='start')=>{if(e)props(e,{gridRow:String(row),gridColumn:col,alignSelf:align});};
+          place(children.find(e=>e.classList.contains('at-head')),1,'1');
+          place(children.find(e=>e.tagName==='STRONG'),1,'2','center');
+          for(const n of notes.slice(0,-1))place(n,2,'1 / -1');
+          place(controls[0],3,'1 / -1');place(rack,4,'1 / -1','stretch');
+          place(controls[1],5,'1');place(notes.at(-1),5,'2','center');
+          props(rack,{alignContent:'start'});
+        }else if(ownGrid){
+          props(grid,{gridTemplateColumns:''});
+          props(side,{display:'',height:'',gridTemplateColumns:'',gridTemplateRows:'',alignItems:''});
+          for(const e of children)props(e,{gridRow:'',gridColumn:'',alignSelf:''});
+          props(rack,{alignContent:''});
+        }
+        const css=getComputedStyle(side),fixed=children.filter(e=>e!==rack).reduce((n,e)=>{const c=getComputedStyle(e);return n+e.getBoundingClientRect().height+px(c,'marginTop')+px(c,'marginBottom');},0);
+        // Reserve one inherited text line for inline line-box and margin-collapse uncertainty.
+        const line=parseFloat(css.lineHeight)||1.2*(parseFloat(css.fontSize)||16);
+        const cols=Number(board.style.getPropertyValue('--cols')),rows=Number(board.style.getPropertyValue('--rows'));
+        const sideDecoration=px(css,'paddingTop')+px(css,'paddingBottom')+px(css,'borderTopWidth')+px(css,'borderBottomWidth');
+        // Only Qwirkle's two-row compact board needs to redistribute vertical space.
+        // Preserve every fixed private control; use the measured joint field/rail budget
+        // instead of attempting to shrink mandatory controls into the standard 40cqh rail.
+        if(ownGrid){
+          if(matchMedia('(max-width:650px) and (orientation:portrait)').matches){
+            const fieldRect=field.getBoundingClientRect(),railRect=rail.getBoundingClientRect();
+            const total=Math.floor(fieldRect.height+railRect.height);
+            const fieldDecoration=Math.max(0,fieldRect.height-inner(field,'y'));
+            const railDecoration=Math.max(0,railRect.height-inner(rail,'y'));
+            const fixedBudget=fixed+line+sideDecoration+railDecoration;
+            const width=Math.floor(inner(rack,'x')),w=inner(field,'x');
+            let best=0,needed=0;
+            for(let across=1;across<=buttons.length;across++){
+              const down=Math.ceil(buttons.length/across);
+              const cap=Math.floor(Math.min(w/cols,(width-(across-1)*4)/across,(total-fieldDecoration-fixedBudget-(down-1)*4)/(rows+down)));
+              if(cap>best){best=cap;needed=Math.ceil(fixedBudget+down*cap+(down-1)*4);}
+            }
+            // Keep the standard rail allocation when adequate; grow it only as needed.
+            // At resize, start from the unchanged shared 40cqh baseline, not a prior
+            // inline allocation, so the observer can also shrink an expanded rail.
+            const baseline=Math.floor((total+(parseFloat(getComputedStyle(grid).rowGap)||0))*.4);
+            const template=best>0&&needed>baseline?'minmax(0,1fr) '+needed+'px':'';
+            if(grid.style.gridTemplateRows!==template)grid.style.gridTemplateRows=template;
+          }else if(grid.style.gridTemplateRows)grid.style.removeProperty('grid-template-rows');
+        }
+        // With fixed rows separated by grid layout, measure the actual remaining
+        // rack row; no double-counting paired label heights. Other devices retain
+        // the exact prior vertical budget.
+        const rackH=Math.max(0,ownGrid&&landscape?Math.min(inner(rack,'y'),rack.getBoundingClientRect().height):inner(rail,'y')-fixed-line-sideDecoration);
+        // Non-portrait rail widths can be fractional even when clientWidth rounds
+        // upward. Use the actual rack content box so a nominally fitting row does
+        // not wrap to an extra line. Preserve the already qualified portrait path.
+        let rackWidth=inner(rack,'x');
+        if(!matchMedia('(max-width:650px) and (orientation:portrait)').matches){
+          const rc=getComputedStyle(rack);
+          rackWidth=Math.min(rackWidth,rack.getBoundingClientRect().width-px(rc,'paddingLeft')-px(rc,'paddingRight')-px(rc,'borderLeftWidth')-px(rc,'borderRightWidth'));
+        }
+        let size=rackFitSize(inner(field,'x'),inner(field,'y'),cols,rows,rackWidth,rackH,buttons.length,4);
+        // Keep every previously qualified portrait/landscape/occupied path
+        // byte-identical apart from the local size binding. Convert viewport
+        // rectangles to CSS layout units only in the observed empty desktop scope.
+        const emptyScope=cols===1&&rows===1&&buttons.length===6&&!board.querySelector(':scope > .at-gem');
+        const pendingScope=cols>=1&&rows>=1&&buttons.length===4&&pendingCount===2&&board.querySelectorAll(':scope > .at-gem').length>=2;
+        if(ownGrid&&!landscape&&matchMedia('(min-width:1024px) and (min-height:551px)').matches){
+          const z=rack.currentCSSZoom,rc=getComputedStyle(rack);
+          const sameUnits=Number.isFinite(z)&&z>0&&z<1&&[field,rail,side,rack,board,...children,...buttons].every(e=>{
+            if(Math.abs(e.currentCSSZoom-z)>1e-6||!Number.isFinite(e.currentCSSZoom))return false;
+            for(let p=e;p;p=p.parentElement){const c=getComputedStyle(p);if(c.transform!=='none'||c.scale!=='none'||c.rotate!=='none'||c.translate!=='none')return false;}
+            return true;
+          });
+          if(sameUnits&&rc.display==='flex'&&rc.flexWrap==='wrap'&&px(rc,'rowGap')===4&&px(rc,'columnGap')===4){
+            const fixedCSS=children.filter(e=>e!==rack).reduce((n,e)=>{const c=getComputedStyle(e);return n+e.getBoundingClientRect().height/z+px(c,'marginTop')+px(c,'marginBottom');},0);
+            const widthCSS=Math.min(inner(rack,'x'),rack.getBoundingClientRect().width/z-px(rc,'paddingLeft')-px(rc,'paddingRight')-px(rc,'borderLeftWidth')-px(rc,'borderRightWidth'));
+            const heightCSS=Math.max(0,inner(rail,'y')-fixedCSS-line-sideDecoration);
+            size=emptyScope?desktopEmptyRailCap(size,inner(field,'x'),inner(field,'y'),cols,rows,widthCSS,heightCSS,buttons.length,4):
+              pendingScope?desktopPendingRailCap(size,inner(field,'x'),inner(field,'y'),cols,rows,widthCSS,heightCSS,buttons.length,4,pendingCount):
+              desktopOverflowRailCap(size,inner(field,'x'),inner(field,'y'),cols,rows,widthCSS,heightCSS,buttons.length,4);
+          }
+        }
+        if(size<1||size===last)return;last=size;
+        board.style.width=cols*size+'px';
+        // Match the glyph to the same physical tile allocation on board and rack.
+        const glyph=Math.max(1,Math.floor(size*.64))+'px';
+        board.style.setProperty('--qwirkle-tile-glyph',glyph);
+        for(const b of buttons){b.style.width=size+'px';b.style.height=size+'px';b.style.boxSizing='border-box';b.style.flex='0 0 auto';b.style.fontSize=glyph;}
+      };
+      const local=new ResizeObserver(resize);sizingObserver=local;
+      local.observe(field);local.observe(rail);resize();
+    });
+  }
   function line(board,k,d){
     let first=k;
     while(A.neighbor(first,(d+2)%4) in board)first=A.neighbor(first,(d+2)%4);
@@ -62,7 +231,9 @@
         const vals=[...copy.pending.map(p=>copy.cells[p]),v];
         if(![x=>x%6,x=>x/6|0].some(f=>vals.every(x=>f(x)===f(v))&&new Set([...vals,...rack.filter(x=>f(x)===f(v))]).size>=copy.need))return;
       }
-      rack.splice(rack.indexOf(v),1);copy.cells[k]=v;copy.pending.push(k);k=A.neighbor(k,a.direction);
+      rack.splice(rack.indexOf(v),1);copy.cells[k]=v;copy.pending.push(k);
+      // Existing tiles may bridge legal new placements; never overwrite or consume them.
+      do{k=A.neighbor(k,a.direction);}while(k in copy.cells);
     }
     t.cells=copy.cells;t.pending=copy.pending;g.racks[s]=rack;g.turn++;broadcastState();scheduleBotIfNeeded();
   };
@@ -105,7 +276,7 @@
       return {cells};
     },
     board(stage,side,v,sites,pick){
-      A.grid(stage,v.table.cells,side?[...new Set(v.choices.filter(c=>typeof c.target==='string'&&c.target.includes(',')).map(c=>c.target))]:sites,(b,i)=>{b.textContent=shapes[i%6];b.classList.add('at-gem');b.style.color=A.colors[i/6|0];b.title=label(i);b.setAttribute('aria-label',label(i));},pick);
+      const board=A.grid(stage,v.table.cells,side?[...new Set(v.choices.filter(c=>typeof c.target==='string'&&c.target.includes(',')).map(c=>c.target))]:sites,(b,i)=>{b.textContent=shapes[i%6];b.classList.add('at-gem');b.style.color=A.colors[i/6|0];b.title=label(i);b.setAttribute('aria-label',label(i));if(side)b.style.fontSize='var(--qwirkle-tile-glyph,calc(64cqw / var(--cols)))';},pick);
       if(!side)return;
       const rack=A.el(side,'div','','at-q-rack');rack.style.cssText="display:flex;flex-wrap:wrap;gap:4px";
       const chosen=[];let direction=1;
@@ -124,6 +295,7 @@
       for(const cell of stage.querySelectorAll('.at-cell'))if(legal.some(c=>c.target===cell.dataset.coordinate)){
         const old=cell.onclick;cell.disabled=false;cell.onclick=()=>{if(chosen.length){if(resolve(cell,chosen))send(cell,chosen);}else old?.();};
       }
+      matchRackAndBoard(board,side,rack,buttons,v.table.pending.length);
       A.text(side,v.table.left+' tiles in bag'+(v.table.need?' · Opening line requires '+v.table.need:''));
     }});
 })();

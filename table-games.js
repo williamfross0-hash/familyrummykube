@@ -28,7 +28,7 @@ function registerTable(id, config) {
 }
 // Public tabletop inventory: draw count and already-public discard top only.
 function paintExtraCardPile(node,mode,label,g) {
-  if(!['thirtyone','ninetynine','kingscorners'].includes(mode))return false;
+  if(!['thirtyone','ninetynine','kingscorners','sequence'].includes(mode))return false;
   if(mode==='ninetynine'&&/^Total · \d+$/.test(label)){node.classList.add('fg-extra-public-info');return true;}
   if(/^Stock · \d+$/.test(label)&&Number.isInteger(g.stockCount)&&g.stockCount>=0){
     node.textContent='';node.classList.add('fg-extra-public-pile');
@@ -146,9 +146,15 @@ function paintDomino(el, tile, player) {
         if(memory)cardElement(stats,'span','Pairs: '+g.table.points[i],'nn-card-count');
         else cardElement(stats,'span',rules.seatStats?rules.seatStats(g,i,count):'Cards: '+count,'nn-card-count');
         if(ninetyNine)cardElement(stats,'span','Lives: '+g.table.lives[i],'ninetynine-lives');
-        if(!memory) {
+        if(!memory && (!['sevens','knockoutwhist'].includes(gameState.mode) || p!==me)) {
           const hand=cardElement(seat,'div','','nn-hand');
           renderCountedDeck(hand,'Hand',count);
+        }
+        if(gameState.mode==='knockoutwhist'){
+          const captured=g.table.wins[i]*(g.table.dealPlayers??g.table.alive.filter(Boolean).length);
+          const taken=renderCountedDeck(seat,'Taken',captured);
+          taken.classList.add('fg-whist-taken','fg-public-pile');
+          cardElement(taken,'span','Taken · '+captured,'fg-pile-count-compact');
         }
         const action=cardElement(seat,'div','','nn-seat-action');
         if (!p.connected && isHost && !p.isBot) appendBotTakeover(action,p);
@@ -159,7 +165,7 @@ function paintDomino(el, tile, player) {
         const stack=cardElement(seat,'span',String(count),'domino-count');
         stack.style.background=dominoStyle(p);
         if(rules.seatScore)cardElement(seat,'small',rules.seatScore(g,i)+' pts','domino-score');
-      } else renderCountedDeck(seat,'Hand',count);
+      } else if(gameState.mode!=='sequence' || p!==me) renderCountedDeck(seat,'Hand',count);
       if (!p.connected && isHost && !p.isBot) appendBotTakeover(seat,p);
     }
     const active=!isHostDisconnected && g.choices.length>0;
@@ -238,6 +244,16 @@ function paintDomino(el, tile, player) {
       const heading=table.querySelector(':scope > h3');if(heading)side.append(heading);
       if(rules.summary)cardElement(side,'p',rules.summary(g));
       if(g.note)cardElement(side,'p',g.note);
+      const inventory=cardElement(side,'div','','fg-sequence-inventory');
+      if(Number.isInteger(g.stockCount)&&g.stockCount>=0){
+        const stock=cardElement(inventory,'div','','fg-extra-public-pile');
+        paintExtraCardPile(stock,'sequence','Stock · '+g.stockCount,g);
+      }
+      if(Array.isArray(g.discard)){
+        const top=g.discard.at(-1),label='Discard · '+(top?fgName(top):'Empty');
+        const discard=cardElement(inventory,'div',label,'fg-extra-public-pile');
+        paintExtraCardPile(discard,'sequence',label,g);
+      }
       FGBoardTable.tools(stage,side);
     }else{
       if(rules.summary) cardElement(table,'p',rules.summary(g));
@@ -982,6 +998,21 @@ function chickenFootLayout(t) {
     rules:'The seven of diamonds opens. Start another suit with its seven, or extend a suit one rank at either end. Aces are low. Pass only when stuck. Empty your hand to win.',
     start(g){dealAll(g);g.public.rows=castleSuits.map(()=>null);
       gameState.turnIndex=players().findIndex(p=>p.rack.some(c=>castleSuits[c.suit]==='♦'&&c.rank===7));g.phase='Build a suit';},
+    renderBoard(board,g){
+      board.classList.add('fg-sevens-board');
+      for(const [suit,range] of g.table.rows.entries()){
+        const row=cardElement(board,'div','','fg-sevens-row');
+        row.setAttribute('aria-label',castleSuits[suit]+' suit');
+        cardElement(row,'span',castleSuits[suit],'fg-sevens-suit'+([1,2].includes(suit)?' red':''));
+        const cards=cardElement(row,'div','','fg-sevens-ranks');
+        if(!range){cardElement(cards,'span','Waiting for 7','fg-sevens-empty');continue;}
+        for(let value=range[0];value<=range[1];value++){
+          const face=FGPublicCardFace(fgName({rank:value===1?14:value,suit}),'fg-sevens-face');
+          face.style.gridColumn=String(value);
+          cards.append(face);
+        }
+      }
+    },
     board:v=>v.table.rows.map((row,i)=>[null,castleSuits[i]+' '+(row?row.map(n=>['A','2','3','4','5','6','7','8','9','10','J','Q','K'][n-1]).join(' – '):'Waiting for 7')]),
     moves(g,s,r,add){const rows=g.public.rows,first=rows.every(x=>!x);
       const legal=r.filter(c=>{const row=rows[c.suit];return row?rank(c)===row[0]-1||rank(c)===row[1]+1:c.rank===7&&(!first||castleSuits[c.suit]==='♦');});
@@ -1054,6 +1085,17 @@ function chickenFootLayout(t) {
   registerTable('knockoutwhist',{name:'Knock-Out Whist',min:2,max:7,deck:52,
     rules:'House game. Start with seven cards. Follow suit when possible. Highest trump wins, otherwise highest lead suit wins. The trick winner leads next. Win a trick to survive each deal. Deal one fewer card each round with a new random trump. Last survivor wins.',
     start(g){g.public.alive=players().map(()=>true);g.public.size=8;dealWhist(g);},
+    seatStats:(g,i,count)=>'Cards: '+count+' · Tricks: '+g.table.wins[i]+(g.table.alive[i]?'':' · Out'),
+    renderBoard(board,g){
+      board.classList.add('fg-knockout-board');
+      cardElement(board,'div','Deal · '+g.table.size+' · Trump '+castleSuits[g.table.trump],'fg-knockout-summary');
+      const trick=cardElement(board,'div','','fg-knockout-trick');
+      for(const entry of [...g.table.trick].sort((a,b)=>a.c.rank-b.c.rank)){
+        const slot=cardElement(trick,'div','','fg-knockout-play');
+        slot.append(FGPublicCardFace(fgName(entry.c),'fg-knockout-face'));
+        cardElement(slot,'span',players()[entry.s].name);
+      }
+    },
     board:v=>[[null,'Deal · '+v.table.size],[null,'Trump · '+castleSuits[v.table.trump]],...[...v.table.trick].sort((a,b)=>a.c.rank-b.c.rank).map(x=>[null,players()[x.s].name+' · '+fgName(x.c)])],
     moves(g,s,r,add){const t=g.public,lead=t.trick[0]?.c.suit,follow=r.some(c=>c.suit===lead);
       for(const c of r.filter(c=>!follow||c.suit===lead))add('Play '+fgName(c),()=>{
@@ -1063,6 +1105,6 @@ function chickenFootLayout(t) {
         if(!r.length){t.alive=t.wins.map(Boolean);if(t.alive.filter(Boolean).length===1)return tableWin(g,t.alive.indexOf(true),'Last survivor');dealWhist(g);}
       },c.rank,c);}
   });
-  function dealWhist(g){const t=g.public;t.size--;t.trick=[];t.wins=fgZeros();g.stock=standardCardDeck(1);shuffleDeck(g.stock);
+  function dealWhist(g){const t=g.public;t.size--;t.trick=[];t.wins=fgZeros();t.dealPlayers=t.alive.filter(Boolean).length;g.stock=standardCardDeck(1);shuffleDeck(g.stock);
     players().forEach((p,i)=>{p.rack=t.alive[i]?g.stock.splice(0,t.size):[];});t.trump=g.stock.pop().suit;g.phase='Play a trick';}
 })();

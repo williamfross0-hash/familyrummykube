@@ -9,7 +9,7 @@ const ctx={window:{},document:doc,matchMedia:()=>mm,IntersectionObserver:IO,Imag
 vm.runInNewContext(read('holiday-decks.js'),ctx);vm.runInNewContext(read('living-set-motion.js'),ctx);
 const f=ctx.window.FGFrameMotion,g=ctx.window.FGLivingSets;
 const cases=[
- {set:'st-patrick',suit:'hearts',sym:'♥',rank:'Q',num:12,action:'fixed-heart-repaired-enamel-and-local-gold-trim-reflections',poster:'deck-art/holidays/st-patrick/hearts.svg?v=rig92-holiday-repairs#r12',hashes:['b575ce5993b64d6fdb9d5504a8797b62db30ae804ec533f925b96ad2c3dd53ee','09135b79f6ad64170290226ac525455b30400b292bd8754311bfa8231c40e311']},
+ {set:'st-patrick',suit:'hearts',sym:'♥',rank:'Q',num:12,action:'fixed-heart-glazed-enamel-and-local-gold-trim-reflections',poster:'deck-art/holidays/st-patrick/hearts.svg?v=rig92-holiday-repairs#r12',hashes:['6bc14eaa52f9164305baef6e50da26c76b68b2869468ffbf8985273274cfd966','6435f1d993e8b15f21e76eddd624f211be87fe259d503c732cfc71e2be07a029']},
  {set:'memorial',suit:'clubs',sym:'♣',rank:'2',num:2,action:'fixed-ribbon-medal-local-metal-reflection-no-overlap-exposure',poster:'deck-art/holidays/memorial/clubs.svg#r2',hashes:['12b5c51a443583f78a7340557abfe874369a174444490c8a11329cf59977bbf4','ea6010e569b85e7620dd5575ba5e00a3f486dab9eed2f4abc31106ac84f8f572']}
 ];
 function image(thumb){let src='';const listeners={};return {dataset:{},style:{},isConnected:true,parentNode:{},closest:q=>thumb&&q==='#shop-cardfaces-grid'?{}:null,getAttribute:n=>n==='src'?src:'',get src(){return src},set src(v){src=v},addEventListener(n,cb){listeners[n]=cb},fire(n){listeners[n]?.()}}}
@@ -30,7 +30,7 @@ for(const c of cases)for(const [mode,thumb,ms,size,hashIndex] of [['game',false,
  const key='holiday-'+c.set+'-'+c.suit+'-'+c.num,deck=ctx.SHOP_CARD_FACES.find(x=>x.id===c.set+'-ornaments');assert(deck);assert.deepEqual(Array.from(f.nativeInfo[key][mode]),[36,ms]);assert.equal(reviewStill(key),c.poster);
  const a=image(thumb),card={dataset:{rank:c.rank,suit:c.sym},im:a,querySelector:()=>a};ctx.paintFace(card,deck);
  assert.equal(a.src,c.poster);assert.equal(a.dataset.frameAsset,key);assert.equal(a.dataset.livingAction,c.action);assert.equal(a.dataset.nativeStill,c.poster);
- const file='living-actions/native/'+key+'-'+mode+'.webp',native=file+'?v=rig92-holiday-repairs';
+ const file='living-actions/native/'+key+'-'+mode+'.webp',native=file+'?v='+(c.set==='st-patrick'?'rig122-face-reflections':'rig92-holiday-repairs');
  vis(a,true);assert.equal(a.src,native);assert.equal(+a.dataset.frameCount,36);assert.equal(+a.dataset.cycleMs,ms);
  hidden=true;events.visibilitychange();assert.equal(a.src,c.poster);hidden=false;events.visibilitychange();assert.equal(a.src,native);
  media=true;events.media();assert.equal(a.src,c.poster);media=false;events.media();assert.equal(a.src,native);

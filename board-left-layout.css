@@ -625,3 +625,172 @@
     order:-100!important;margin-inline-end:auto!important;
   }
 }
+
+/* Rig171: Sequence's actual right rail, not the table-wide card scale,
+   constrains its visible inventory and hand on narrow/short viewports.
+   Keep one size for backs, stock, discard and hand; leave the desktop
+   presentation and the 100 board hit targets unchanged. */
+@media(max-width:1024px),(max-height:550px) and (orientation:landscape){
+ #screen-game[data-piece-type="sequence"]:not(.hidden):has(.fg-sequence-table .fg-board-table){
+  --seq-columns:4;
+  --seq-rows:2;
+  --seq-info-reserve:72px;
+  --seq-dock-chrome:68px;
+  --seq-gap:3px;
+  --fg-board-dock-height:clamp(118px,50dvh,245px);
+  --fg-board-action-size:min(var(--fg-board-dock-height),max(0px,calc(var(--fg-rail-height,45dvh) - var(--seq-info-reserve))));
+  --seq-card-width:max(1px,min(54px,calc((var(--fg-dock-width,24vw) - 28px - (var(--seq-columns) - 1) * var(--seq-gap)) / var(--seq-columns)),calc((var(--fg-board-action-size) - var(--seq-dock-chrome) - (var(--seq-rows) - 1) * var(--seq-gap)) * .72 / var(--seq-rows)),calc((var(--fg-rail-height,45dvh) - var(--fg-board-action-size) - 26px) * .72)));
+  --seq-card-height:calc(var(--seq-card-width) * 3.8 / 2.75);
+  --table-card-scale:1!important;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-board-table{
+  grid-template:"left board right" minmax(0,1fr) /
+   minmax(90px,1fr) min(100cqh,calc(100cqw - clamp(245px,36cqw,380px))) minmax(145px,1fr);
+ }
+ #screen-game[data-piece-type="sequence"] #card-hand-dock:not([hidden]){
+  padding:3px!important;scrollbar-gutter:auto;
+ }
+ #screen-game[data-piece-type="sequence"] #card-hand-dock>.stable-card-panel{
+  box-sizing:border-box;display:flex!important;flex-direction:column;justify-content:flex-start!important;
+  align-items:stretch;width:100%;max-width:100%;height:auto;min-height:0!important;
+  padding:2px!important;gap:2px!important;margin:0!important;
+ }
+ #screen-game[data-piece-type="sequence"] #card-hand-dock>.stable-card-panel>h3{
+  min-block-size:0!important;min-height:0!important;max-height:none!important;height:auto!important;
+  font-size:clamp(11px,1.5vmin,14px)!important;line-height:1.1;margin:0!important;padding:0!important;overflow-wrap:anywhere;
+ }
+ #screen-game[data-piece-type="sequence"] #card-hand-dock .action-prompt{
+  min-height:0!important;font-size:clamp(10px,1.3vmin,13px)!important;
+  line-height:1.1;margin:0!important;padding:0!important;white-space:normal;
+ }
+ #screen-game[data-piece-type="sequence"] #card-hand-dock .fg-hand-sorts{
+  display:flex!important;flex-wrap:wrap;justify-content:flex-start;min-height:0!important;
+  gap:2px;padding:0!important;margin:0!important;
+ }
+ #screen-game[data-piece-type="sequence"] #card-hand-dock :is(.fg-hand-sorts,.dock-controls) .castle-action{
+  font-size:clamp(10px,1.3vmin,13px)!important;min-height:22px!important;
+  line-height:1.1;padding:2px 5px!important;max-width:100%;white-space:normal;
+ }
+ #screen-game[data-piece-type="sequence"] #card-hand-dock .stable-card-panel>.dock-cards{
+  box-sizing:border-box;display:grid!important;grid-template-columns:repeat(var(--seq-columns),minmax(0,var(--seq-card-width)))!important;
+  grid-auto-rows:auto;align-content:start;justify-content:center!important;align-items:start;
+  min-height:0!important;height:auto!important;gap:var(--seq-gap)!important;
+  width:100%;max-width:100%;min-width:0;padding:2px 0 4px!important;margin:0!important;overflow:visible!important;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-table :is(.counted-deck,.fg-extra-discard-face),
+ #screen-game[data-piece-type="sequence"] #card-hand-dock .dock-cards .castle-card{
+  --piece-width:var(--seq-card-width);--piece-height:var(--seq-card-height);
+  box-sizing:border-box;flex:none;zoom:1!important;
+  width:var(--seq-card-width)!important;height:var(--seq-card-height)!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-table .extra-seat{
+  box-sizing:border-box;max-width:100%;min-width:0;margin:0;padding:2px;gap:2px;overflow-wrap:anywhere;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-table .counted-pile{
+  min-width:0;max-width:100%;gap:2px;overflow-wrap:anywhere;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-info{
+  min-width:0;max-width:100%;min-height:0;overflow:auto;
+  font-size:clamp(10px,1.3vmin,14px)!important;line-height:1.1;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-info h3,
+ #screen-game[data-piece-type="sequence"] .fg-sequence-info p{
+  min-height:0!important;min-width:0;margin:0!important;padding:0!important;
+  font-size:inherit!important;line-height:1.1;overflow-wrap:anywhere;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-info .fg-sequence-inventory{
+  display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start;justify-content:center;min-width:0;max-width:100%;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-info .fg-extra-public-pile{
+  min-width:0;max-width:100%;gap:2px;
+ }
+}
+/* These now-fit public visuals replace only Sequence's redundant compact
+   text. An empty discard remains real text, and an empty stock does not
+   acquire a card-shaped back. */
+@media(max-width:700px){
+ #screen-game[data-piece-type="sequence"] .fg-sequence-inventory .fg-extra-discard-visual{display:flex!important}
+ #screen-game[data-piece-type="sequence"] .fg-sequence-inventory .fg-extra-public-pile:has(.fg-extra-discard-visual)>.fg-phone-pile-text{display:none!important}
+ #screen-game[data-piece-type="sequence"] .fg-sequence-inventory .fg-public-pile>.counted-deck:not(.empty){display:grid!important}
+ #screen-game[data-piece-type="sequence"] .fg-sequence-inventory .fg-public-pile:has(>.counted-deck:not(.empty))>span:not(.fg-pile-count-compact){display:inline!important}
+ #screen-game[data-piece-type="sequence"] .fg-sequence-inventory .fg-public-pile:has(>.counted-deck:not(.empty))>.fg-pile-count-compact{display:none!important}
+}
+@media(max-width:1024px) and (orientation:portrait){
+ #screen-game[data-piece-type="sequence"]:not(.hidden):has(.fg-sequence-table .fg-board-table){
+  --seq-columns:7;--seq-rows:1;--seq-info-reserve:82px;--seq-dock-chrome:68px;--fg-board-dock-height:clamp(122px,21dvh,166px);
+ }
+ #screen-game[data-piece-type="sequence"] .fg-board-table{
+  grid-template:"left board" minmax(0,1fr) "right right" minmax(0,clamp(205px,40cqh,340px)) /
+   minmax(82px,28%) minmax(0,1fr)!important;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-info{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);
+  grid-auto-rows:auto;align-content:center;align-items:center;gap:2px 6px;
+ }
+ #screen-game[data-piece-type="sequence"] .fg-sequence-info .fg-sequence-inventory{
+  grid-column:2;grid-row:1/span 3;justify-content:flex-end;
+ }
+}
+
+/* Checkers action rail: same compact presentation principles as the
+   existing Chess-only repair, no modifications to the strategy renderer,
+   cells, move targets, coordinate labels or any other game. */
+@media(max-width:1024px),(max-height:700px){
+ #screen-game[data-piece-type="checkers"]:not(.hidden):has(.disc-game .fg-board-table){
+  --fg-board-dock-height:clamp(110px,22dvh,190px)!important;
+  --fg-board-action-size:min(var(--fg-board-dock-height),max(0px,calc(var(--fg-rail-height,45dvh) - 54px)));
+ }
+ #screen-game[data-piece-type="checkers"] #card-hand-dock:not([hidden]){
+  padding:3px!important;scrollbar-gutter:auto;
+ }
+ #screen-game[data-piece-type="checkers"] #card-hand-dock>.castle-panel{
+  box-sizing:border-box;display:flex!important;flex-direction:column;justify-content:flex-start!important;
+  align-items:stretch;gap:3px;padding:3px!important;min-width:0;min-height:0!important;height:auto;
+  width:100%;max-width:100%;margin:0!important;line-height:1.12;
+ }
+ #screen-game[data-piece-type="checkers"] #card-hand-dock>.castle-panel h3{
+  font-size:clamp(11px,1.4vmin,15px)!important;line-height:1.1;
+  margin:0!important;padding:0!important;min-width:0;min-height:0!important;max-height:none;overflow-wrap:anywhere;
+ }
+ #screen-game[data-piece-type="checkers"] #card-hand-dock>.castle-panel :is(small,p,.action-prompt){
+  font-size:clamp(10px,1.3vmin,13px)!important;line-height:1.12;
+  margin:0!important;padding:0!important;min-height:0!important;overflow-wrap:anywhere;
+ }
+ #screen-game[data-piece-type="checkers"] .fg-seats-right .disc-info{
+  padding:3px;min-width:0;overflow-wrap:anywhere;
+  line-height:1.12;font-size:clamp(10px,1.35vmin,14px);
+ }
+ #screen-game[data-piece-type="checkers"] .fg-seats-right .disc-info :is(h3,p,small){
+  font-size:inherit;line-height:1.12;min-height:0;margin:0;overflow-wrap:anywhere;
+ }
+}
+@media(max-width:1024px) and (orientation:portrait){
+ #screen-game[data-piece-type="checkers"]:not(.hidden):has(.disc-game .fg-board-table){
+  --fg-board-dock-height:clamp(65px,12dvh,118px)!important;
+ }
+ #screen-game[data-piece-type="checkers"] .fg-board-table{
+  grid-template:"left board" minmax(0,1fr) "right right" minmax(0,clamp(126px,26cqh,226px)) /
+   minmax(82px,28%) minmax(0,1fr)!important;
+ }
+}
+@media(max-width:650px),(max-height:550px) and (orientation:landscape){
+ #screen-game[data-piece-type="checkers"][data-piece-type="checkers"]>header{
+  padding:3px 5px!important;gap:3px!important;
+ }
+ #screen-game[data-piece-type="checkers"][data-piece-type="checkers"]>header>div,
+ #screen-game[data-piece-type="checkers"][data-piece-type="checkers"]>header .poke-tools{gap:3px!important}
+ #screen-game[data-piece-type="checkers"][data-piece-type="checkers"]>header :is(button,select){
+  font-size:11px!important;min-height:25px!important;padding:3px 5px!important;line-height:1.1!important;
+ }
+ #screen-game[data-piece-type="checkers"]>header .poke-tools select:disabled{display:none}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #screen-game[data-piece-type="checkers"]:not(.hidden):has(.disc-game .fg-board-table){
+  --fg-board-dock-height:clamp(110px,44dvh,156px)!important;
+ }
+ #screen-game[data-piece-type="checkers"] .fg-board-table{
+  grid-template:"left board right" minmax(0,1fr) /
+   minmax(80px,1fr) min(100cqh,calc(100cqw - clamp(245px,36cqw,380px))) minmax(145px,1fr);
+ }
+}

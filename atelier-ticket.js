@@ -109,7 +109,7 @@
         const kept=offer.filter((_,j)=>mask&(1<<j));if(g.setup&&kept.length<2)continue;
         A.add(add,'Keep '+kept.map(ticketName).join(' / '),()=>{const before=completedTickets(g,s);g.tickets[s].push(...kept);if(completedTickets(g,s)>before)A.cheer(g,s);g.ticketBag.unshift(...offer.filter(i=>!kept.includes(i)));g.offers[s]=[];
           if(g.setup){tableNext(s);if(gameState.turnIndex===0){g.setup=false;g.phase='Choose an action';}}
-          else next(g,s);},-kept.length-kept.reduce((n,i)=>n+tickets[i][2]/1000,0));}return;}
+          else {t.passes=0;next(g,s);}},-kept.length-kept.reduce((n,i)=>n+tickets[i][2]/1000,0));}return;}
       let count=0;
       const take=(c,index)=>{rack.push(index<0?draw(g):t.market.splice(index,1)[0]);market(g);t.passes=0;
         if(g.second||index>=0&&c===8){next(g,s);}else{g.second=true;g.phase='Draw a second train card';}};

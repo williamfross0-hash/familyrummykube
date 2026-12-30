@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frog 6 / 7 · Authored loop review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1f382e;color:#fff5dc;font:15px system-ui,sans-serif}main{max-width:980px;margin:auto;padding:18px}h1{font-size:1.5rem;margin:.25em 0 .6em}p{margin:.5em 0}header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #ffffff33}label{display:flex;align-items:center;gap:7px}button,select{font:inherit;color:#1f382e;background:#fff5dc;border:0;border-radius:5px;padding:6px 10px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid gold;outline-offset:2px}.status{font-variant-numeric:tabular-nums;color:#efdbb3;font-size:.85rem;line-height:1.25;block-size:3.75em;overflow:auto;overflow-wrap:anywhere}#review{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}.sample{min-width:0;display:flex;flex-direction:column;gap:10px;padding:10px;border:1px solid #ffffff2b;border-radius:8px}.sample h3{font-size:1rem;margin:0}.stage{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;background:#f2e6c6;border-radius:6px;overflow:hidden;max-width:100%;aspect-ratio:1;width:var(--size)}.stage img{display:block;grid-area:1/1;object-fit:contain;width:100%;height:100%;max-width:100%;min-width:0;min-height:0}.stage img.native{visibility:hidden}.stage img.native[data-ready="true"]{visibility:visible}.stage img.poster[data-hidden="true"]{visibility:hidden}.stage.dark{background:#233b31}.rank-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff28;padding:8px 0 3px;margin:0;font-size:1.15rem}/* A status caption cannot change stage position or repeatedly trigger its own intersection observer. */.row{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:14px}.thumb-group{min-width:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}.frame{display:block;width:100%;min-width:0;font:12px/1.25 ui-monospace,monospace;block-size:3.75em;text-align:center;overflow-wrap:anywhere;overflow:auto}.preview{position:relative}.preview .error{position:absolute;bottom:0;left:0;width:100%;color:#8c271c;background:#fff5dc;padding:3px;font-size:10px}#events{white-space:pre-wrap;block-size:8em;overflow:auto;overflow-anchor:none;margin-top:1rem;color:#efdcb6;font:11px ui-monospace,monospace}.hint{color:#eddebe;font-size:.88rem}@media(max-width:550px){main{padding:8px}#review{gap:6px;grid-template-columns:minmax(0,1fr)}.sample{padding:6px}.row{gap:6px}}
+</style></head>
+<body><main><h1>Frog 6 and Frog 7 · A/B motion review</h1>
+<header><label>Rank <select id="rank"><option value="both">Both</option><option value="6">6 · Harp</option><option value="7">7 · Kettle drums</option></select></label>
+<label>Game size <select id="game-size"><option>112</option><option selected>256</option></select> px</label><label>Compact size <select id="compact-size"><option selected>35</option><option>56</option><option>96</option></select> px</label>
+<label><input type="checkbox" id="dark"> Dark background</label><label><input type="checkbox" id="pause"> Pause to still</label><button type="button" id="restart">Restart loops</button>
+</header>
+<p class="hint">Current loop and isolated authored reprise candidate. Candidate uses the same original 24 frames plus two existing pose reprises; first-pose stills replace the previous static art only in this diagnostic.</p>
+<p class="status" aria-live="polite" id="state"></p><div id="review"></div><div id="events" aria-label="Observed visibility and reduced-motion changes"></div></main>
+<script>
+(function(){
+"use strict";
+const rank=document.querySelector('#rank'), gameSize=document.querySelector('#game-size'), compactSize=document.querySelector('#compact-size'), dark=document.querySelector('#dark'), pause=document.querySelector('#pause'), restart=document.querySelector('#restart'), review=document.querySelector('#review'), state=document.querySelector('#state'), eventLog=document.querySelector('#events'), reduced=matchMedia('(prefers-reduced-motion:reduce)');
+const base='living-actions/native/frog-repairs-rig155/', candidate='living-actions/native/frog-repairs-rig166/';
+let previews=[],observer,log=[];
+function note(message){log.push(new Date().toISOString()+' '+message);if(log.length>20)log.shift();eventLog.textContent=log.join('\n')}
+function status(){state.textContent='Document: '+(document.hidden?'hidden':'visible')+' · OS reduced motion: '+(reduced.matches?'on':'off')+' · Manual pause: '+(pause.checked?'on':'off')+' · Visible samples: '+previews.filter(x=>x.visible).length+'/'+previews.length+' · Native ready: '+previews.filter(x=>x.native.dataset.ready==='true').length}
+function active(p){return !document.hidden&&!reduced.matches&&!pause.checked&&p.visible}
+function showPoster(p){p.native.dataset.ready='false';p.poster.dataset.hidden='false'}
+function repaint(p,force=false){
+ const should=active(p);
+ if(!should){p.generation++;p.native.removeAttribute('src');showPoster(p);p.caption.textContent='Static · '+(document.hidden?'hidden':reduced.matches?'reduced motion':pause.checked?'manual pause':'offscreen');status();return}
+ if(!force&&p.native.getAttribute('src')===p.nativeUrl){status();return}
+ const id=++p.generation;showPoster(p);p.caption.textContent='Loading exact native';
+ p.native.onerror=()=>{if(id!==p.generation)return;showPoster(p);p.caption.textContent='Native load failed';note(p.key+' native failed');status()};
+ p.native.onload=()=>{
+  if(id!==p.generation||!active(p))return;
+  const want=new URL(p.nativeUrl,document.baseURI).href;
+  if(!p.native.complete||!p.native.naturalWidth||p.native.currentSrc!==want){p.caption.textContent='Source not verified';status();return}
+  Promise.resolve(typeof p.native.decode==='function'?p.native.decode():null).then(()=>{
+   if(id!==p.generation||!active(p)||p.native.currentSrc!==want)return;
+   p.native.dataset.ready='true';p.poster.dataset.hidden='true';p.caption.textContent=p.timing+' · exact source';status()
+  }).catch(()=>{if(id!==p.generation)return;showPoster(p);p.caption.textContent='Decode failed';status()})
+ };
+ p.native.src=p.nativeUrl;
+ if(p.native.complete&&p.native.naturalWidth)p.native.onload()
+}
+function build(){
+ observer?.disconnect();for(const p of previews){p.generation++;p.native.onload=p.native.onerror=null;p.native.removeAttribute('src')}
+ previews=[];review.replaceChildren();
+ observer=new IntersectionObserver(entries=>{for(const e of entries){const p=previews.find(x=>x.stage===e.target);if(!p)continue;const v=e.isIntersecting;if(v!==p.visible){p.visible=v;note(p.key+' '+(v?'entered':'left')+' viewport');repaint(p)}}},{threshold:0.01});
+ for(const n of rank.value==='both'?[6,7]:[Number(rank.value)]){
+  const h=document.createElement('h2');h.className='rank-heading';h.textContent='Rank '+n+' · '+(n===6?'Harp':'Kettle drums');review.append(h);
+  for(const variant of ['current','candidate']){
+   const panel=document.createElement('section');panel.className='sample';const heading=document.createElement('h3');heading.textContent=variant==='current'?'Current · 24 authored poses':'Candidate · 26 entries';panel.append(heading);const row=document.createElement('div');row.className='row';panel.append(row);review.append(panel);
+   for(const mode of ['game','thumb']){
+    const group=document.createElement('div');group.className='thumb-group';const title=document.createElement('span');title.textContent=mode==='game'?'Game':'Compact';const stage=document.createElement('div');stage.className='stage'+(dark.checked?' dark':'');stage.style.setProperty('--size',(mode==='game'?gameSize.value:compactSize.value)+'px');const poster=document.createElement('img'),native=document.createElement('img');poster.className='poster';native.className='native';poster.alt='';native.alt='';stage.append(poster,native);group.append(title,stage);const cap=document.createElement('small');cap.className='frame';cap.textContent='Poster';group.append(cap);row.append(group);
+    const key='frog-'+n+'-'+mode, nativeUrl=(variant==='current'?base:candidate)+key+'.webp';
+    const posterUrl=variant==='current'?'deck-art/studio/frog/f'+n+'-rig157.webp':candidate+key+'-still.webp';
+    const timing=(variant==='current'?(mode==='game'?'24 / 1580ms':'24 / 2560ms'):(mode==='game'?'26 / 1430ms':'26 / 2300ms'));
+    const p={key:variant+'/'+key,stage,poster,native,nativeUrl,caption:cap,timing,visible:false,generation:0};previews.push(p);poster.onerror=()=>{note(p.key+' poster load failed');cap.textContent='Poster load failed'};poster.src=posterUrl;observer.observe(stage);
+   }
+  }
+ }
+ status()
+}
+function update(){for(const p of previews)repaint(p);status()}
+for(const el of [rank,gameSize,compactSize,dark])el.addEventListener('change',build);
+pause.addEventListener('change',()=>{note('Manual pause '+pause.checked);update()});
+restart.addEventListener('click',()=>{note('Restart requested');for(const p of previews){p.generation++;p.native.removeAttribute('src');repaint(p,true)}});
+document.addEventListener('visibilitychange',()=>{note('Document hidden='+document.hidden);update()});
+reduced.addEventListener?.('change',()=>{note('OS reduced='+reduced.matches);update()});
+const q=new URLSearchParams(location.search);if(['6','7','both'].includes(q.get('rank')))rank.value=q.get('rank');if(['112','256'].includes(q.get('game')))gameSize.value=q.get('game');if(['35','56','96'].includes(q.get('compact')))compactSize.value=q.get('compact');dark.checked=q.has('dark');pause.checked=q.has('pause');
+build();
+})();
+</script></body></html>

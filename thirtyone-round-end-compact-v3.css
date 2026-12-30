@@ -1,0 +1,104 @@
+/* Rig194 compact actual Thirty-One round-end modal: all score lines and vote actions visible. */
+@media (max-width:740px),(max-height:550px){
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden){
+  padding:6px!important;overflow:hidden!important;align-items:center!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child{
+  box-sizing:border-box!important;width:min(100%,600px)!important;max-width:none!important;
+  max-height:calc(100dvh - 12px)!important;padding:8px!important;overflow:visible!important;
+  display:flex!important;flex-direction:column!important;gap:4px!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child>div:first-child{
+  margin:0!important;display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:5px;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child>div:first-child>div:first-child{
+  font-size:21px!important;line-height:1!important;margin:0!important;grid-row:1/3;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-title{
+  font-size:16px!important;line-height:1.1!important;margin:0!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-subtitle{
+  font-size:12px!important;line-height:1.1!important;margin:0!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-coin-reward{
+  padding:4px 6px!important;margin:0!important;font-size:12px!important;line-height:1.15!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-scores{
+  display:grid!important;grid-template-columns:minmax(0,1fr);gap:3px!important;
+  max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-scores>div{
+  margin:0!important;min-width:0;font-size:12px!important;line-height:1.1!important;
+  padding:4px 6px!important;overflow-wrap:anywhere;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]):has(#modal-round-end:not(.hidden)) .fg-local-mascots{
+  visibility:hidden!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end :is(button,h3,p){margin-block:0!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end button:not(.hidden):not([hidden]){
+  min-height:32px!important;font-size:12px!important;line-height:1.1!important;padding:3px 6px!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-wait-msg{padding:0!important;font-size:11px!important}
+}
+@media (max-height:550px) and (orientation:landscape){
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-scores{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2px!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-scores>div{padding:3px 5px!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child{gap:3px!important}
+}
+
+/* Actual result includes vote and scrapbook controls outside scores. */
+@media (max-width:740px),(max-height:550px){
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child{
+  display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:4px!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child>:is(div,section){
+  grid-column:1/-1;min-width:0;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end .next-vote{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:3px!important;
+  margin:0!important;padding:4px!important;min-width:0;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end .next-vote>h3,
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end .next-vote>p{
+  grid-column:1/-1;font-size:12px!important;line-height:1.1!important;padding:0!important;margin:0!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end .next-vote>button{
+  min-width:0!important;min-height:44px!important;width:100%!important;margin:0!important;white-space:normal!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end button.family-tool-link{
+  min-height:44px!important;width:max-content;max-width:100%;margin:0!important;grid-column:1;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child>div:last-child{
+  grid-column:2;min-width:0;gap:0!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-scores>div{
+  min-height:0!important;height:auto!important;line-height:1.12!important;
+ }
+}
+@media(max-height:550px) and (orientation:landscape){
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child{
+  width:100%!important;gap:3px!important;padding:5px!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child>div:first-child{
+  grid-template-columns:auto 1fr auto;gap:4px!important;
+ }
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child>div:first-child>div:first-child{grid-row:auto}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-title{font-size:14px!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-subtitle{font-size:11px!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-coin-reward{font-size:11px!important;padding:3px 4px!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-scores>div{font-size:11.5px!important;padding:3px 4px!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end .next-vote>h3,
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end .next-vote>p{font-size:11px!important;}
+}
+/* Override generic 32px rule with exact higher-specificity vote/save selectors. */
+@media(max-width:740px),(max-height:550px){
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end#modal-round-end :is(.next-vote>button,button.family-tool-link):not(.hidden):not([hidden]){min-height:44px!important;min-block-size:44px!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end .next-vote select{grid-column:1/-1;width:100%;min-height:44px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body:has(#screen-game[data-piece-type="thirtyone"]) #round-end-scores>div{font-size:11px!important;line-height:1.08!important;padding:2px 3px!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end:not(.hidden)>div:first-child{gap:2px!important;padding:4px!important}
+ body:has(#screen-game[data-piece-type="thirtyone"]) #modal-round-end .next-vote{padding:2px!important;gap:2px!important}
+}

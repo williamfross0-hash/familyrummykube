@@ -8,6 +8,10 @@ function fitsMultiplayerTable(id,n){
 function socialOpponents(sender){
   return (gameState?.players||[]).filter(p=>p.id!==sender&&p.connected&&!p.isBot);
 }
+// The receiver's advertised device policy applies only to Peek recipients.
+function peekOpponents(sender){
+  return socialOpponents(sender).filter(p=>p.studio?.compactNoReceive!==true);
+}
 // Host-owned ballots use room snapshots. Reactions are transient room messages.
 (() => {
   const phrases=['Nice play!','So close!','👏 Applause','Good game!','I’m thrilled!','What a relief!','Oh no!','Plot twist!','I’m on the edge of my seat!','You got me laughing!','That made my day!','For You!!!','HUG'];
@@ -23,7 +27,7 @@ function socialOpponents(sender){
   recipients.setAttribute('aria-label','Peek recipient');menu.append(recipients);
   let roster='';
   function refreshReact(){
-    const people=gameState?.status==='playing'?socialOpponents(myPlayerId):[];
+    const people=gameState?.status==='playing'?peekOpponents(myPlayerId):[];
     const key=JSON.stringify(people.map(p=>[p.id,p.name]));
     if(key!==roster){
       const saved=recipients.value;
@@ -54,30 +58,35 @@ function socialOpponents(sender){
     menu.hidePopover();
     if(gameState?.status!=='playing'||isHostDisconnected)return;
     const to=recipients.value;
-    if(!socialOpponents(myPlayerId).some(p=>!to||p.id===to))return;
-    if(isHost)relay(myPlayerId,i,to);
-    else sendPeerMessage(hostConn,{type:'room_react',reaction:i,to});
+    if(!peekOpponents(myPlayerId).some(p=>!to||p.id===to))return;
+    const sizeMeta=window.mascotVisits.localPeekSender?.()||null;
+    if(isHost)relay(myPlayerId,i,to,sizeMeta);
+    else sendPeerMessage(hostConn,{type:'room_react',reaction:i,to,...(sizeMeta?{sizeMeta}: {})});
   }));
   const last=new Map();
-  function showReaction(id,index,pet){
+  function showReaction(id,index,pet,senderSize=null){
     const player=gameState?.players.find(p=>p.id===id);
     if(player && Number.isInteger(index) && phrases[index] && gameState.status==='playing')
-      window.mascotVisits.react(player,phrases[index],pet);
+      window.mascotVisits.react(player,phrases[index],pet,senderSize);
   }
   window.showRoomReaction=showReaction;
-  function relay(id,index,to=''){
+  function relay(id,index,to='',sizeMeta=null){
     if(gameState.status!=='playing' || !Number.isInteger(index) || !phrases[index])return;
     const now=performance.now();
     if(now-(last.get(id)??-Infinity)<900)return;
     const player=gameState.players.find(p=>p.id===id);
     if(!player?.connected||player.isBot||typeof to!=='string')return;
-    const audience=socialOpponents(id).filter(p=>!to||p.id===to);
+    const audience=peekOpponents(id).filter(p=>!to||p.id===to);
     if(!audience.length)return;
-    const pet=window.mascotVisits.pick(player);
+    const qualified=window.mascotVisits.validatePeekSender?.(player,sizeMeta)||null;
+    const pet=qualified?.pet||window.mascotVisits.pick(player);
     last.set(id,now);
     for(const p of audience){
-      if(p.id===myPlayerId)showReaction(id,index,pet);
-      else if(guestConns[p.id]?.open)sendPeerMessage(guestConns[p.id],{type:'seat_reaction',id,reaction:index,pet});
+      if(p.id===myPlayerId)showReaction(id,index,pet,qualified?.senderSize??null);
+      else if(guestConns[p.id]?.open){
+        if(qualified&&window.mascotVisits.forwardSizedPeek?.(id,p.id,index,qualified))continue;
+        sendPeerMessage(guestConns[p.id],{type:'seat_reaction',id,reaction:index,pet});
+      }
     }
   }
   const clearNetwork=cleanupNetworking;
@@ -127,7 +136,7 @@ function socialOpponents(sender){
   handleGuestMessage=function(conn,msg){
     if(!['room_react','next_game_vote'].includes(msg?.type))return receive(conn,msg);
     if(!isHost || !gameState || guestConns[conn._playerId]!==conn || !getPlayerById(conn._playerId)?.connected)return;
-    if(msg.type==='room_react')relay(conn._playerId,msg.reaction,msg.to);else accept(conn._playerId,msg);
+    if(msg.type==='room_react')relay(conn._playerId,msg.reaction,msg.to,msg.sizeMeta);else accept(conn._playerId,msg);
   };
   const schedule=updateTableWait;
   updateTableWait=function(){

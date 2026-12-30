@@ -89,6 +89,20 @@
       icon.setAttribute('aria-hidden','true');return icon;
     }
     function token(el,t,i){artwork(el,sea?16+i%5:mode==='chess'?5+(i%2)*6:12+2*(i%2));}
+    // Coordinates describe the existing move numbering, without adding grid
+    // cells or changing the indices used by legal-click and drag handlers.
+    function edgeCoordinates(cell,i){
+      if(sea)return;
+      const x=i%w,y=Math.floor(i/w);
+      const marks=[];
+      if(x===0) marks.push(['rank',mode==='chess'?w-y:y+1]);
+      if(y===w-1) marks.push(['file',String.fromCharCode((mode==='chess'?97:65)+x)]);
+      for(const [kind,label] of marks){
+        cell.classList.add('strategy-labelled');
+        const mark=cardElement(cell,'span',String(label),'strategy-coordinate strategy-coordinate-'+kind);
+        mark.setAttribute('aria-hidden','true');
+      }
+    }
     function preview(stage){
       const board=cardElement(stage,'div','','estate-board disc-board strategy-board');board.style.setProperty('--cols',w);board.style.setProperty('--rows',w);
       const chessRow=[1,2,3,4,5,3,2,1];
@@ -96,6 +110,7 @@
         if(mode==='chess'&&(y<2||y>5))artwork(cell,(y<2?6:0)+(y===0||y===7?chessRow[x]:0));
         if(mode==='checkers'&&(x+y)%2&&(y<3||y>4))artwork(cell,(y<3?14:12)+(i===1||i===62?1:0));
         if(sea&&[25,26,74].includes(i))cardElement(cell,'b',i===74?'·':'×',i===74?'fleet-shot':'fleet-shot hit');
+        edgeCoordinates(cell,i);
       }
       if(sea)for(const [i,len,ship] of [[23,5,16],[51,4,17],[65,3,18],[82,3,19],[7,2,20]]){const hull=cardElement(board,'div','','fleet-hull');hull.style.gridArea=(1+Math.floor(i/10))+' / '+(1+i%10)+' / span 1 / span '+len;artwork(hull,ship);}
     }
@@ -142,6 +157,7 @@
           }
           const indexes=destinations.get(at)||[];
           const source=sources.has(at);cell.disabled=isHostDisconnected||(sea?home||!indexes.length:!indexes.length&&!source);
+          edgeCoordinates(cell,at);
           cell.setAttribute('aria-label',pos+' '+(symbol||'empty'));cell.classList.toggle('disc-legal',!sea&&indexes.length>0&&!symbol);cell.classList.toggle('strategy-capture',!sea&&indexes.length>0&&!!symbol);cell.classList.toggle('strategy-selected',at===selected);if(source&&!sea)cell.classList.add('strategy-source');
           cell.onclick=()=>{if(indexes.length===1)return send(indexes[0]);if(indexes.length>1){controls.querySelector('.promotion')?.remove();const picker=cardElement(controls,'div','','promotion');indexes.forEach(i=>{cardElement(picker,'button',v.choices[i].label,'castle-action').onclick=()=>send(i)});return;}selected=selected===at?-1:at;redraw();};
         }
@@ -181,6 +197,16 @@
 (()=>{
  const style=document.createElement('style');
  style.textContent=`
+ /* In-cell edge labels remain above artwork without joining grid flow,
+    changing piece size, or intercepting drag/click hit testing. */
+ .strategy-board .strategy-cell.strategy-labelled{position:relative}
+ .strategy-board .strategy-coordinate{
+  position:absolute;z-index:3;pointer-events:none;user-select:none;
+  font:700 clamp(9px,1.4vmin,14px)/1 system-ui,sans-serif;
+  color:#fff8df;background:#142019e8;padding:1px 2px;border-radius:2px;
+ }
+ .strategy-board .strategy-coordinate-rank{inset:1px auto auto 1px}
+ .strategy-board .strategy-coordinate-file{inset:auto 1px 1px auto}
  [data-fleet-style][data-fleet-style] .strategy-board .strategy-cell{background:linear-gradient(140deg,#11627acd,#062538da);border:1px solid #a4e2f856}
  [data-fleet-style] .strategy-board .strategy-cell.shade{background:linear-gradient(140deg,#155a71cc,#022b42e0)}
  [data-fleet-style] .strategy-board button.strategy-cell:enabled:is(:hover,:focus-visible){background:#31839bcc;outline:2px solid #fff3c6;outline-offset:-2px}

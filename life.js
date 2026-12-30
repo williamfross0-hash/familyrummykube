@@ -203,6 +203,7 @@
       }
     }
     FGBoardTable.tools(stage,side);
+    window.FGCashActions?.group(actions,controls);
     $('turn-status-text').textContent=picking?'Choose an available vehicle':player(actor).name+' · '+phase;
   }
 })();

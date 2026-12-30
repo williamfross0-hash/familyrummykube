@@ -55,6 +55,9 @@ function roundRewardText() {
       if (mode === 'gofish') return 'Choose whom to ask and a rank from your hand.';
       if (moves.length === 1) return moves[0].label || status;
       if (casino && view.phase === 'Exchange cards') return 'Select cards to exchange, or keep your hand.';
+      // Ticket opening has four actual Keep buttons; do not repeat their full labels in the live cue.
+      if (mode === 'ticket' && view.phase === 'Choose destination tickets' && Array.isArray(view.offer) && view.offer.length === 3 &&
+          moves.length === 4 && moves.every(m => typeof m.label === 'string' && m.label.startsWith('Keep '))) return view.phase + '.';
       if (moves.length <= 4 && moves.every(m => m.label)) return moves.map(m => m.label).join(' · ');
       return view.phase + ' · Choose an available move.';
     }

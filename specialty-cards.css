@@ -163,3 +163,43 @@
 @media(max-width:599px) and (max-height:400px) and (orientation:landscape){
 #screen-game[data-piece-type="uno"] :is(#castle-table .uno-card,#card-hand-dock .uno-card,#castle-table .counted-deck){zoom:min(var(--table-card-scale,1),.85)!important}
 }
+
+/* Horizontal desktop UNO uses the same roster/content zoom as the center
+   and hand. Do not apply the generic compact-status .92 compensation a
+   second time to concealed cards; maintain identical physical dimensions.
+   Keep the intentional count-sized compact/phone roster unchanged. */
+@media(min-width:1024px) and (min-height:650px){
+  #screen-game[data-piece-type="uno"] #table-seats[data-fg-seat-anchor="horizontal"] .status-deck .counted-deck{
+    zoom:var(--table-card-scale,1)!important;
+  }
+}
+
+/* UNO compact landscape: the concealed roster deck is still a physical card
+   here, unlike the intentional portrait-phone count indicator. The table
+   and hand use --table-card-scale at the common outer --layout-zoom above
+   599px. On the shortest landscape (<600px), those two panels intentionally
+   use .55 outer zoom; compensate only roster card dimensions for its
+   independently fitted outer zoom, without resizing names or status text. */
+@media(orientation:landscape) and (min-width:480px) and (max-width:950px) and (max-height:400px){
+  #screen-game[data-piece-type="uno"]{
+    --fg-uno-compact-roster-factor:1;
+    --fg-uno-compact-roster-scale:var(--table-card-scale,1);
+    --fg-uno-compact-roster-w:calc(var(--piece-width) * var(--fg-uno-compact-roster-factor));
+    --fg-uno-compact-roster-h:calc(var(--piece-height) * var(--fg-uno-compact-roster-factor));
+  }
+  #screen-game[data-piece-type="uno"] #table-seats .status-deck{
+    width:max-content!important;max-width:none!important;flex:0 0 auto!important;
+    min-width:calc(var(--fg-uno-compact-roster-w) * var(--fg-uno-compact-roster-scale))!important;
+  }
+  #screen-game[data-piece-type="uno"] #table-seats .status-deck .counted-deck{
+    box-sizing:border-box;width:var(--fg-uno-compact-roster-w)!important;height:var(--fg-uno-compact-roster-h)!important;
+    min-width:var(--fg-uno-compact-roster-w)!important;min-height:var(--fg-uno-compact-roster-h)!important;
+    max-width:none!important;max-height:none!important;flex:none!important;zoom:var(--fg-uno-compact-roster-scale)!important;
+  }
+}
+@media(orientation:landscape) and (min-width:480px) and (max-width:599px) and (max-height:400px){
+  #screen-game[data-piece-type="uno"]{
+    --fg-uno-compact-roster-factor:calc(.55 / var(--layout-zoom,1));
+    --fg-uno-compact-roster-scale:min(.85,var(--table-card-scale,1));
+  }
+}
