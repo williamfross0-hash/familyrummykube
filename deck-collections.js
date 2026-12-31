@@ -51,9 +51,14 @@ const collectionBackAliases = new Map();
     'guilloche','ripple-interference','cafe-wall','reversible-cubes','twisted-corridor',
     'false-spiral','twin-moons','glass-lens','moire-silk','bending-rails',
     'drift-wheels','faces-and-vase','perspective-steps'
-  ].map(name=>'deck-art/illusions/'+name+'.svg?v=clear');
+  ].map(name=>'deck-art/illusions/'+name+'-still.webp?v=illusion7');
   SHOP_CARD_BACKS.push({id:'visual-illusions',name:'Visual Illusions',cost:500,
-    picture:illusions[0],sunrises:illusions,sceneCount:illusions.length});
+    picture:illusions[0],sunrises:illusions,sceneCount:illusions.length,
+    nativeScene(index, swatch) {
+      const still = illusions[index];
+      if (!still) return null;
+      return {still, moving:still.replace('-still.webp', swatch ? '-thumb.webp' : '-game.webp')};
+    }});
   const migrateFaces = migrateCreatureFaces;
   migrateCreatureFaces = function(saved) {
     saved = migrateFaces(saved);

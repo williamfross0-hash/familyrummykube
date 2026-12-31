@@ -68,6 +68,10 @@
 
   function pair(id, index, swatch) {
     if (!Number.isInteger(index) || index < 0) return null;
+    if (id === 'visual-illusions') {
+      const scene = SHOP_CARD_BACKS.find(back => back.id === id)?.nativeScene?.(index, swatch);
+      return scene ? nativeScenicPair(scene.still, scene.moving) : null;
+    }
     const n = index+1;
     const suffix = '-scenes';
     if (n <= 13 && id.endsWith(suffix) && holidays.has(id.slice(0,-suffix.length))) {

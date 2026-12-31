@@ -1,0 +1,41 @@
+.fg-jigsaw{width:min(100%,1180px);height:min(80dvh,880px);min-height:220px;margin-inline:auto;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.35rem;color:#f3eddc}
+.fg-jigsaw-header,.fg-jigsaw-controls{display:flex;flex-wrap:wrap;column-gap:.45rem;row-gap:.3rem;align-items:center}
+.fg-jigsaw-header select{max-width:min(58vw,22rem)}
+.fg-jigsaw-status{font-variant-numeric:tabular-nums}
+.fg-jigsaw-header select,.fg-jigsaw-controls select,.fg-jigsaw-controls button{border:1px solid #74898c;border-radius:.4rem;background:#163034;color:#f7f0dc;padding:.35rem .55rem;font:inherit;min-height:44px}
+.fg-jigsaw-controls button{min-width:44px}
+.fg-jigsaw-controls button[aria-pressed=true]{background:#dbc490;color:#24281e}
+.fg-jigsaw :focus-visible{outline:2px solid #f3cd72;outline-offset:2px}
+.fg-jigsaw-credit{position:relative;margin-left:auto}
+.fg-jigsaw-credit div{max-width:min(88vw,24rem);position:absolute;z-index:5;right:0;background:#14292d;padding:.6rem;border-radius:.45rem;min-width:16rem}
+.fg-jigsaw-credit a{color:#f9d693;text-decoration:underline}
+.fg-jigsaw-area{min-height:0;min-width:0;background:radial-gradient(ellipse at 45% 46%,#25474b,#10282b 76%);box-shadow:inset 0 0 0 1px #486367;border-radius:.55rem;overflow:hidden}
+.fg-jigsaw-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.fg-jigsaw-canvas:active,.fg-jigsaw-canvas.is-panning:active{cursor:grabbing}
+.fg-jigsaw-controls select{min-width:10rem;max-width:min(46vw,18rem)}
+.fg-jigsaw-help{max-width:min(36rem,90vw);padding:1.1rem;border-radius:.6rem;background:#203637;color:#fff4dc}
+.fg-jigsaw-help::backdrop{background:#0009}
+@media(max-height:500px){.fg-jigsaw{height:min(77dvh,470px);gap:.22rem}.fg-jigsaw-header,.fg-jigsaw-controls{column-gap:.3rem;row-gap:.2rem}}
+
+#screen-game.fg-jigsaw-active{zoom:1!important;width:100vw!important;max-width:none!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important}
+#screen-game.fg-jigsaw-active > #tabletop-area,
+#screen-game.fg-jigsaw-active > #card-hand-dock,
+#screen-game.fg-jigsaw-active > #rack-area,
+#screen-game.fg-jigsaw-active > #meld-status-banner{display:none!important}
+#screen-game.fg-jigsaw-active > header:first-child{position:relative!important;inset:auto!important;width:100%!important;max-width:none!important}
+body > .fg-jigsaw{
+ position:fixed;inset:var(--fg-jigsaw-top,8rem) 8px 8px;z-index:19;
+ width:auto;height:auto;min-height:0;margin:0;grid-template-columns:minmax(0,1fr)
+}
+.fg-jigsaw-header button{border:1px solid #74898c;border-radius:.4rem;background:#163034;color:#f7f0dc;padding:.35rem .55rem;font:inherit;min-height:44px}
+.fg-jigsaw-photo{max-width:min(100%,37rem);font-size:.95rem}
+@media (max-width:820px) and (max-height:500px){
+ .fg-jigsaw-header,.fg-jigsaw-controls{gap:.22rem}
+ .fg-jigsaw-photo{max-width:45%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .fg-jigsaw-controls button,.fg-jigsaw-controls select{font-size:.83rem;padding-inline:.35rem}
+}
+body > .fg-jigsaw .fg-jigsaw-header{padding-inline-start:42px}
+@media (min-width:600px) and (max-width:820px) and (max-height:500px){
+ body > .fg-jigsaw .fg-jigsaw-header{font-size:.83rem}
+ .fg-jigsaw-photo{max-width:28%}
+}

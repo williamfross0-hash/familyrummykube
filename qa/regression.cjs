@@ -171,3 +171,7 @@ require('./status-content-center.cjs');
 require('./status-turn-hotfix.cjs');
 
 require('./mahjong.cjs');
+
+require('./visual-illusions.cjs');
+
+require('./jigsaw.cjs');
