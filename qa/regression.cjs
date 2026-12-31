@@ -175,3 +175,5 @@ require('./mahjong.cjs');
 require('./visual-illusions.cjs');
 
 require('./jigsaw.cjs');
+
+require('./mascot-mirror.cjs');

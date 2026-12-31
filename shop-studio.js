@@ -79,13 +79,13 @@
   function owned(item){return wallet[item.key]?.includes(item.id);}
   function myStudio(){
     const pets=myPets();
-    return {design:design(wallet.monogram),pets,pet:pets[0]||'',still:!!wallet.stillMascot,peekSizeV1:1,rocketV1:1,winnerV1:1,
+    return {design:design(wallet.monogram),pets,pet:pets[0]||'',still:!!wallet.stillMascot,mirrorV1:1,peekSizeV1:1,rocketV1:1,winnerV1:1,
       ...(compactMascotsOff?{compactNoReceive:true}:{}),
       owned:Array.from(catalog).filter(([,item])=>owned(item)).map(([key])=>key)};
   }
   function clean(s){
     const pets=withDefault(seatPets(s?.pets,s?.pet));
-    return {design:design(s?.design),pets,pet:pets[0]||'',still:!!s?.still,...(s?.winnerV1===1?{winnerV1:1}:{}),...(s?.rocketV1===1?{rocketV1:1}:{}),...(s?.peekSizeV1===1?{peekSizeV1:1}:{}),
+    return {design:design(s?.design),pets,pet:pets[0]||'',still:!!s?.still,...(s?.mirrorV1===1?{mirrorV1:1}:{}),...(s?.winnerV1===1?{winnerV1:1}:{}),...(s?.rocketV1===1?{rocketV1:1}:{}),...(s?.peekSizeV1===1?{peekSizeV1:1}:{}),
       ...(s?.compactNoReceive===true?{compactNoReceive:true}:{}),
       owned:Array.from(new Set(Array.isArray(s?.owned)?s.owned.filter(k=>catalog.has(k)):[])).sort()};
   }
@@ -114,7 +114,7 @@
     if(!['studio_profile','studio_send'].includes(msg?.type))return beforeMessage(conn,msg);
     const id=conn._playerId;
     if(!isHost||guestConns[id]!==conn||!seat(id))return;
-    if(msg.type==='studio_send'){if(msg.packet?.kind==='peek')return;route(id,msg.to,msg.packet);return;}
+    if(msg.type==='studio_send'){if(msg.packet?.kind==='visit_mirror')return handleMirrorRequest(id,msg.packet);if(msg.packet?.kind==='peek')return;route(id,msg.to,msg.packet);return;}
     const value=clean(msg.studio);
     if(JSON.stringify(value)!==JSON.stringify(seat(id).studio)){seat(id).studio=value;broadcastState();}
   };
@@ -123,6 +123,7 @@
   const inbox=()=>wallet.giftReceipts||[];
   async function receive(from,p){
     if(!seat(from)||!p||typeof p.id!=='string'||!/^[0-9a-f-]{36}$/i.test(p.id))return;
+    if(p.kind==='visit_mirror')return receiveMirror(from,p);
     // Only the existing authenticated studio delivery endpoint may reach this branch.
     // New kind forwarding by the locked dispatcher is an explicit live gate, not assumed.
     if(p.kind==='peek'){
@@ -171,6 +172,8 @@
     }
   }
   window.receiveStudioGift=receive;
+  const clearStudioNetwork=cleanupNetworking;
+  cleanupNetworking=function(){clearMirrors(true);return clearStudioNetwork.apply(this,arguments);};
   async function retry(){
     if(!gameState || !pending().length)return;
     try{await familyProfile.flush();}catch{return;}
@@ -283,7 +286,7 @@
     compactMascotsOff=off;
     screen.toggleAttribute('data-compact-mascots-off',off);
     // Device-only policy: never persist or overwrite Block Popups.
-    if(off){activePoke?.stop();clearReactions();dismiss();}
+    if(off){activePoke?.stop();clearReactions();clearMirrors();dismiss();}
     queueMicrotask(()=>{sync();refreshPoke();});
   }
   function removeMascotBadges(screen){
@@ -415,6 +418,7 @@
         el.dataset.seatPets=String(pets.length);
         if(!badge){badge=node('span',null,'studio-pet');el.classList.add('studio-seat');el.append(badge);}
         badge.toggleAttribute('data-local-pet',p.id===myPlayerId);
+        badge.dataset.owner=p.id;
         if(badge.dataset.team!==pets.join(' ')){
           badge.dataset.team=pets.join(' ');
           badge.dataset.count=pets.length;
@@ -436,6 +440,7 @@
     }
     seatOrderGroups=lobby?null:seatsByOwner;
     if(seatOrderGroups)orderPlayerSeats(seatOrderGroups);
+    syncMirrorBadges();
     syncLocalMascots();
     if(key&&!compactMascotsOff&&compactMascotCollision(screen)){
       markCompactMascots(screen,true);
@@ -481,6 +486,7 @@
       if(compactMascotsOff)return;
       wallet=loadWallet();wallet[key]=!box.checked;saveWallet();
       if(!box.checked)return;
+      clearMirrors();
       if(key==='receivePokes')activePoke?.stop();
       else clearReactions();
     };
@@ -513,14 +519,311 @@
     refreshRocket();
     poke.title='Send a mascot to another player';
   }
+  // The host commits one recipient snapshot per scene. Prepare exchanges also
+  // estimate each client's clock relative to the host before choosing a start.
+  const mirrorPending=new Map(), mirrorPrepared=new Map(), mirrorActive=new Map();
+  const mirrorHold=new Map(),mirrorLast=new Map();
+  const mirrorSmokeMs=620,mirrorPrepareMs=1250,mirrorSafetyMs=17500;
+  const mirrorId=id=>typeof id==='string'&&/^[0-9a-f-]{36}$/i.test(id);
+  const mirrorRound=m=>gameState?.status==='playing'&&m.room===gameState.code&&m.round===gameState.roundNumber;
+  const mirrorStill=()=>!!wallet.stillMascot||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function mirrorPacket(m){
+    return {...m,kind:'visit_mirror',room:gameState.code,round:gameState.roundNumber};
+  }
+  function mirrorToClient(to,from,m){
+    if(to===myPlayerId)return receiveMirror(from,m);
+    const conn=guestConns[to];
+    if(conn?.open)sendPeerMessage(conn,{type:'studio_delivery',from,packet:m});
+  }
+  function mirrorToHost(m){
+    if(isHost)handleMirrorRequest(myPlayerId,m);
+    else if(hostConn?.open)sendPeerMessage(hostConn,{type:'studio_send',packet:m});
+  }
+  function validMirrorTarget(raw,player){
+    if(!raw||!player||!equippedPets(player).includes(raw.pet)||typeof raw.still!=='boolean'||
+       !Number.isInteger(raw.width)||!Number.isInteger(raw.height)||
+       raw.width<220||raw.height<220||raw.width>8192||raw.height>8192||
+       !Number.isFinite(raw.x)||!Number.isFinite(raw.y)||!validPeekSenderSize(raw.pet,raw.size))return null;
+    const {x,y,pet,width,height,size,still}=raw;
+    const motion=['wait','active','still'].includes(raw.motion)?raw.motion:'wait';
+    if(x<size/2-1||x>width-size/2+1||y<size/2-1||y>height-size/2+1)return null;
+    const obstacles=Array.isArray(raw.obstacles)?raw.obstacles.slice(0,48).filter(r=>
+      r&&[r.left,r.top,r.right,r.bottom].every(Number.isFinite)&&r.left>=0&&r.top>=0&&
+      r.right<=width&&r.bottom<=height&&r.left<r.right&&r.top<r.bottom)
+      .map(({left,top,right,bottom})=>({left,top,right,bottom})):[];
+    return {x,y,pet,width,height,size,still,motion,obstacles};
+  }
+  function acceptsMirror(action){
+    return !compactMascotsOff&&!document.hidden&&wallet[action.type==='poke'?'receivePokes':'receiveReactions']!==false;
+  }
+  function mirrorActionEffect(action){
+    if(action.type==='poke'){
+      return mascotPokes.ids().includes(action.effect)||action.effect===rocketVisit.id?pokeChoice(action.effect):null;
+    }
+    if(action.type!=='peek')return null;
+    return action.effect==='Winner'?winnerVisit:mascotPeeks.ids().includes(action.effect)?mascotPeeks.get(action.effect):null;
+  }
+  function submitMirror(type,pet,effect,ids,senderSize){
+    if(gameState?.status!=='playing'||!ids.length||ids.some(id=>seat(id)?.studio?.mirrorV1!==1))return false;
+    const id=crypto.randomUUID();
+    mirrorToHost(mirrorPacket({step:'request',id,ids,type,effect,pet,senderSize,still:mirrorStill()}));
+    return true;
+  }
+  function finishMirrorPrepare(entry){
+    clearTimeout(entry.timer);
+    if(!mirrorPending.delete(entry.action.id)||!mirrorRound(entry.action)||!seat(entry.from))return;
+    const senderAnswer=entry.ready.get(entry.from);
+    const scenes=entry.targets.flatMap(to=>{
+      const answer=entry.ready.get(to);
+      return answer?.geometry&&seat(to)&&seat(to).studio?.compactNoReceive!==true?[{to,...answer.geometry}]:[];
+    });
+    if(!senderAnswer||!scenes.length)return;
+    const delay=Math.max(370,Math.min(1000,Math.max(...[...entry.ready.values()].map(r=>r.rtt))+220));
+    const smoke=Date.now()+delay;
+    const action=entry.action;
+    for(const scene of scenes){
+      const still=action.still||scene.still;
+      scene.still=still;
+      mirrorToClient(scene.to,entry.from,{...action,step:'commit',smoke:smoke+entry.ready.get(scene.to).offset,scenes:[scene]});
+    }
+    mirrorToClient(entry.from,scenes[0].to,{...action,step:'commit',smoke:smoke+senderAnswer.offset,scenes});
+  }
+  function handleMirrorRequest(from,m){
+    if(!isHost||!seat(from)||!mirrorRound(m)||!mirrorId(m.id))return;
+    if(m.step==='ready'){
+      const e=mirrorPending.get(m.id),start=e?.asked.get(from);
+      if(start===undefined||e.ready.has(from)||!Number.isSafeInteger(m.at))return;
+      const now=Date.now(),rtt=now-start;
+      if(rtt<0||rtt>mirrorPrepareMs)return;
+      e.ready.set(from,{rtt,offset:m.at-(start+now)/2,geometry:from===e.from?null:validMirrorTarget(m.geometry,seat(from))});
+      if(e.ready.size===e.asked.size)finishMirrorPrepare(e);
+      return;
+    }
+    if(m.step==='cancel'){
+      const e=mirrorPending.get(m.id);
+      if(e?.from===from){clearTimeout(e.timer);mirrorPending.delete(m.id);}
+      return;
+    }
+    if(m.step!=='request'||!Array.isArray(m.ids)||m.ids.length>8||mirrorPending.has(m.id)||
+       !['peek','poke'].includes(m.type)||typeof m.effect!=='string'||!mirrorActionEffect(m)||
+       !equippedPets(seat(from)).includes(m.pet)||seat(from).studio?.mirrorV1!==1)return;
+    if(m.effect==='Winner'&&gameState.players.some(p=>p.connected&&!p.isBot&&p.studio?.winnerV1!==1))return;
+    const now=Date.now();
+    if(now-(mirrorLast.get(from)??0)<900||[...mirrorPending.values()].some(e=>e.from===from))return;
+    const targets=[...new Set(m.ids)].filter(id=>id!==from&&seat(id)?.studio?.mirrorV1===1&&
+       seat(id).studio?.compactNoReceive!==true&&(id===myPlayerId||guestConns[id]?.open)&&
+       (m.effect!==rocketVisit.id||seat(id).studio?.rocketV1===1));
+    if(!targets.length)return;
+    mirrorLast.set(from,now);
+    const action=mirrorPacket({id:m.id,step:'prepare',type:m.type,effect:m.effect,pet:m.pet,
+      senderSize:validPeekSenderSize(m.pet,m.senderSize),still:m.still===true,sender:from});
+    const asked=new Map([from,...targets].map(id=>[id,Date.now()]));
+    const entry={action,from,targets,asked,ready:new Map()};
+    entry.timer=setTimeout(()=>finishMirrorPrepare(entry),mirrorPrepareMs);
+    mirrorPending.set(m.id,entry);
+    for(const id of asked.keys())mirrorToClient(id,id===from?targets[0]:from,action);
+  }
+  function mirrorRandom(id){
+    let state=2166136261;
+    for(const c of id)state=Math.imul(state^c.charCodeAt(0),16777619)>>>0;
+    return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  }
+  function syncMirrorBadges(){
+    const replaced=new Map();
+    function mark(owner,pet){
+      if(!replaced.has(owner))replaced.set(owner,new Set());
+      replaced.get(owner).add(pet);
+    }
+    for(const entry of mirrorActive.values()){
+      if(!entry.started)continue;
+      const m=entry.record;
+      if(m.sender===myPlayerId){for(const s of m.scenes)mark(s.to,s.pet);}
+      else mark(m.sender,m.pet);
+    }
+    for(const badge of $('screen-game').querySelectorAll('.studio-pet[data-owner]:not([data-local-pet])')){
+      for(const portrait of badge.children)portrait.classList.toggle('fg-mirror-seat-hidden',replaced.get(badge.dataset.owner)?.has(portrait.dataset.pet)===true);
+    }
+  }
+  function acquireMirrorPortrait(el){
+    if(!el)return ()=>{};
+    mirrorHold.set(el,(mirrorHold.get(el)||0)+1);
+    el.classList.add('fg-mirror-hidden');
+    let released=false;
+    return ()=>{
+      if(released)return;
+      released=true;
+      const left=mirrorHold.get(el)-1;
+      if(left>0)mirrorHold.set(el,left);
+      else {mirrorHold.delete(el);el.classList.remove('fg-mirror-hidden');}
+    };
+  }
+  function playDeparture(el,still,finish){
+    if(!el||!el.isConnected||still){finish(acquireMirrorPortrait(el));return ()=>{};}
+    const r=el.getBoundingClientRect(),s=Math.max(62,Math.max(r.width,r.height)*1.85);
+    const layer=node('div',null,'poke-layer fg-winner-peek fg-mirror-departure');
+    const plume=node('span',null,'fg-winner-art');
+    const cloud=node('span',null,'fg-mirror-smoke-cloud');
+    layer.append(cloud,plume);document.body.append(layer);
+    const x=r.left+r.width/2,y=r.top+r.height/2;
+    for(const part of [cloud,plume])Object.assign(part.style,{width:s+'px',height:s+'px',transform:visitPose(x,y)});
+    let frame,release=null;
+    const hide=()=>{if(!release){release=acquireMirrorPortrait(el);finish(release);}};
+    const hideTimer=setTimeout(hide,Math.floor(mirrorSmokeMs*.31));
+    const start=performance.now();
+    function draw(now){
+      const u=Math.min(1,(now-start)/mirrorSmokeMs);
+      winnerAtlasFrame(plume,winnerSmokeFrame(u));
+      plume.style.opacity=String(Math.min(1,u*7,(1-u)*5));
+      // A soft expanding cloud covers the portrait even on a cold atlas load.
+      cloud.style.opacity=String(Math.min(.94,u*6,(1-u)*3.2));
+      cloud.style.transform=visitPose(x,y-s*u*.21,-13*u,.4+u);
+      if(u>=.31)hide();
+      if(u<1)frame=requestAnimationFrame(draw);else layer.remove();
+    }
+    frame=requestAnimationFrame(draw);
+    return ()=>{clearTimeout(hideTimer);cancelAnimationFrame(frame);layer.remove();};
+  }
+  function mirrorScene(data,start,random){
+    const scene={...data,start,random,innerWidth:data.width,innerHeight:data.height};
+    scene.mount=layer=>{
+      layer.classList.add('fg-mirror-plane');
+      layer.style.width=data.width+'px';layer.style.height=data.height+'px';
+      layer.style.setProperty('--fg-mirror-x',String(innerWidth/data.width));
+      layer.style.setProperty('--fg-mirror-y',String(innerHeight/data.height));
+      layer.style.setProperty('--fg-mirror-img-x',String(Math.min(innerWidth/data.width,innerHeight/data.height)/(innerWidth/data.width)));
+      layer.style.setProperty('--fg-mirror-img-y',String(Math.min(innerWidth/data.width,innerHeight/data.height)/(innerHeight/data.height)));
+      document.body.append(layer);
+    };
+    return scene;
+  }
+  function playMirror(m){
+    const outgoing=m.sender===myPlayerId, release=[], timers=[], plays=[];
+    let departure=null,stopped=false,remaining=m.scenes.length;
+    const entry={record:m,started:false,stop};
+    mirrorActive.set(m.id,entry);
+    function stop(){
+      if(stopped)return;
+      stopped=true;
+      mirrorActive.delete(m.id);
+      syncMirrorBadges();
+      for(const id of timers)clearTimeout(id);
+      departure?.();
+      for(const item of plays)item?.stop();
+      for(const done of release)done();
+    }
+    function done(){if(--remaining<=0)stop();}
+    const beginAt=performance.now()+Math.max(0,m.smoke-Date.now())+mirrorSmokeMs;
+    timers.push(setTimeout(()=>{entry.started=true;syncMirrorBadges();},Math.max(0,beginAt-performance.now())));
+    if(outgoing)timers.push(setTimeout(()=>{
+      const original=localPortraits.get(m.pet);
+      original?.classList.add('fg-mirror-departing');
+      release.push(()=>original?.classList.remove('fg-mirror-departing'));
+      departure=playDeparture(original,m.still,done=>release.push(done));
+    },Math.max(0,m.smoke-Date.now())));
+    // Start building layers during departure. Their motion clock remains held
+    // until the authored smoke phase is over.
+    timers.push(setTimeout(()=>{
+      if(!mirrorRound(m)||(!outgoing&&!acceptsMirror(m))){stop();return;}
+      for(const data of m.scenes){
+        const scene=mirrorScene(data,beginAt,mirrorRandom(m.id+'/'+data.to));
+        const residentLayer=node('div',null,'poke-layer fg-mirror-resident');
+        scene.mount(residentLayer);
+        residentLayer.style.zIndex='119';
+        const resident=node('span',null,'seat-portrait fg-local-mascot');
+        resident.dataset.motion=data.still?'still':data.motion;
+        paintMascot(resident,data.pet);
+        Object.assign(resident.style,{width:data.size+'px',height:data.size+'px',transform:visitPose(data.x,data.y)});
+        // Existing optical masks and effects measure the resident in scene px.
+        const left=data.x-data.size/2,top=data.y-data.size/2;
+        resident.getBoundingClientRect=()=>({x:left,y:top,left,top,right:left+data.size,bottom:top+data.size,width:data.size,height:data.size});
+        residentLayer.append(resident);
+        // The original local resident stays visible until the shared visit begins.
+        residentLayer.style.visibility='hidden';
+        timers.push(setTimeout(()=>{
+          if(!outgoing){
+            const original=localPortraits.get(data.pet);
+            if(!original?.isConnected){stop();return;}
+            release.push(acquireMirrorPortrait(original));
+          }
+          residentLayer.style.visibility='';
+        },Math.max(0,beginAt-performance.now())));
+        release.push(()=>residentLayer.remove());
+        const visit=startMascotVisit({name:seat(m.sender)?.name||'',pet:m.pet,effect:mirrorActionEffect(m),
+          anchor:()=>resident,paint:paintMascot,still:data.still,senderSize:m.senderSize,mirror:scene,onDone:done});
+        if(stopped){visit?.stop();break;}
+        if(visit?.layer){
+          visit.layer.style.visibility='hidden';
+          timers.push(setTimeout(()=>{visit.layer.style.visibility='';},Math.max(0,beginAt-performance.now())));
+        }
+        plays.push(visit);
+      }
+    },Math.max(0,m.smoke-Date.now())));
+    timers.push(setTimeout(stop,mirrorSafetyMs));
+  }
+  function receiveMirror(from,m){
+    if(!seat(from)||!seat(m.sender)||!mirrorId(m.id)||!mirrorRound(m)||!mirrorActionEffect(m)||
+       !equippedPets(seat(m.sender)).includes(m.pet)||document.hidden)return;
+    const outgoing=m.sender===myPlayerId;
+    if(m.step==='prepare'){
+      if(mirrorPrepared.has(m.id))return;
+      let geometry=null;
+      if(!outgoing&&acceptsMirror(m)){
+        const pet=onePet(myPets()),el=localPortraits.get(pet),r=el?.getBoundingClientRect();
+        const size=localPokeSenderSize(pet,true);
+        if(el&&r&&size)geometry={pet,size,x:r.left+r.width/2,y:r.top+r.height/2,
+          width:innerWidth,height:innerHeight,still:mirrorStill(),motion:el.dataset.motion,
+          ...(m.effect==='cannon'?{obstacles:cannonObstacles(document.body.querySelector('.fg-mirror-plane')||document.createElement('div'),innerWidth,innerHeight).slice(0,48)}:{})};
+      }
+      if(outgoing||geometry){
+        const expiry=setTimeout(()=>mirrorPrepared.delete(m.id),4000);
+        mirrorPrepared.set(m.id,{sender:m.sender,geometry,expiry});
+        const incoming=node('span');
+        paintMascot(incoming,m.pet);
+        incoming.querySelector('img')?.decode?.().catch(()=>{});
+        if(travelGaits[m.pet])winnerAssetReady('mascot-art/gait/'+m.pet+'.webp');
+        winnerAssetReady(winnerAtlas);
+      }
+      mirrorToHost(mirrorPacket({step:'ready',id:m.id,at:Date.now(),geometry}));
+      return;
+    }
+    const prepared=mirrorPrepared.get(m.id);
+    if(!prepared||m.step!=='commit'||prepared.sender!==m.sender||mirrorActive.has(m.id)||
+       !Array.isArray(m.scenes)||!m.scenes.length||m.scenes.length>7||
+       !Number.isFinite(m.smoke)||Math.abs(m.smoke-Date.now())>3000||
+       (!outgoing&&(!acceptsMirror(m)||m.scenes.length!==1||m.scenes[0]?.to!==myPlayerId)))return;
+    const scenes=m.scenes.flatMap(raw=>{
+      const patient=validMirrorTarget(raw,seat(raw?.to));
+      return patient?[{...patient,to:raw.to}]:[];
+    });
+    if(!scenes.length)return;
+    clearTimeout(prepared.expiry);
+    mirrorPrepared.delete(m.id);
+    playMirror({...m,scenes});
+  }
+  function clearMirrors(force=false){
+    for(const item of [...mirrorActive.values()]){
+      const m=item.record;
+      if(force||!mascotTable()||!mirrorRound(m)||!seat(m.sender)||m.scenes.some(s=>!seat(s.to))||
+         (m.sender!==myPlayerId&&!acceptsMirror(m)))item.stop();
+    }
+    if(force){
+      for(const e of mirrorPrepared.values())clearTimeout(e.expiry);
+      for(const e of mirrorPending.values())clearTimeout(e.timer);
+      mirrorPrepared.clear();mirrorPending.clear();mirrorLast.clear();
+    }
+  }
+  window.addEventListener('resize',()=>clearMirrors(true));
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMirrors(true);});
+
   function sendPoke(){
     if(gameState?.status!=='playing'||poke.disabled)return;
     const players=opponents().filter(p=>!target.value||p.id===target.value);
     if(!players.length)return;
     const pet=onePet(myPets());
-    const senderSize=localPokeSenderSize(pet);
+    const senderSize=localPokeSenderSize(pet,true);
     const effect=animation.value;
     if(effect===rocketVisit.id&&!supportsRocket(players)){showToast('Select players with Rocket support.','info');return;}
+    if(submitMirror('poke',pet,effect,players.map(p=>p.id),senderSize))return;
     focusOutgoingPoke(pet,effect);
     const packet={kind:'poke',id:crypto.randomUUID(),pet,effect,round:gameState.roundNumber,mode:gameState.mode,...(senderSize===null?{}:{senderSize})};
     for(const player of players)route(myPlayerId,player.id,packet);
@@ -579,7 +882,7 @@
         bindMascotDrag(item,(x,y)=>{mascotPositions[pet]=[x/innerWidth,y/innerHeight];item.style.transform=visitPose(x,y);
           try{localStorage.setItem('fg-local-mascot-positions',JSON.stringify(mascotPositions));}catch{}});
         item.addEventListener('dblclick',()=>{delete mascotPositions[pet];try{localStorage.setItem('fg-local-mascot-positions',JSON.stringify(mascotPositions));}catch{}syncLocalMascots();});
-        item.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
+        item.addEventListener('keydown',e=>{if(item.classList.contains('fg-mirror-departing')||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
           const r=item.getBoundingClientRect(),size=r.width,step=e.shiftKey?30:8;
           const x=Math.max(size/2,Math.min(innerWidth-size/2,r.left+r.width/2+({ArrowLeft:-step,ArrowRight:step}[e.key]||0)));
           const y=Math.max(size/2,Math.min(innerHeight-size/2,r.top+r.height/2+({ArrowUp:-step,ArrowDown:step}[e.key]||0)));
@@ -601,9 +904,10 @@
     const allowed=pet===defaultPet?[40,42]:knownPet(pet)?[80,84]:[];
     return allowed.includes(size)?size:null;
   }
-  function localPokeSenderSize(pet){
+  function localPokeSenderSize(pet,allowHeld=false){
     const item=localPortraits.get(pet);
-    if(!item?.isConnected||!item.getClientRects().length||getComputedStyle(item).visibility!=='visible')return null;
+    if(!item?.isConnected||!item.getClientRects().length||
+       (getComputedStyle(item).visibility!=='visible'&&!(allowHeld&&mirrorHold.has(item))))return null;
     const r=item.getBoundingClientRect();
     const n=Math.round(r.width);
     return Math.abs(r.width-n)<=.25&&Math.abs(r.height-n)<=.25?validPokeSenderSize(pet,n):null;
@@ -615,10 +919,7 @@
     return allowed.includes(size)?size:null;
   }
   function localPeekSender(){
-    const pet=onePet(myPets()),item=localPortraits.get(pet);
-    if(!item?.isConnected||!item.getClientRects().length||getComputedStyle(item).visibility!=='visible')return null;
-    const r=item.getBoundingClientRect(),n=Math.round(r.width);
-    const senderSize=Math.abs(r.width-n)<=.25&&Math.abs(r.height-n)<=.25?validPeekSenderSize(pet,n):null;
+    const pet=onePet(myPets()),senderSize=localPokeSenderSize(pet,true);
     return senderSize===null?null:{pet,senderSize};
   }
   function validatePeekSender(player,meta){
@@ -651,7 +952,7 @@
     reactionVisit=startMascotVisit({name:item.name,pet:item.pet,effect:item.phrase==='Winner'?winnerVisit:mascotPeeks.get(item.phrase),anchor:()=>localPortrait(target),paint:paintMascot,still:item.still||wallet.stillMascot,senderSize:validPeekSenderSize(item.pet,item.senderSize),onDone(){reactionVisit=null;if(reactions.length)nextReaction();}});
   }
   window.mascotVisits={
-    clearReactions,
+    clearReactions,submitMirror,
     pick(player){return onePet(equippedPets(player));},
     equipped(){return myPets();},
     localPeekSender,validatePeekSender,forwardSizedPeek,forwardWinner,
@@ -804,7 +1105,7 @@
     const screens=new MutationObserver(()=>{
       const key=compactMascotKey($('screen-game'));
       if(key!==compactLease)decorate();
-      scheduleCheer();syncLocalMascots();
+      scheduleCheer();syncLocalMascots();clearMirrors();
     });
     for(const id of ['screen-game','screen-solitaire','screen-home','screen-lobby','modal-shop']){
       if($(id))screens.observe($(id),{attributes:true,attributeFilter:['class','hidden','style']});
@@ -889,7 +1190,7 @@
   renderGameTable=function(){previousTable();decorate();scheduleCheer();if(popup)positionCheer();};
   const render=renderCurrentScreen;
   renderCurrentScreen=function(){
-    render();syncLocalMascots();if(reactionRoom && (gameState?.status!=='playing' || gameState.code!==reactionRoom))clearReactions();refreshPoke();observePlay();if(!gameState)return;
+    render();syncLocalMascots();clearMirrors();if(reactionRoom && (gameState?.status!=='playing' || gameState.code!==reactionRoom))clearReactions();refreshPoke();observePlay();if(!gameState)return;
     if(gameState.code!==lastRoom){lastRoom=gameState.code;completed=false;}
     if(gameState.status==='round_end')completed=true;
     const available=!isOfflineMode&&gameState.players.some(p=>p.id!==myPlayerId&&seat(p.id));
@@ -897,6 +1198,7 @@
     queueMicrotask(sync);
   };
   window.addEventListener('family-collection-reset', () => {
+    clearMirrors(true);
     activePoke?.stop();clearOutgoingPoke();clearReactions();
     dismiss();
     updateInbox();

@@ -518,3 +518,24 @@ body:has(#modal-shop:not(.hidden):not([hidden])) .fg-local-mascots,body:has(dial
 .fg-winner-peek .fg-winner-star{z-index:5}
 .fg-winner-peek .fg-winner-smoke{z-index:7}
 .fg-winner-peek .fg-winner-name{display:block;font-size:.75em;font-weight:400}
+
+/* Canonical visit coordinates are mapped onto both screens. Keep the portrait
+   rasters proportional when the two players use different aspect ratios. */
+.fg-mirror-plane{inset:0 auto auto 0;transform-origin:top left;transform:scale(var(--fg-mirror-x,1),var(--fg-mirror-y,1))}
+.fg-mirror-plane .poke-visitor img,.fg-mirror-plane .poke-roller img,.fg-mirror-resident img{scale:var(--fg-mirror-img-x,1) var(--fg-mirror-img-y,1)}
+.fg-mirror-plane .seat-portrait{pointer-events:none}
+.fg-mirror-hidden{visibility:hidden!important;pointer-events:none!important}
+.fg-mirror-departure .fg-winner-art{z-index:8}
+.fg-mirror-seat-hidden{visibility:hidden!important}
+.fg-mirror-departing{pointer-events:none!important}
+.fg-mirror-departure{z-index:138}
+.fg-mirror-smoke-cloud{
+ position:absolute;top:0;left:0;pointer-events:none;
+ filter:drop-shadow(0 2px 3px #101c2390);
+ background:
+  radial-gradient(ellipse at 48% 51%,#f7faf9 0 19%,#e5ecebd8 31%,transparent 54%),
+  radial-gradient(ellipse 36% 32% at 29% 60%,#f6f8f5 0 34%,#bccdcee0 62%,transparent 100%),
+  radial-gradient(ellipse 42% 34% at 65% 36%,#fbfbf8 0 34%,#cbd6d7ed 64%,transparent 100%),
+  radial-gradient(ellipse 36% 30% at 75% 60%,#e6eeea 0 34%,#a8bdc6b8 66%,transparent 100%),
+  radial-gradient(ellipse 28% 28% at 34% 34%,#fafbf8 0 28%,#c4d1d4cc 65%,transparent 100%);
+}

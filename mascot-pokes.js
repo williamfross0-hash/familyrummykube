@@ -290,7 +290,7 @@ function nextPeekEncouragement(random=peekEncouragementRandom){
   }
   lastPeekEncouragement=peekEncouragementBag.pop();return lastPeekEncouragement;
 }
-function visitSpeechCaption(effect){return effect.kind==='poke'?nextPokeBanter():effect.kind==='peek'?nextPeekEncouragement():effect.caption;}
+function visitSpeechCaption(effect,scene){if(scene){const lines=effect.kind==='poke'?pokeBanterLines:peekEncouragementLines;return lines[Math.floor(scene.random()*lines.length)];}return effect.kind==='poke'?nextPokeBanter():effect.kind==='peek'?nextPeekEncouragement():effect.caption;}
 function makeVisitRegistry(){
   const entries=new Map();
   return {register(id,e){if(entries.has(id)||!e.label||!e.caption||typeof e.play!=='function')throw Error('Invalid or duplicate visit '+id);
@@ -347,8 +347,8 @@ function visitProp(s,cls,txt,atX=s.vx,atY=s.vy){
 function visitBurst(s,icons,count=14,delay=0){
   s.after(delay,()=>{for(let i=0;i<count;i++){
     const p=visitProp(s,'fg-visit-particle',icons[i%icons.length],s.x,s.y);
-    const a=(i/count)*Math.PI*2,rad=s.size*(1.1+Math.random()*1.8);
-    p.style.fontSize=s.size*(.24+Math.random()*.2)+'px';
+    const a=(i/count)*Math.PI*2,rad=s.size*(1.1+(s.random??Math.random)()*1.8);
+    p.style.fontSize=s.size*(.24+(s.random??Math.random)()*.2)+'px';
     const endX=s.x+Math.cos(a)*rad,endY=s.y+Math.sin(a)*rad;
     animateVisit(p,[{transform:visitPose(s.x,s.y,0,.3),opacity:1},
       {transform:visitPose((s.x+endX)/2, (s.y+endY)/2-s.size*.5,90,.9),opacity:1},
@@ -395,7 +395,7 @@ function visitPop(s,corn){
   animateVisit(ring,[{transform:visitPose(s.x,s.y,0,.7),opacity:1},{transform:visitPose(s.x,s.y,0,2.7),opacity:0}],520);
   for(let i=0;i<14;i++){
     const p=visitProp(s,corn?'fg-pop-kernel':'fg-pop-fragment','',s.x,s.y);
-    const a=i*Math.PI*2/14,rad=s.size*(1.1+Math.random()*1.35);
+    const a=i*Math.PI*2/14,rad=s.size*(1.1+(s.random??Math.random)()*1.35);
     p.style.width=p.style.height=s.size*(corn?.36:.16)+'px';
     animateVisit(p,[{transform:visitPose(s.x,s.y,0,.45),opacity:1},{transform:visitPose(s.x+Math.cos(a)*rad,s.y+Math.sin(a)*rad,150,1),opacity:.95},{transform:visitPose(s.x+Math.cos(a)*rad*1.3,s.y+Math.sin(a)*rad*1.3+s.size*.35,240,.6),opacity:0}],Math.min(650,s.actionMs*.43));
   }
@@ -424,7 +424,7 @@ function drawVisitLightning(s){
   const ctx=canvas.getContext?.('2d');if(!ctx)return;
   function bolt(){
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-    const n=Math.max(6,Math.ceil(width/10)),points=Array.from({length:n+1},(_,i)=>({x:i/n*width,y:height/2+(i===0||i===n?0:(Math.random()-.5)*height*.55)}));
+    const n=Math.max(6,Math.ceil(width/10)),points=Array.from({length:n+1},(_,i)=>({x:i/n*width,y:height/2+(i===0||i===n?0:((s.random??Math.random)()-.5)*height*.55)}));
     function stroke(points,color,line,glow){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=color;ctx.lineWidth=line;ctx.shadowColor='#75cbff';ctx.shadowBlur=glow;ctx.stroke();}
     stroke(points,'rgba(65,148,255,.55)',7,10);stroke(points,'#80dfff',3.8,4);stroke(points,'#f8ffff',1.5,1);
     for(let i=2;i<n;i+=3){const p=points[i],q={x:Math.min(width,p.x+width*.15),y:p.y+(i%2?1:-1)*height*.34};stroke([p,{x:(p.x+q.x)/2,y:q.y*.75+p.y*.25},q],'#93dcff',1.2,3);}
@@ -924,16 +924,19 @@ function boopContactDistance(visitor,receiver,vs,rs,side,dy){
   }catch(e){} // Unreadable or unavailable art: do not claim alpha contact.
   return {distance:(vs+rs)/2,ink:false};
 }
-function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=null,onDone=()=>{}}){
+function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=null,mirror=null,onDone=()=>{}}){
+  const view=mirror??globalThis;
+  const random=mirror?.random??Math.random;
+  const reducedMotion=mirror?mirror.still:matchMedia('(prefers-reduced-motion: reduce)').matches;
   const layer=document.createElement('div');layer.className='poke-layer fg-mascot-visit fg-boop-coins';layer.dataset.phase='loading';
   const visitor=visitElement(layer,'poke-visitor');paint(visitor,pet);
   const body=visitor.querySelector('img');if(body)body.style.scale=String(visitArtScale(pet));
   const shadow=visitElement(layer,'fg-boop-ground-shadow');Object.assign(shadow.style,{position:'absolute',left:'0',top:'0',zIndex:'1',pointerEvents:'none',borderRadius:'50%',background:'radial-gradient(ellipse,#0007 0%,#0000 72%)',display:'none'});
   visitor.hidden=true;visitor.style.left=visitor.style.top='0';
-  const balloon=visitElement(layer,'poke-balloon',visitSpeechCaption(effect));balloon.hidden=true;balloon.style.display='none';balloon.setAttribute('role','status');
-  const who=document.createElement('strong');who.textContent=name;balloon.append(who);document.body.append(layer);
+  const balloon=visitElement(layer,'poke-balloon',visitSpeechCaption(effect,mirror));balloon.hidden=true;balloon.style.display='none';balloon.setAttribute('role','status');
+  const who=document.createElement('strong');who.textContent=name;balloon.append(who);if(mirror)mirror.mount(layer);else document.body.append(layer);
   let stopped=false,frame=0,timer=0,start=null,setupDone=false,route=null,clone=null,hiddenTarget=null,coins=[],impactStarted=false,artReady=false;
-  const reduced=still||matchMedia('(prefers-reduced-motion: reduce)').matches,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),ease=t=>1-(1-t)*(1-t);
+  const reduced=still||reducedMotion,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),ease=t=>1-(1-t)*(1-t);
   const art=Object.hasOwn(boopTuckArt,pet)&&!reduced?boopTuckArt[pet]:null;
   function part(src,kind){const im=new Image();im.alt='';im.className='fg-boop-'+kind;im.src=src;Object.assign(im.style,{display:'none',scale:'1',transform:'none',animation:'none'});visitor.append(im);return im;}
   const ball=art?part(art.ball,'tuck'):null,rise=art?part(art.rise,'rise'):null,uncurl=art?.uncurl?part(art.uncurl,'uncurl'):null;
@@ -955,37 +958,37 @@ function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=
   function hideVisitor(){visitor.hidden=true;shadow.style.display='none';}
   function makeRoute(b,corner){
     if(!body?.naturalWidth||b.el.classList.contains('fg-visit-hidden'))return null;
-    const size=specialVisitPortraitSize(b.size,senderSize,innerWidth,innerHeight,true);
+    const size=specialVisitPortraitSize(b.size,senderSize,view.innerWidth,view.innerHeight,true);
     const mode=artReady?'tucked':pet==='poke-smiley'?'round':'upright-fallback';
-    const movingSize=size,half=movingSize/2,prefer=corner.x>innerWidth/2?1:-1;
+    const movingSize=size,half=movingSize/2,prefer=corner.x>view.innerWidth/2?1:-1;
     const moving=mode==='tucked'?ball:body,rs=b.el.querySelector('img');let best=null;
     for(const side of [prefer,-prefer]){
       const edge=mode==='tucked'&&uncurl ? (art.variableSupport ? .629813 : .509)*size+1 : half;
-      const y=clamp(b.y,edge,innerHeight-(art?.variableSupport ? half : edge));
+      const y=clamp(b.y,edge,view.innerHeight-(art?.variableSupport ? half : edge));
       const contact=boopContactDistance(moving,rs,movingSize,b.size,side,y-b.y),end={x:b.x+side*contact.distance,y};
       const required=Math.max(contact.distance,(movingSize+b.size)*Math.SQRT2/2)+2;
-      if(end.x<half||end.x>innerWidth-half)continue;
-      const outer={x:clamp(b.x+side*required,half,innerWidth-half),y};
+      if(end.x<half||end.x>view.innerWidth-half)continue;
+      const outer={x:clamp(b.x+side*required,half,view.innerWidth-half),y};
       if(side*(outer.x-end.x)<0)continue;
-      best={size,movingSize,mode,side,end,outer,ink:contact.ink,el:b.el,receiverX:b.x,receiverY:b.y,receiverSize:b.size,w:innerWidth,h:innerHeight};break;
+      best={size,movingSize,mode,side,end,outer,ink:contact.ink,el:b.el,receiverX:b.x,receiverY:b.y,receiverSize:b.size,w:view.innerWidth,h:view.innerHeight};break;
     }
     if(!best)return null;
     const {side,outer}=best,ix=corner.x===0?1:-1,iy=corner.y===0?1:-1;
-    const path=mascotFlight(innerWidth,innerHeight,b.x,b.y,movingSize,false,()=>.42,{start:{x:corner.x-ix*movingSize,y:corner.y-iy*movingSize},control:{x:corner.x+ix*Math.min(innerWidth,innerHeight)*.35,y:corner.y+iy*Math.min(innerWidth,innerHeight)*.35},end:outer,endControl:{x:outer.x+side*movingSize*.62,y:outer.y}});
+    const path=mascotFlight(view.innerWidth,view.innerHeight,b.x,b.y,movingSize,false,()=>.42,{start:{x:corner.x-ix*movingSize,y:corner.y-iy*movingSize},control:{x:corner.x+ix*Math.min(view.innerWidth,view.innerHeight)*.35,y:corner.y+iy*Math.min(view.innerWidth,view.innerHeight)*.35},end:outer,endControl:{x:outer.x+side*movingSize*.62,y:outer.y}});
     const len=pathLength(path),total=len+Math.abs(outer.x-best.end.x),radius=movingSize*(mode==='tucked'&&!art.variableSupport?art.radius:.46);
-    const exitX=side>0?-b.size*Math.SQRT2/2-8:innerWidth+b.size*Math.SQRT2/2+8;
+    const exitX=side>0?-b.size*Math.SQRT2/2-8:view.innerWidth+b.size*Math.SQRT2/2+8;
     return {...best,path,len,total,radius,corner:corner.corner,exitX};
   }
   function setup(){
     if(stopped||setupDone)return;setupDone=true;clearTimeout(timer);const b=bounds();if(!b){stop();return;}
-    const chosen=farthestVisitCorner(innerWidth,innerHeight,b.x,b.y,0,Math.random);
+    const chosen=farthestVisitCorner(view.innerWidth,view.innerHeight,b.x,b.y,0,random);
     route=reduced?null:makeRoute(b,chosen);layer.dataset.corner=chosen.corner;layer.dataset.inkContact=String(!!route?.ink);
     layer.dataset.boopMode=reduced?'reduced':route?.mode||'no-room';
     frame=requestAnimationFrame(tick);
   }
   function caption(b){
-    balloon.hidden=false;balloon.style.display='';const g=balloon.getBoundingClientRect(),up=b.y-b.size/2-g.height-6;
-    balloon.style.left=clamp(b.x-g.width/2,4,Math.max(4,innerWidth-g.width-4))+'px';balloon.style.top=clamp(up>=4?up:b.y+b.size/2+6,4,Math.max(4,innerHeight-g.height-4))+'px';
+    balloon.hidden=false;balloon.style.display='';const g={width:balloon.offsetWidth,height:balloon.offsetHeight},up=b.y-b.size/2-g.height-6;
+    balloon.style.left=clamp(b.x-g.width/2,4,Math.max(4,view.innerWidth-g.width-4))+'px';balloon.style.top=clamp(up>=4?up:b.y+b.size/2+6,4,Math.max(4,view.innerHeight-g.height-4))+'px';
   }
   function beginImpact(b){
     if(b.el.classList.contains('fg-visit-hidden')){hideVisitor();route=null;return;}
@@ -993,7 +996,7 @@ function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=
     const img=b.el.querySelector('img');if(img){const copy=img.cloneNode(true);copy.style.transform='none';copy.style.animation='none';copy.style.scale=getComputedStyle(img).scale;clone.append(copy);}else paint(clone,b.el.dataset.pet);
     pose(clone,b.x,b.y,b.size);hiddenTarget=b.el;b.el.classList.add('fg-visit-hidden');impactStarted=true;
     const coinSize=clamp(route.size*.24,12,23);
-    if((pet==='turtle'||pet==='cat')&&route.mode==='tucked'&&Math.min(b.x,innerWidth-b.x)<route.size&&Math.min(b.y,innerHeight-b.y)<route.size)visitor.style.zIndex='4';
+    if((pet==='turtle'||pet==='cat')&&route.mode==='tucked'&&Math.min(b.x,view.innerWidth-b.x)<route.size&&Math.min(b.y,view.innerHeight-b.y)<route.size)visitor.style.zIndex='4';
     coins=Array.from({length:boopCoinTiming.count},(_,i)=>{
       const e=visitElement(layer,'fg-visit-prop fg-boop-coin','✦');e.setAttribute('aria-hidden','true');
       Object.assign(e.style,{position:'absolute',left:'0',top:'0',display:'grid',placeItems:'center',boxSizing:'border-box',width:coinSize+'px',height:coinSize+'px',border:'2px solid #e8a31a',borderRadius:'50%',background:'radial-gradient(circle at 33% 28%,#fff7ae 0%,#ffe26b 24%,#eeb536 56%,#d58b11 100%)',boxShadow:'inset 0 0 0 1px #fff2a1,0 2px 3px #5a390d80',color:'#ab7417',fontSize:(coinSize*.59)+'px',lineHeight:'1',textShadow:'0 1px #fff0a0',zIndex:'3',pointerEvents:'none'});
@@ -1013,7 +1016,7 @@ function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=
     const atX=mix(route.end.x,b.x,.52),atY=b.y,spread=ease(u);
     for(const {e,angle,rad,size} of coins){
       const px=atX+Math.cos(angle)*rad*spread,py=atY+Math.sin(angle)*rad*spread-route.size*.9*u*(1-u)+route.size*.35*u*u;
-      const x=clamp(px,size/2,Math.max(size/2,innerWidth-size/2)),y=clamp(py,size/2,Math.max(size/2,innerHeight-size/2));
+      const x=clamp(px,size/2,Math.max(size/2,view.innerWidth-size/2)),y=clamp(py,size/2,Math.max(size/2,view.innerHeight-size/2));
       e.style.transform=visitPose(x,y,(angle*180/Math.PI+250)*u,.38+.62*Math.min(1,u*5))+' scaleX('+(.3+.7*Math.abs(Math.cos(angle+u*Math.PI*5)))+')';
       e.style.opacity=String(1-phase(u,.55,.98));
     }
@@ -1043,14 +1046,14 @@ function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=
   }
   function onResize(){
     if(stopped||!route)return;
-    if(innerWidth===route.w&&innerHeight===route.h)return;
+    if(!mirror&&window.innerWidth===route.w&&window.innerHeight===route.h)return;
     const b=bounds();if(!b){stop();return;}invalidateRoute(b);
   }
   function tick(now){
-    if(stopped)return;if(start===null)start=now;const b=bounds();if(!b){stop();return;}
+    if(stopped)return;if(mirror&&now<mirror.start){frame=requestAnimationFrame(tick);return;}if(start===null)start=mirror?.start??now;const b=bounds();if(!b){stop();return;}
     const age=now-start,impact=boopCoinTiming.roll+boopCoinTiming.contact,arrival=boopCoinTiming.arrival;
     if(age>=arrival+boopCoinTiming.hold){stop();return;}
-    if(route&&(b.el!==route.el||Math.abs(b.x-route.receiverX)>1||Math.abs(b.y-route.receiverY)>1||Math.abs(b.size-route.receiverSize)>1||innerWidth!==route.w||innerHeight!==route.h)){
+    if(route&&(b.el!==route.el||Math.abs(b.x-route.receiverX)>1||Math.abs(b.y-route.receiverY)>1||Math.abs(b.size-route.receiverSize)>1||view.innerWidth!==route.w||view.innerHeight!==route.h)){
       invalidateRoute(b);
     }
     if(age<boopCoinTiming.roll){
@@ -1062,7 +1065,7 @@ function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=
         if(!impactStarted)beginImpact(b);
         if(route){
           const u=phase(age,impact,arrival);exitReceiver(b,u);
-          const size=route.size,hold=pokeHoldCenter(b.x,b.y,b.size,size,innerWidth,innerHeight,true);
+          const size=route.size,hold=pokeHoldCenter(b.x,b.y,b.size,size,view.innerWidth,view.innerHeight,true);
           const x=mix(route.end.x,hold.x,ease(u)),y=mix(route.end.y,hold.y,ease(u));
           if(route.mode==='tucked'&&art?.variableSupport&&pet==='turtle'){
             const kind=u<.32?'tuck':u<.55?'uncurl':u<.78?'rise':'upright';
@@ -1072,9 +1075,9 @@ function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=
           }else if(route.mode==='tucked'&&u<.32)show('tuck',x,y,size,0);
           else if(route.mode==='tucked'&&uncurl&&u<.78){
             const lift=size*.06*Math.sin(Math.PI*phase(u,.32,.78))**2;
-            show(u<.55?'uncurl':'rise',x,clamp(y+lift,size/2,innerHeight-size/2),size,0);
+            show(u<.55?'uncurl':'rise',x,clamp(y+lift,size/2,view.innerHeight-size/2),size,0);
           }
-          else if(route.mode==='tucked'&&u<.78)show('rise',x,clamp(y+size*.06*(1-phase(u,.32,.78)),size/2,innerHeight-size/2),size,0);
+          else if(route.mode==='tucked'&&u<.78)show('rise',x,clamp(y+size*.06*(1-phase(u,.32,.78)),size/2,view.innerHeight-size/2),size,0);
           else show('upright',x,y,mix(route.movingSize,size,ease(u)),0);
         }
       }
@@ -1083,7 +1086,7 @@ function startBoopCoinPoke({name,pet,effect,anchor,paint,still=false,senderSize=
       // A suspended/throttled tab can miss the collision frame; never
       // fabricate a knock-out after the approach has already been skipped.
       if(route&&impactStarted&&clone&&hiddenTarget){
-        const size=route.size,hold=pokeHoldCenter(b.x,b.y,b.size,size,innerWidth,innerHeight,true);
+        const size=route.size,hold=pokeHoldCenter(b.x,b.y,b.size,size,view.innerWidth,view.innerHeight,true);
         exitReceiver(b,1);show('upright',hold.x,hold.y,size,0);
         caption(size>b.size?{x:hold.x,y:hold.y,size}:b);
       }else{hideVisitor();caption(b);}
@@ -1185,61 +1188,64 @@ function stagePose(effect,b,d,t,w,h){
   q.vy=mix(d.vy,d.seat.y,slide);
   return q;
 }
-function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=null,onDone=()=>{}}){
-  if(effect===boopVisit)return startBoopCoinPoke({name,pet,effect,anchor,paint,still,senderSize,onDone});
-  if(effect===winnerVisit)return startWinnerPeek({name,pet,effect,anchor,paint,still,senderSize,onDone});
-  if(effect===rocketVisit)return startRocketPoke({name,pet,effect,anchor,paint,still,senderSize,onDone});
+function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=null,mirror=null,onDone=()=>{}}){
+  const view=mirror??globalThis;
+  const random=mirror?.random??Math.random;
+  const reducedMotion=mirror?mirror.still:matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(effect===boopVisit)return startBoopCoinPoke({name,pet,effect,anchor,paint,still,senderSize,mirror,onDone});
+  if(effect===winnerVisit)return startWinnerPeek({name,pet,effect,anchor,paint,still,senderSize,mirror,onDone});
+  if(effect===rocketVisit)return startRocketPoke({name,pet,effect,anchor,paint,still,senderSize,mirror,onDone});
   const layer=document.createElement('div');layer.className='poke-layer fg-mascot-visit';
   const visitor=visitElement(layer,'poke-visitor');paint(visitor,pet);
-  const balloon=document.createElement('div');balloon.className='poke-balloon';balloon.hidden=true;balloon.setAttribute('role','status');balloon.textContent=visitSpeechCaption(effect);
-  const who=document.createElement('strong');who.textContent=name;balloon.append(who);layer.append(balloon);document.body.append(layer);
+  const balloon=document.createElement('div');balloon.className='poke-balloon';balloon.hidden=true;balloon.setAttribute('role','status');balloon.textContent=visitSpeechCaption(effect,mirror);
+  const who=document.createElement('strong');who.textContent=name;balloon.append(who);layer.append(balloon);if(mirror)mirror.mount(layer);else document.body.append(layer);
   const timers=[],hiddenTargets=new Set();let stopped=false,frame,target=null;
   const after=(ms,fn)=>timers.push(setTimeout(()=>{if(!stopped)fn();},ms));
   const hide=el=>{if(el){hiddenTargets.add(el);el.classList.add('fg-visit-hidden');}};
   const stop=()=>{if(stopped)return;stopped=true;timers.forEach(clearTimeout);cancelAnimationFrame(frame);hiddenTargets.forEach(el=>el.classList.remove('fg-visit-hidden'));layer.remove();onDone();};
-  const bounds=()=>{const el=anchor?.(),r=el?.getBoundingClientRect();return r?.width?{el,x:r.left+r.width/2,y:r.top+r.height/2,size:r.width}:{el:null,x:innerWidth/2,y:innerHeight*.5,size:52};};
+  const bounds=()=>{const el=anchor?.(),r=el?.getBoundingClientRect();return r?.width?{el,x:r.left+r.width/2,y:r.top+r.height/2,size:r.width}:{el:null,x:view.innerWidth/2,y:view.innerHeight*.5,size:52};};
   const setVisitorSize=size=>{visitor.style.width=visitor.style.height=size+'px';};
   const isPoke=effect.kind==='poke',physical=physicalPokes.has(effect.id);
-  const visitSize=b=>Math.min(innerWidth,innerHeight,isPoke?pokeHoldPortraitSize(b.size,senderSize,true):peekHoldPortraitSize(b.size,senderSize,false));
+  const visitSize=b=>Math.min(view.innerWidth,view.innerHeight,isPoke?pokeHoldPortraitSize(b.size,senderSize,true):peekHoldPortraitSize(b.size,senderSize,false));
   const initial=bounds(),size=visitSize(initial);setVisitorSize(size);
-  let lastX=initial.x,lastY=initial.y,side=initial.x<innerWidth/2?1:-1;
-  const shot=effect.id==='cannon'?shotRoute(innerWidth,innerHeight,initial,null,Math.random,cannonObstacles(layer,innerWidth,innerHeight)):null;
+  let lastX=initial.x,lastY=initial.y,side=initial.x<view.innerWidth/2?1:-1;
+  const shot=effect.id==='cannon'?shotRoute(view.innerWidth,view.innerHeight,initial,null,random,mirror?.obstacles??cannonObstacles(layer,view.innerWidth,view.innerHeight)):null;
   const ranged=isPoke&&(effect.id==='lightning'||effect.id==='gem-grenade');
-  const route={side},movingTrick=ranged&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const movingBubble=effect.id==='bubble'&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const route={side},movingTrick=ranged&&!still&&!reducedMotion;
+  const movingBubble=effect.id==='bubble'&&!still&&!reducedMotion;
   let dropReady=false;
   const canDrop=b=>effect.id==='drop'&&pet==='penguin'&&b.el?.dataset.pet==='penguin'&&visitSize(b)===b.size&&b.y>=1.5*b.size;
-  const rigidDrop=effect.id==='drop'&&!canDrop(initial)&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rigidDrop=effect.id==='drop'&&!canDrop(initial)&&!still&&!reducedMotion;
   const lateralDrop=rigidDrop&&initial.y<size+initial.size/2;
-  const saucer=effect.id==='ufo'&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const saucer=effect.id==='ufo'&&!still&&!reducedMotion;
   const across=saucer&&initial.y<1.82*size+initial.size/2;
-  const staged=(effect.id==='tada'||effect.id==='popcorn')&&!still&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const staged=(effect.id==='tada'||effect.id==='popcorn')&&!still&&!reducedMotion;
   const stageSide=staged&&initial.y<1.6*size+initial.size*(effect.id==='tada'?1.05:.8);
   let wheelLane=null;
   const wheel=effect===wheelVisit;
   const wheelBody=b=>({...b,resident:b.size,size:visitSize(b)});
   let photoGrip=null,photoActor=null;
   function photoStation(b){
-    return penguinPhotoStation({...b,size:visitSize(b)},innerWidth,innerHeight,side);
+    return penguinPhotoStation({...b,size:visitSize(b)},view.innerWidth,view.innerHeight,side);
   }
   const location=b=>{
     if(staged){
-      const dest=stageStation(b,visitSize(b),innerWidth,innerHeight,side,stageSide,effect.id==='tada');
+      const dest=stageStation(b,visitSize(b),view.innerWidth,view.innerHeight,side,stageSide,effect.id==='tada');
       if(dest)return dest;
       stop();return {vx:b.x,vy:b.y};
     }
     if(saucer){
-      const dest=saucerStation(b,visitSize(b),innerWidth,innerHeight,side,across);
+      const dest=saucerStation(b,visitSize(b),view.innerWidth,view.innerHeight,side,across);
       if(dest)return dest;
       stop();return {vx:b.x,vy:b.y};
     }
     if(rigidDrop){
-      const station=dropStation(b,visitSize(b),innerWidth,innerHeight,side,lateralDrop);
+      const station=dropStation(b,visitSize(b),view.innerWidth,view.innerHeight,side,lateralDrop);
       if(station)return station;
       stop();return {vx:b.x,vy:b.y};
     }
     if(wheel){
-      const station=wheelStation(wheelBody(b),innerWidth,innerHeight,side);
+      const station=wheelStation(wheelBody(b),view.innerWidth,view.innerHeight,side);
       if(wheelLane!==null&&wheelLane!==yoyoAngle(station))stop();
       return station;
     }
@@ -1252,20 +1258,20 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
     if(movingBubble){
       // Leave room for the full drifting shell and the negotiated visitor.
       const sz=visitSize(b),vx=b.x+side*(sz*.56+b.size*1.04);
-      if(vx<sz/2||vx>innerWidth-sz/2)stop();
-      return {side,vx,vy:Math.max(sz/2,Math.min(b.y,innerHeight-sz/2))};
+      if(vx<sz/2||vx>view.innerWidth-sz/2)stop();
+      return {side,vx,vy:Math.max(sz/2,Math.min(b.y,view.innerHeight-sz/2))};
     }
-    if(movingTrick)return trickStation(b,innerWidth,innerHeight,route.side,visitSize(b),route);
-    const dest=shot?cannonImpact(b,shot.direction):visitDestination(effect,b,innerWidth,innerHeight,side);
+    if(movingTrick)return trickStation(b,view.innerWidth,view.innerHeight,route.side,visitSize(b),route);
+    const dest=shot?cannonImpact(b,shot.direction):visitDestination(effect,b,view.innerWidth,view.innerHeight,side);
     if(isPoke||visitSize(b)<=b.size)return dest;
-    const point=peekHoldCenter(b,dest,visitSize(b),innerWidth,innerHeight,false);
+    const point=peekHoldCenter(b,dest,visitSize(b),view.innerWidth,view.innerHeight,false);
     return {...dest,vx:point.x,vy:point.y};
   };
   const first=location(initial);
-  let path=mascotFlight(innerWidth,innerHeight,initial.x,initial.y,size,effect.above,Math.random,
+  let path=mascotFlight(view.innerWidth,view.innerHeight,initial.x,initial.y,size,effect.above,random,
     {end:{x:first.vx,y:first.vy},start:shot?.start,control:shot?.control});
   let end=path.at(-1);let walkingX=path[0].x,walkingY=path[0].y,walkingDistance=0;
-  let reduced=still||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let reduced=still||reducedMotion;
   if(!reduced&&canDrop(initial))penguinReactionAssetReady().then(ok=>{if(!stopped)dropReady=ok;});
   const body=visitor.querySelector('img');
   if(body)body.style.scale=String(visitArtScale(pet));
@@ -1279,8 +1285,8 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
   const beam=!reduced&&effect.id==='ufo'?visitElement(layer,'fg-ufo-beam'):null;
   if(shot)visitor.style.opacity='0';
   if(cannon){cannon.style.width=cannon.style.height=shot.cannon.width+'px';cannon.style.transform=cannonPose(shot);}
-  const entry=wheel&&!reduced?Object.freeze(yoyoEntryAnchor(path[0],innerWidth,innerHeight)):null;
-  const plan=entry?yoyoFlightPlan(innerWidth,innerHeight,size,entry,first):null;
+  const entry=wheel&&!reduced?Object.freeze(yoyoEntryAnchor(path[0],view.innerWidth,view.innerHeight)):null;
+  const plan=entry?yoyoFlightPlan(view.innerWidth,view.innerHeight,size,entry,first):null;
   let string=plan?visitElement(layer,'fg-yoyo-string'):null,wheelActor=null;
   if(plan)wheelLane=yoyoAngle(first);
   function wheelPose(q,b){
@@ -1298,7 +1304,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
     if(stopped)return;
     if(plan){
       const station=location(anchorNow);if(stopped)return;
-      wheelPose(yoyoFlightAt(plan,t,wheelBody(anchorNow),station,innerWidth,innerHeight),anchorNow);
+      wheelPose(yoyoFlightAt(plan,t,wheelBody(anchorNow),station,view.innerWidth,view.innerHeight),anchorNow);
       if(t<1)frame=requestAnimationFrame(fly);
       return;
     }
@@ -1342,11 +1348,11 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
     const holdFrame=()=>{if(stopped)return;const b=bounds(),dest=location(b);
       if(isPoke)hide(b.el);
       const holdSize=visitSize(b);
-      const {x,y}=isPoke?pokeHoldCenter(b.x,b.y,b.size,holdSize,innerWidth,innerHeight,isPoke):peekHoldCenter(b,dest,holdSize,innerWidth,innerHeight,isPoke);
+      const {x,y}=isPoke?pokeHoldCenter(b.x,b.y,b.size,holdSize,view.innerWidth,view.innerHeight,isPoke):peekHoldCenter(b,dest,holdSize,view.innerWidth,view.innerHeight,isPoke);
       setVisitorSize(holdSize);visitor.style.transform=visitPose(x,y);faceStill?.(b.x-x);
       const bw=balloon.offsetWidth,bh=balloon.offsetHeight,up=y-holdSize*.6-bh;
-      balloon.style.left=Math.max(4,Math.min(innerWidth-bw-4,x-bw/2))+'px';
-      balloon.style.top=Math.max(4,Math.min(innerHeight-bh-4,up>=4?up:y+holdSize*.6))+'px';
+      balloon.style.left=Math.max(4,Math.min(view.innerWidth-bw-4,x-bw/2))+'px';
+      balloon.style.top=Math.max(4,Math.min(view.innerHeight-bh-4,up>=4?up:y+holdSize*.6))+'px';
       if(!isPoke){
         const other=document.body.querySelector('.fg-visit-hold[data-poke-hold] .poke-balloon');
         if(other){
@@ -1354,7 +1360,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
           if(r.left<a.right&&r.right>a.left&&r.top<a.bottom&&r.bottom>a.top){
             const low=Math.max(a.bottom+6,y+holdSize*.6,b.y+b.size*.6);
             const high=Math.min(a.top-6,y-holdSize*.6,b.y-b.size*.6)-bh;
-            if(low+bh<=innerHeight-4)balloon.style.top=low+'px';
+            if(low+bh<=view.innerHeight-4)balloon.style.top=low+'px';
             else if(high>=4)balloon.style.top=high+'px';
           }
         }
@@ -1371,24 +1377,25 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
   let start;
   function begin(){
     if(stopped)return;
-    start=performance.now();
+    if(mirror&&performance.now()<mirror.start){visitor.hidden=true;after(mirror.start-performance.now(),begin);return;}
+    start=mirror?.start??performance.now();
     visitor.hidden=reduced;
-    if(plan&&!reduced)wheelPose(yoyoFlightAt(plan,0,wheelBody(initial),first,innerWidth,innerHeight),initial);
+    if(plan&&!reduced)wheelPose(yoyoFlightAt(plan,0,wheelBody(initial),first,view.innerWidth,view.innerHeight),initial);
     if(!reduced)frame=requestAnimationFrame(fly);
-    after(wheel?effect.flightMs:pokeImpactMs,impact);
+    after(Math.max(0,start+(wheel?effect.flightMs:pokeImpactMs)-performance.now()),impact);
   }
   function impact(){
     sidePose=!!(!reduced&&locomotion&&travelGaits[pet]&&(movingBubble||(dropReady&&canDrop(bounds()))||movingTrick||(!isPoke&&peekStepGain[effect.id])));
     cancelAnimationFrame(frame);if(!sidePose)locomotion?.restore();if(!physical)rig?.remove();if(cannon)cannon.style.transform=cannonPose(shot);if(body)body.style.transform='';visitor.hidden=false;visitor.style.opacity='1';
     const b=bounds(),{vx,vy}=location(b);if(stopped)return;setVisitorSize(visitSize(b));visitor.style.transform=visitPose(vx,vy,shot?shotBank(ballisticPoint(shot.arc,1),shot.direction):0);
-    if(plan&&!reduced)wheelPose(yoyoActionPose(wheelBody(b),location(b),0,innerWidth,innerHeight),b);
+    if(plan&&!reduced)wheelPose(yoyoActionPose(wheelBody(b),location(b),0,view.innerWidth,view.innerHeight),b);
     if(isPoke&&b.el){
       hide(b.el);
       if(!reduced){target=visitElement(layer,'poke-roller');layer.prepend(target);paint(target,b.el.dataset.pet);target.style.width=target.style.height=b.size+'px';target.style.transform=visitPose(b.x,b.y);}
     }
     if(photoActor){photoActor.faceTarget(b.x-vx);photoGrip.show(0);}
     if(sidePose)locomotion.sidePose(b.x-vx);
-    const scene={penguin:pet==="penguin",actorSize:visitSize(b),sidePose,layer,visitor,target,x:b.x,y:b.y,vx,vy,side,size:b.size,actionMs:effect.actionMs,after,paint,targetPet:b.el?.dataset.pet};
+    const scene={random,penguin:pet==="penguin",actorSize:visitSize(b),sidePose,layer,visitor,target,x:b.x,y:b.y,vx,vy,side,size:b.size,actionMs:effect.actionMs,after,paint,targetPet:b.el?.dataset.pet};
     if(!reduced){
       if(movingTrick&&sidePose)scene.gesture=frames=>{
         const strip=visitor.querySelector('.fg-locomotion-sprite');
@@ -1403,9 +1410,9 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
         const actionStart=performance.now();
         const perform=now=>{if(stopped)return;const t=Math.min(1,(now-actionStart)/effect.actionMs),live=bounds(),dest=location(live);if(stopped)return;hide(live.el);
           if(rigidDrop&&(live.el!==b.el||Math.abs(live.size-b.size)>1))return stop();
-          let q=staged?stagePose(effect,live,dest,t,innerWidth,innerHeight):saucer?saucerLift(live,visitSize(live),dest,t):rigidDrop?rigidDropPose(live,visitSize(live),dest,t,innerWidth,innerHeight,lateralDrop,dropGap):plan?yoyoActionPose(wheelBody(live),dest,t,innerWidth,innerHeight):stuntFrame(effect,live,dest,t,innerWidth,innerHeight,shot);
+          let q=staged?stagePose(effect,live,dest,t,view.innerWidth,view.innerHeight):saucer?saucerLift(live,visitSize(live),dest,t):rigidDrop?rigidDropPose(live,visitSize(live),dest,t,view.innerWidth,view.innerHeight,lateralDrop,dropGap):plan?yoyoActionPose(wheelBody(live),dest,t,view.innerWidth,view.innerHeight):stuntFrame(effect,live,dest,t,view.innerWidth,view.innerHeight,shot);
           if(bubble){
-            const seat=pokeHoldCenter(live.x,live.y,live.size,visitSize(live),innerWidth,innerHeight,true);
+            const seat=pokeHoldCenter(live.x,live.y,live.size,visitSize(live),view.innerWidth,view.innerHeight,true);
             const slide=phase(t,.89,1);
             q.vx=mix(dest.vx,seat.x,slide);q.vy=mix(dest.vy,seat.y,slide);
             if(sidePose&&slide>0){
@@ -1417,7 +1424,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
             if(!canDrop(live)||!penguinDropReactionEligible(live,dest))return stop();
             const cell=penguinReactionCel('drop',t);
             squish.show(cell);
-            const {x,y,size}=live,h=innerHeight,hit=.29,impact=phase(t,0,hit);
+            const {x,y,size}=live,h=view.innerHeight,hit=.29,impact=phase(t,0,hit);
             let {ty,vy,opacity,prop}=q;
             const contact=phase(t,hit-.1,.58);
             ty=y+Math.min(size*.10,Math.max(0,h-y-size/2))*Math.sin(Math.PI*contact);
@@ -1433,7 +1440,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
           }
           if(photoActor){
             scene.x=live.x;scene.y=live.y;scene.size=live.size;
-            const seat=pokeHoldCenter(live.x,live.y,live.size,visitSize(live),innerWidth,innerHeight,true);
+            const seat=pokeHoldCenter(live.x,live.y,live.size,visitSize(live),view.innerWidth,view.innerHeight,true);
             q=penguinPhotoPose(q,seat,dest,t);
             photoActor.faceTarget(live.x-dest.vx);
             photoGrip.show(penguinPhotoCell(t));
@@ -1463,7 +1470,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
             }
           }
           const q=flightProgress((t-.62)/.38);
-          const seat=ranged?pokeHoldCenter(live.x,live.y,live.size,visitSize(live),innerWidth,innerHeight,true):live;
+          const seat=ranged?pokeHoldCenter(live.x,live.y,live.size,visitSize(live),view.innerWidth,view.innerHeight,true):live;
           visitor.style.transform=visitPose(dest.vx+(seat.x-dest.vx)*q,dest.vy+(seat.y-dest.vy)*q);
           setVisitorSize(visitSize(live));
           if(t<1)frame=requestAnimationFrame(moveIntoSeat);
@@ -1473,7 +1480,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
         const followPeek=now=>{if(stopped)return;const live=bounds(),dest=location(live),sz=visitSize(live);
           setVisitorSize(sz);
           if(sidePose){
-            const step=peekStepPoint(live,dest,sz,peekStepGain[effect.id],(now-actionStart)/effect.actionMs,innerWidth,visitArtScale(pet,1));
+            const step=peekStepPoint(live,dest,sz,peekStepGain[effect.id],(now-actionStart)/effect.actionMs,view.innerWidth,visitArtScale(pet,1));
             visitor.style.transform=visitPose(step.x,step.y);
             locomotion.sidePose(live.x-step.x,step.back,sz);
           }else visitor.style.transform=visitPose(dest.vx,dest.vy);
@@ -1504,7 +1511,7 @@ function startMascotVisit({name,pet,effect,anchor,paint,still=false,senderSize=n
         restoreArt?.();
         photoActor=attachStrictVisitGait(visitor,pet);
         photoGrip=penguinPhotoGrip(visitor.querySelector('.fg-locomotion-sprite'));
-        path=mascotFlight(innerWidth,innerHeight,initial.x,initial.y,size,false,Math.random,{end:{x:station.vx,y:station.vy}});
+        path=mascotFlight(view.innerWidth,view.innerHeight,initial.x,initial.y,size,false,random,{end:{x:station.vx,y:station.vy}});
         end=path.at(-1);walkingX=path[0].x;walkingY=path[0].y;
         rig?.remove();photoActor.faceTarget(initial.x-walkingX);photoGrip.show(0);
       }
@@ -1719,18 +1726,21 @@ function rocketSteepRecoilPose(p,size,face,u){
   // Compensate rotation about the visitor center to keep the sole contact fixed.
   return {x:p.x+px-(Math.cos(rad)*px-Math.sin(rad)*py),y:p.y+py-(Math.sin(rad)*px+Math.cos(rad)*py),angle};
 }
-function startRocketPoke({name,pet,effect,anchor,paint,still=false,senderSize=null,onDone=()=>{}}){
+function startRocketPoke({name,pet,effect,anchor,paint,still=false,senderSize=null,mirror=null,onDone=()=>{}}){
+  const view=mirror??globalThis;
+  const random=mirror?.random??Math.random;
+  const reducedMotion=mirror?mirror.still:matchMedia('(prefers-reduced-motion: reduce)').matches;
   const layer=document.createElement('div');layer.className='poke-layer fg-mascot-visit fg-rocket-poke';layer.dataset.phase='loading';
   const visitor=visitElement(layer,'poke-visitor');paint(visitor,pet);visitor.hidden=true;
   const body=visitor.querySelector('img');if(body)body.style.scale=String(visitArtScale(pet));
   const launcher=visitElement(layer,'fg-rocket-art fg-rocket-launcher');rocketArtFrame(launcher,2);launcher.hidden=true;
   const missile=visitElement(layer,'fg-rocket-art fg-rocket-missile');rocketArtFrame(missile,3);missile.hidden=true;
   const bubbles=Array.from({length:12},()=>{const e=visitElement(layer,'fg-rocket-bubble');e.hidden=true;return e;});
-  const balloon=visitElement(layer,'poke-balloon',visitSpeechCaption(effect));balloon.hidden=true;balloon.setAttribute('role','status');visitElement(balloon,'fg-winner-name',name);
-  document.body.append(layer);
+  const balloon=visitElement(layer,'poke-balloon',visitSpeechCaption(effect,mirror));balloon.hidden=true;balloon.setAttribute('role','status');visitElement(balloon,'fg-winner-name',name);
+  if(mirror)mirror.mount(layer);else document.body.append(layer);
   const hiddenTargets=new Set();
   let stopped=false,frame=0,loadTimer=0,start=null,route=null,impactAge=null,impact=null,last=null,distance=0,roll=0,face=1,locomotion=null,
-      reduced=still||matchMedia('(prefers-reduced-motion: reduce)').matches,ready=false,gripReady=false,supplementReady=false,steepReady=false,grip=null,supplement=false;
+      reduced=still||reducedMotion,ready=false,gripReady=false,supplementReady=false,steepReady=false,grip=null,supplement=false;
   function stop(){
     if(stopped)return;stopped=true;clearTimeout(loadTimer);cancelAnimationFrame(frame);locomotion?.restore();
     layer.remove();for(const el of hiddenTargets)el.classList.remove('fg-visit-hidden');hiddenTargets.clear();onDone();
@@ -1753,9 +1763,9 @@ function startRocketPoke({name,pet,effect,anchor,paint,still=false,senderSize=nu
   }
   function setup(gait){
     if(stopped||route)return;const b=bounds();if(!b){stop();return;}
-    route=rocketEntry(innerWidth,innerHeight,b,Math.random,specialVisitPortraitSize(b.size,senderSize,innerWidth,innerHeight,true));if(!route){stop();return;}
+    route=rocketEntry(view.innerWidth,view.innerHeight,b,random,specialVisitPortraitSize(b.size,senderSize,view.innerWidth,view.innerHeight,true));if(!route){stop();return;}
     if(gait&&travelGaits[pet])locomotion=attachStrictVisitGait(visitor,pet);
-    const size=specialVisitPortraitSize(b.size,senderSize,innerWidth,innerHeight,true);
+    const size=specialVisitPortraitSize(b.size,senderSize,view.innerWidth,view.innerHeight,true);
     if(!reduced&&ready&&locomotion){
       const sprite=visitor.querySelector('.fg-locomotion-sprite');
       if(supplementReady&&supplementalRocketAim(route.end,b,size,steepReady)){grip=attachSupplementalRocketGrip(sprite);supplement=!!grip;}
@@ -1764,12 +1774,12 @@ function startRocketPoke({name,pet,effect,anchor,paint,still=false,senderSize=nu
     frame=requestAnimationFrame(tick);
   }
   function tick(now){
-    if(stopped)return;if(start===null)start=now;
+    if(stopped)return;if(mirror&&now<mirror.start){frame=requestAnimationFrame(tick);return;}if(start===null)start=mirror?.start??now;
     const b=bounds();if(!b){stop();return;}
     const age=now-start,s=rocketStage(age,impactAge);layer.dataset.phase=s.phase;
     if(s.phase==='done'){stop();return;}
     // Stable short entrance endpoint rather than crossing the board.
-    const size=specialVisitPortraitSize(b.size,senderSize,innerWidth,innerHeight,true),p=rocketStation(innerWidth,innerHeight,b,size,route.end);
+    const size=specialVisitPortraitSize(b.size,senderSize,view.innerWidth,view.innerHeight,true),p=rocketStation(view.innerWidth,view.innerHeight,b,size,route.end);
     if(!p){stop();return;}
     const u=s.u;
     // Art contains only three actual launcher angles. Never force an angled
@@ -1815,8 +1825,8 @@ function startRocketPoke({name,pet,effect,anchor,paint,still=false,senderSize=nu
         hide(b.el);missile.hidden=true;launcher.hidden=!!grip;
         bubbles.forEach((el,i)=>{
           const a=i*Math.PI*2/bubbles.length,sz=b.size*(.27+(i%4)*.07),spread=reduced?.35:(.25+1.55*(1-(1-t)**2));
-          const bx=clamp(impact.x+Math.cos(a)*b.size*spread,sz/2,innerWidth-sz/2),
-            by=clamp(impact.y+Math.sin(a)*b.size*spread-b.size*(reduced?0:t)*.9,sz/2,innerHeight-sz/2);
+          const bx=clamp(impact.x+Math.cos(a)*b.size*spread,sz/2,view.innerWidth-sz/2),
+            by=clamp(impact.y+Math.sin(a)*b.size*spread-b.size*(reduced?0:t)*.9,sz/2,view.innerHeight-sz/2);
           pose(el,bx,by,sz);el.hidden=false;el.style.opacity=String(reduced?1:1-Math.max(0,(t-.62)/.38));
         });
         holdCaptionOnly(p,size);
@@ -1827,8 +1837,8 @@ function startRocketPoke({name,pet,effect,anchor,paint,still=false,senderSize=nu
   function holdCaptionOnly(p,size){
     layer.classList.add('fg-visit-hold');layer.dataset.pokeHold='1';
     balloon.hidden=false;const w=balloon.offsetWidth,h=balloon.offsetHeight,up=p.y-size/2-h-5;
-    balloon.style.left=clamp(p.x-w/2,4,Math.max(4,innerWidth-w-4))+'px';
-    balloon.style.top=clamp(up>=4?up:p.y+size/2+5,4,Math.max(4,innerHeight-h-4))+'px';
+    balloon.style.left=clamp(p.x-w/2,4,Math.max(4,view.innerWidth-w-4))+'px';
+    balloon.style.top=clamp(up>=4?up:p.y+size/2+5,4,Math.max(4,view.innerHeight-h-4))+'px';
   }
   loadTimer=setTimeout(()=>{if(!stopped&&!route){reduced=true;setup(false);}},2000);
   Promise.all([winnerAssetReady(rocketAtlas),winnerAssetReady('mascot-art/rocket-bubble-clean.png'),travelGaits[pet]?winnerAssetReady('mascot-art/gait/'+pet+'.webp'):Promise.resolve(pet==='poke-smiley'),specialPenguinGripAssetReady(pet,reduced),penguinRocketAtlasReady(pet,reduced),penguinRocketAtlasReady(pet,reduced,penguinRocketSteepAtlas,penguinRocketSteepArt)])
@@ -2767,9 +2777,9 @@ function winnerFallbackStation(a,plan,lock,released,size,dir,d){
   }
   return p;
 }
-function releasedPenguin(a,receiver,size){
+function releasedPenguin(a,receiver,size,width=innerWidth,height=innerHeight){
   const t=a.award,g=a.geometry;
-  if(!t||size!==t.size||innerWidth!==t.width||innerHeight!==t.height||
+  if(!t||size!==t.size||width!==t.width||height!==t.height||
      !receiver?.isConnected||receiver!==a.receiver||!winnerSmokeWantsPenguinStatic(receiver)||
      receiver.querySelector('img')!==a.image)return null;
   try{if(new URL(a.image.currentSrc||a.image.src,location.href).href!==a.url)return null;}catch{return null;}
@@ -2777,7 +2787,10 @@ function releasedPenguin(a,receiver,size){
   if(r.width!==g[2]||r.height!==g[3]||r.y!==g[1]||!(Math.abs(r.x-g[0])<=2))return null;
   return {award:t,returned:r.x===g[0]};
 }
-function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=null,onDone=()=>{}}){
+function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=null,mirror=null,onDone=()=>{}}){
+  const view=mirror??globalThis;
+  const random=mirror?.random??Math.random;
+  const reducedMotion=mirror?mirror.still:matchMedia('(prefers-reduced-motion: reduce)').matches;
   const layer=document.createElement('div');layer.className='poke-layer fg-mascot-visit fg-winner-peek';
   layer.dataset.phase='loading';
   const readiness={smokeMask:null};
@@ -2797,7 +2810,7 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
       if(attachment.samples)attachment.invalidated=true;
       return;
     }
-    attachment.award??={x:target.x,y:target.y,size:medalSize,width:innerWidth,height:innerHeight};
+    attachment.award??={x:target.x,y:target.y,size:medalSize,width:view.innerWidth,height:view.innerHeight};
     const link=medal._penguinLink;
     if(link.hidden&&attachment.restart==null){winnerPenguinLink(medal,null,false);attachment.invalidated=true;return;}
     if(attachment.restart!=null){
@@ -2816,19 +2829,19 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
   const medal=visitElement(layer,'fg-winner-art fg-winner-medal');winnerAtlasFrame(medal,0);medal.hidden=true;
   const smoke=visitElement(layer,'fg-winner-art fg-winner-smoke');smoke.hidden=true;
   const stars=Array.from({length:9},()=>{const a=visitElement(layer,'fg-winner-art fg-winner-star');winnerAtlasFrame(a,1);a.hidden=true;return a;});
-  const balloon=visitElement(layer,'poke-balloon',visitSpeechCaption(effect));balloon.hidden=true;balloon.setAttribute('role','status');
+  const balloon=visitElement(layer,'poke-balloon',visitSpeechCaption(effect,mirror));balloon.hidden=true;balloon.setAttribute('role','status');
   const who=visitElement(balloon,'fg-winner-name',name);who.className='fg-winner-name';
-  document.body.append(layer);
+  if(mirror)mirror.mount(layer);else document.body.append(layer);
   const smokeNodState=winnerSmokePrepareNod(layer,anchor?.());
   const smokeJumpState=winnerSmokePrepareJump(layer,anchor?.());
   let frame=0,loadTimer=0,stopped=false,start=null,route=null,initial=null,initialDest=null,initialWalkDest=null,groundLock=null,preferred=1,last=null,walkDistance=0,roll=0,face=1,locomotion=null,
-      reduced=still||matchMedia('(prefers-reduced-motion: reduce)').matches,artReady=false,gaitReady=false,gripReady=false,grip=null,kangarooReady=false,kangarooCarry=false,foxReady=false,foxCarry=false,reachReady=null,reachRenderer=null;
+      reduced=still||reducedMotion,artReady=false,gaitReady=false,gripReady=false,grip=null,kangarooReady=false,kangarooCarry=false,foxReady=false,foxCarry=false,reachReady=null,reachRenderer=null;
   function stop(){
     if(stopped)return;stopped=true;clearTimeout(loadTimer);cancelAnimationFrame(frame);reachRenderer?.restore();locomotion?.restore();smokeJumpState?.maskAnimation?.cancel();layer.remove();onDone();
   }
   function getBounds(el){
     const r=el?.getBoundingClientRect();
-    if(!el?.isConnected||!r||!r.width||!r.height||r.right<=0||r.bottom<=0||r.left>=innerWidth||r.top>=innerHeight)return null;
+    if(!el?.isConnected||!r||!r.width||!r.height||r.right<=0||r.bottom<=0||r.left>=view.innerWidth||r.top>=view.innerHeight)return null;
     return {x:r.left+r.width/2,y:r.top+r.height/2,size:r.width,daisy:pet==="kangaroo"&&el.dataset.pet==="troll-daisy"?el:null};
   }
   function sizeAt(el,size){el.style.width=el.style.height=size+'px';}
@@ -2841,18 +2854,18 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
     balloon.hidden=false;
     const bw=balloon.offsetWidth,bh=balloon.offsetHeight;
     const up=p.y-size/2-bh-5;
-    balloon.style.left=clamp(p.x-bw/2,4,Math.max(4,innerWidth-bw-4))+'px';
-    balloon.style.top=clamp(up>=4?up:p.y+size/2+5,4,Math.max(4,innerHeight-bh-4))+'px';
+    balloon.style.left=clamp(p.x-bw/2,4,Math.max(4,view.innerWidth-bw-4))+'px';
+    balloon.style.top=clamp(up>=4?up:p.y+size/2+5,4,Math.max(4,view.innerHeight-bh-4))+'px';
   }
   function setup(){
     if(stopped)return;
     initial=getBounds(anchor?.());
     if(!initial){stop();return;}
-    preferred=initial.x<innerWidth/2?1:-1;
-    const size=specialVisitPortraitSize(initial.size,senderSize,innerWidth,innerHeight,false);
+    preferred=initial.x<view.innerWidth/2?1:-1;
+    const size=specialVisitPortraitSize(initial.size,senderSize,view.innerWidth,view.innerHeight,false);
     // A late gait must not discard a decoded award on this static fallback.
     if(reduced&&initial.daisy&&initial.size===size&&atlasDecoded)artReady=true;
-    initialDest=winnerPlacement(innerWidth,innerHeight,initial,preferred,size);
+    initialDest=winnerPlacement(view.innerWidth,view.innerHeight,initial,preferred,size);
     if(!initialDest){stop();return;}
     preferred=initialDest.x>=initial.x?1:-1;
     // Real 6-frame gait assets only for species with authored strips; no fallback portrait wobble.
@@ -2863,7 +2876,7 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
     kangarooCarry=!reduced&&artReady&&kangarooReady&&!!locomotion&&kangarooWinnerCarrier(initialDest,initial,size);
     foxCarry=!reduced&&artReady&&foxReady&&!!locomotion&&kangarooWinnerCarrier(initialDest,initial,size);
     const dir=initialDest.x>initial.x?-1:initialDest.x<initial.x?1:initialDest.face;
-    const firstPlan=(foxCarry||kangarooCarry)&&reachReady?winnerReachPlan(innerWidth,innerHeight,initial,initialDest,size,dir,pet):null;
+    const firstPlan=(foxCarry||kangarooCarry)&&reachReady?winnerReachPlan(view.innerWidth,view.innerHeight,initial,initialDest,size,dir,pet):null;
 
 
 
@@ -2873,22 +2886,22 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
     // grounding. Never translate a fixed planted-paw reach raster toward a
     // recipient or away again. Keep non-reach routes exactly as previously.
     initialWalkDest=reachRenderer?firstPlan.station:initialDest;
-    route=mascotFlight(innerWidth,innerHeight,initial.x,initial.y,size,false,Math.random,{end:initialWalkDest});
+    route=mascotFlight(view.innerWidth,view.innerHeight,initial.x,initial.y,size,false,random,{end:initialWalkDest});
     face=initialDest.face;
     frame=requestAnimationFrame(tick);
   }
   function tick(now){
     if(stopped)return;
-    if(start===null)start=now;
-    const frameReceiver=anchor?.(),b=getBounds(frameReceiver),size=b&&specialVisitPortraitSize(b.size,senderSize,innerWidth,innerHeight,false),
-      d=b&&winnerPlacement(innerWidth,innerHeight,b,preferred,size);
+    if(mirror&&now<mirror.start){frame=requestAnimationFrame(tick);return;}if(start===null)start=mirror?.start??now;
+    const frameReceiver=anchor?.(),b=getBounds(frameReceiver),size=b&&specialVisitPortraitSize(b.size,senderSize,view.innerWidth,view.innerHeight,false),
+      d=b&&winnerPlacement(view.innerWidth,view.innerHeight,b,preferred,size);
     if(!d){stop();return;}
     const age=now-start,stage=winnerStage(age);
     layer.dataset.phase=stage.phase;
     if(stage.phase==='done'||(reduced&&stage.phase==='smoke')){stop();return;}
     const u=stage.u,medalSize=b.size*.62;
     const reachDir=d.x>b.x?-1:d.x<b.x?1:d.face;
-    let plan=reachRenderer&&(foxCarry||kangarooCarry)?winnerReachPlan(innerWidth,innerHeight,b,d,size,reachDir,pet):null;
+    let plan=reachRenderer&&(foxCarry||kangarooCarry)?winnerReachPlan(view.innerWidth,view.innerHeight,b,d,size,reachDir,pet):null;
 
 
     // A moving/resized recipient must not silently drag a planted sender.
@@ -2931,7 +2944,7 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
 
     // An accepted, released medal is independent of the planted reach.
     const released=!plan&&foxCarry&&pet==='fox'&&attachment.award?
-      releasedPenguin(attachment,anchor?.(),medalSize):null;
+      releasedPenguin(attachment,anchor?.(),medalSize,view.innerWidth,view.innerHeight):null;
     // Retain only the planted coordinates, never the expired renderer.
     let station=winnerFallbackStation(attachment,plan,groundLock,released,size,reachDir,d);
     // Keep the final planted pose through small receiver drift at the placement cutoff.
@@ -2940,7 +2953,7 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
       if(stage.phase==='smoke'&&orbitHold){
         const h=orbitHold.station;
         if(orbitHold.receiver===frameReceiver&&size===orbitHold.size&&b.size===orbitHold.width&&
-          h.x>=4+size/2&&h.x<=innerWidth-4-size/2&&h.y>=4+size/2&&h.y<=innerHeight-4-size/2&&
+          h.x>=4+size/2&&h.x<=view.innerWidth-4-size/2&&h.y>=4+size/2&&h.y<=view.innerHeight-4-size/2&&
           Math.abs(h.y-b.y)<=6&&Math.abs(h.x-b.x)>=(b.size+size)/2&&Math.abs(h.x-b.x)<=(b.size+size)/2+14)station=h;
         else orbitHold=null;
       }
@@ -3030,8 +3043,8 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
           el.hidden=reduced||!artReady||starAge<0||starAge>=1;
           if(el.hidden)return;
           const angle=i*Math.PI*2/stars.length,rad=b.size*(.28+1.03*starAge),ss=b.size*(.18+.06*(i%3));
-          const sx=clamp(target.x+Math.cos(angle)*rad,ss/2,innerWidth-ss/2);
-          const sy=clamp(target.y+Math.sin(angle)*rad+b.size*.22*starAge**2,ss/2,innerHeight-ss/2);
+          const sx=clamp(target.x+Math.cos(angle)*rad,ss/2,view.innerWidth-ss/2);
+          const sy=clamp(target.y+Math.sin(angle)*rad+b.size*.22*starAge**2,ss/2,view.innerHeight-ss/2);
           pose(el,sx,sy,ss,i*40+starAge*72);el.style.opacity=String(1-ease(Math.max(0,(starAge-.50)/.50)));
         });
       }else if(stage.phase==='hold'){
@@ -3041,7 +3054,7 @@ function startWinnerPeek({name,pet,effect,anchor,paint,still=false,senderSize=nu
         // Smoke is 14 independently authored cel images, never a scaled or stretched cloud.
         balloon.hidden=true;if(grip)grip.show(0);medal.hidden=!artReady;pose(medal,target.x,target.y,worn);
         if(!artReady){stop();return;}
-        smoke.hidden=false;winnerAtlasFrame(smoke,winnerSmokeFrame(u));const ss=Math.min(size*1.55,innerWidth-8,innerHeight-8);pose(smoke,clamp(station.x,ss/2+4,innerWidth-ss/2-4),clamp(station.y,ss/2+4,innerHeight-ss/2-4),ss);
+        smoke.hidden=false;winnerAtlasFrame(smoke,winnerSmokeFrame(u));const ss=Math.min(size*1.55,view.innerWidth-8,view.innerHeight-8);pose(smoke,clamp(station.x,ss/2+4,view.innerWidth-ss/2-4),clamp(station.y,ss/2+4,view.innerHeight-ss/2-4),ss);
         // Preserve static504 once-only mask; ordinary wait/breathe scale-only
         // receiver uses live measured silhouette alignment on this same RAF.
         if(attachment.liveSmoke){

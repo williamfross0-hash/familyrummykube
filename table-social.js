@@ -63,6 +63,10 @@ function peekOpponents(sender){
     const sizeMeta=window.mascotVisits.localPeekSender?.()||null;
     const winner=i===7&&winnerButton.textContent==='Winner';
     if(i===7&&winner!==winnerRoom()){refreshReact();return;}
+    const participants=peekOpponents(myPlayerId).filter(p=>!to||p.id===to);
+    const pet=sizeMeta?.pet||window.mascotVisits.pick(getPlayerById(myPlayerId));
+    if(window.mascotVisits.submitMirror?.('peek',pet,winner?'Winner':phrases[i],
+      participants.map(p=>p.id),sizeMeta?.senderSize??null))return;
     if(isHost)relay(myPlayerId,i,to,sizeMeta,winner);
     else sendPeerMessage(hostConn,{type:'room_react',reaction:i,to,...(winner?{winnerV1:1}:{}),...(sizeMeta?{sizeMeta}: {})});
   });if(i===7)winnerButton=option;});
