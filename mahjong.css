@@ -1,0 +1,266 @@
+/* Table and shop share one original photographic material atlas. */
+.mj-surface,.mj-skin>.estate-swatch {
+  background-color:#244245;
+  background-image:linear-gradient(#10202445,#101d245e),url("mahjong-materials.png?v=1");
+  background-size:100% 100%,400% var(--mj-scene-zoom);
+  background-position:center,var(--mj-scene-x) var(--mj-scene-y);
+  background-repeat:no-repeat;
+}
+.mj-table {width:min(100%,68rem);margin:auto;color:#fff6db}
+.mj-surface {
+  display:grid;grid-template-areas:"roster center" "roster rivers";grid-template-columns:minmax(10rem,1fr) 2.4fr;
+  position:relative;isolation:isolate;overflow:hidden;gap:.4rem;padding:.45rem;
+  border:1px solid #aa955e;border-radius:.75rem;
+}
+.mj-roster {grid-area:roster;display:grid;gap:.2rem}
+.mj-seat {
+  border:1px solid #d5c59d55;border-radius:.4rem;padding:.2rem .35rem;min-width:0;
+  background:#142426e8;display:grid;justify-items:center;line-height:1.25;
+}
+.mj-seat strong {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mj-seat[aria-current=true] {border-color:#ffd475;background:#3b422e}
+.mj-seat[aria-current=true] strong {animation:mj-active 2.4s ease-in-out infinite}
+@keyframes mj-active {50% {color:#f9cd72}}
+.mj-center {grid-area:center;text-align:center;align-self:start;padding:.25rem;background:#142426c9;border-radius:.35rem}
+.mj-wall {display:flex;gap:2px;justify-content:center;margin:.2rem auto}
+.mj-wall i {width:clamp(5px,1.7vw,20px);height:.7rem;background:linear-gradient(#1b6e59 65%,#dfc498 66%);border-radius:2px;box-shadow:0 1px 1px #111}
+.mj-rivers {grid-area:rivers;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:end;gap:.2rem}
+.mj-river {min-width:0;background:#142225d9;border-radius:.3rem;padding:.15rem .25rem}
+.mj-tiles {display:flex;gap:2px;justify-content:center;min-width:0;min-height:1.05em}
+.mj-tile {
+  box-sizing:border-box;text-align:center;color:#171f27;background:linear-gradient(145deg,#fffcef,#e1c9a5);
+  border:1px solid #af9a7d;border-radius:.23rem;box-shadow:inset 0 -.16em #25765a,0 .08em .07em #0008;
+  display:inline-grid;align-content:center;justify-items:center;flex:0 1 auto;min-width:0;line-height:1;
+  width:1.48em; height:1.9em;padding:0 .03em .13em;font-weight:700;font-family:system-ui,sans-serif;
+}
+.mj-tile[data-mj-suit="0"] {color:#9a211c}
+.mj-tile[data-mj-suit="1"] {color:#195c41}
+.mj-tile[data-mj-suit="2"] {color:#194568}
+.mj-tile small {font-size:.67em}
+.mj-tile.mj-back {background:linear-gradient(150deg,#236b56,#183c36);box-shadow:inset 0 -.15em #b7a184,0 .08em .07em #0008}
+.mj-seat .mj-tiles {width:100%;font-size:clamp(.6rem,1.3vw,.95rem)}
+.mj-river .mj-tiles {font-size:clamp(.58rem,1.9vw,1.1rem);justify-content:start}
+.mj-rack {width:100%;margin:.4rem auto .1rem;font-size:clamp(.9rem,3.4vw,1.8rem);gap:3px;flex-wrap:wrap}
+.mj-rack button.mj-tile {min-height:44px;cursor:pointer;touch-action:none}
+.mj-rack button[aria-pressed=true] {outline:2px solid #ffcc5d;translate:0 -3px}
+.mj-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:.3rem;padding:.35rem .1rem 0}
+.mj-actions button {min-height:44px;padding:.25rem .55rem}
+.mj-drop {border:1px dashed #dac57e;border-radius:.4rem;background:#173437;color:#fff1c4}
+.mj-drop:disabled {opacity:.65}
+.mj-table :is(button,[tabindex]):focus-visible {outline:2px solid #fce18b;outline-offset:2px}
+.mj-preview {display:block;min-height:9rem;aspect-ratio:2.1;margin:auto}
+.fg-preview-piece-row .mj-tile {font-size:1.6rem}
+.mj-motion {
+  position:absolute;top:13%;right:5%;width:clamp(62px,20%,160px);height:45%;overflow:hidden;
+  pointer-events:none;z-index:-1;opacity:.92;container-type:size;
+}
+.mj-preview .mj-motion {height:65%;width:38%;max-width:none;right:10%}
+.mj-motion i {position:absolute;display:block}
+.mj-motion i::before,.mj-motion i::after {position:absolute;box-sizing:border-box}
+.mj-motion i,.mj-motion i::before,.mj-motion i::after {
+  animation-delay:var(--mj-offset,0s);animation-play-state:paused;
+}
+.mj-motion[data-mj-moving] i,.mj-motion[data-mj-moving] i::before,.mj-motion[data-mj-moving] i::after {animation-play-state:running}
+
+/* Hinged ribs open in sequence and safely settle back around a fixed pivot. */
+.mj-motion[data-mj-motion=fan] i {
+  left:48%;bottom:12%;width:18%;height:75%;border-radius:60% 60% 15% 15%;
+  transform-origin:50% 100%;--fan-angle:calc((var(--part) - 3)*18deg);
+  background:repeating-linear-gradient(90deg,#b3834c 0 1px,#eacda2 2px 6px,#9f592e 7px 8px);
+  box-shadow:inset 0 -9px #634631;animation-name:mj-fan;animation-duration:var(--mj-duration,8s);animation-iteration-count:infinite;
+}
+@keyframes mj-fan {0%,16%,100% {rotate:0deg} 38%,73% {rotate:var(--fan-angle)}}
+
+/* The ferry crosses the water once, leaves a wake and re-enters after clearing shore. */
+.mj-motion[data-mj-motion=ferry] i:first-child {
+  width:40%;height:26%;left:0;top:48%;border-radius:0 0 52% 40%;background:linear-gradient(white 35%,#d74528 37% 64%,#253035 65%);
+  animation-name:mj-ferry;animation-duration:var(--mj-duration,10s);animation-iteration-count:infinite;
+}
+.mj-motion[data-mj-motion=ferry] i:first-child::before {
+  content:"";left:27%;bottom:85%;width:53%;height:80%;background:repeating-linear-gradient(90deg,#edeee0 0 5px,#3e7585 5px 8px);border-top:4px solid #fff;
+}
+.mj-motion[data-mj-motion=ferry] i:nth-child(n+2) {
+  width:46%;height:0;left:0;top:calc(49% + var(--part)*8%);
+  animation-name:mj-ferry;animation-duration:var(--mj-duration,10s);animation-iteration-count:infinite;
+}
+.mj-motion[data-mj-motion=ferry] i:nth-child(n+2)::after {
+  content:"";right:100%;width:65%;height:2px;border-radius:100%;background:#e6f7f582;
+}
+.mj-motion[data-mj-motion=ferry] i {animation-timing-function:linear}
+@keyframes mj-ferry {0%,13% {transform:translateX(-150%);opacity:0} 20% {opacity:1} 78% {opacity:1} 89%,100% {transform:translateX(260%);opacity:0}}
+
+/* A carved block presses onto cloth; the impression stays after the block lifts. */
+.mj-motion[data-mj-motion=print] i:first-child {
+  width:38%;height:34%;left:31%;top:15%;border-radius:14%;background:linear-gradient(130deg,#d4a066,#59401f);
+  box-shadow:inset 0 -6px #341f16;animation-name:mj-print-block;animation-duration:var(--mj-duration,7s);animation-iteration-count:infinite;
+}
+.mj-motion[data-mj-motion=print] i:first-child::before {content:"";width:46%;height:34%;bottom:92%;left:27%;border-radius:45%;background:#86552f}
+.mj-motion[data-mj-motion=print] i:nth-child(n+2) {
+  width:auto;height:13%;aspect-ratio:2.4;top:75%;left:31%;
+  background:radial-gradient(ellipse,#eab17b 0 25%,transparent 26%),
+    repeating-conic-gradient(from 22deg,#cf8845 0 18deg,transparent 20deg 45deg);
+  border-radius:45%;
+  animation-name:mj-print-ink;animation-duration:var(--mj-duration,7s);animation-iteration-count:infinite;
+}
+@keyframes mj-print-block {0%,16%,100%{transform:translate(-45%,-40%)} 32%,40%{transform:translate(0,85%)} 56%,83%{transform:translate(42%,-40%)}}
+@keyframes mj-print-ink {0%,31%{opacity:0} 40%,90%{opacity:1} 100%{opacity:0}}
+
+/* Drops leave a centered nozzle, crest, then strike and ripple the basin. */
+.mj-motion[data-mj-motion=fountain] i:first-child {
+  width:82%;height:29%;bottom:7%;left:9%;border-radius:50%;
+  background:radial-gradient(ellipse,#83b6ba 0 51%,#296b71 54% 62%,#baad80 65% 73%,#6a7062 78%);
+}
+.mj-motion[data-mj-motion=fountain] i:nth-child(n+2) {
+  left:48%;top:64%;width:4px;height:10px;border-radius:65% 45%;background:linear-gradient(#fbfffa,#7bcce2);
+  --jet:calc((var(--part) - 2.5)*10cqw);animation-name:mj-water;animation-duration:var(--mj-duration,1.85s);animation-iteration-count:infinite;
+  animation-delay:calc(var(--mj-offset,0s) + var(--part)*-.22s);
+}
+@keyframes mj-water {0%{transform:translate(0,0);opacity:0} 12%{opacity:1} 47%{transform:translate(calc(var(--jet)*.5),-34cqh)} 85%{transform:translate(var(--jet),6cqh);opacity:1} 100%{transform:translate(var(--jet),7cqh) scale(2,.13);opacity:0}}
+
+/* A driven drum winds a taut cable and lifts a wooden fish crate. */
+.mj-motion[data-mj-motion=winch] i:first-child {
+  height:15%;width:78%;top:16%;left:14%;background:linear-gradient(#a78355,#58442c);border-radius:3px;
+}
+.mj-motion[data-mj-motion=winch] i:nth-child(2) {
+  width:min(22%,36cqh);aspect-ratio:1;top:calc(23.5% - min(11cqw,18cqh));left:50%;translate:-50% 0;border:2px solid #4b4c43;border-radius:50%;
+  background:repeating-conic-gradient(#676251 0 14deg,#b4aa87 14deg 30deg);
+  animation-name:mj-drum;animation-duration:var(--mj-duration,8s);animation-iteration-count:infinite;
+}
+.mj-motion[data-mj-motion=winch] i:nth-child(3) {
+  width:2px;height:43%;top:24%;left:50%;margin-left:-1px;transform-origin:50% 0;background:#cfb68a;
+  animation-name:mj-cable;animation-duration:var(--mj-duration,8s);animation-iteration-count:infinite;
+}
+.mj-motion[data-mj-motion=winch] i:nth-child(4) {
+  width:38%;height:24%;top:75%;left:30%;border:2px solid #4d321d;
+  background:repeating-linear-gradient(0deg,#ac7641 0 4px,#604127 4px 6px);
+  animation-name:mj-crate;animation-duration:var(--mj-duration,8s);animation-iteration-count:infinite;
+}
+@keyframes mj-drum {0%,15%,100%{rotate:0deg}44%,68%{rotate:260deg}}
+@keyframes mj-cable {0%,15%,100%{scale:1 1}44%,68%{scale:1 .3023255814}}
+@keyframes mj-crate {0%,15%,100%{translate:0 0}44%,68%{translate:0 -100%}}
+
+@media(max-width:740px) {
+  .mj-surface {grid-template-areas:"roster" "center" "rivers";grid-template-columns:minmax(0,1fr)}
+  .mj-roster {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mj-seat {font-size:.72rem;padding:.13rem}
+  .mj-rivers {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mj-river {font-size:.73rem}
+  .mj-rack {gap:2px}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .mj-roster {grid-area:roster;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mj-surface {grid-template-areas:"roster center" "roster rivers";grid-template-columns:minmax(9rem,1.15fr) 2.3fr;gap:.22rem;padding:.25rem}
+  .mj-rack {font-size:1.2rem;margin:.15rem auto}
+  .mj-actions {padding-top:.2rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  .mj-motion i,.mj-seat[aria-current=true] strong {animation:none!important}
+  .mj-motion[data-mj-motion=fan] i {rotate:var(--fan-angle)}
+}
+html[data-mj-background] .mj-motion i {animation-play-state:paused!important}
+
+.mj-skin>.estate-swatch {position:relative;isolation:isolate;overflow:hidden}
+.mj-skin>.estate-swatch .mj-motion {width:90%;height:90%;min-width:0;top:5%;right:5%}
+
+/* Use the existing game header; Mahjong owns the full remaining tabletop. */
+#screen-game#screen-game:not(.hidden):has(.mj-table) {
+  display:grid!important;grid-template:"header" auto "mahjong" minmax(0,1fr)/minmax(0,1fr)!important;
+  height:100dvh;min-height:0;overflow:hidden;
+}
+#screen-game:has(.mj-table)>header {grid-area:header}
+#screen-game:has(.mj-table) :is(#tabletop-area,#castle-table,#card-hand-dock) {display:contents!important;zoom:1!important}
+#screen-game .mj-table {
+  grid-area:mahjong;align-self:stretch;justify-self:center;
+  zoom:1!important;display:flex!important;flex-direction:column;
+  width:min(100%,72rem)!important;height:100%!important;min-height:0!important;
+  max-height:none!important;margin:0!important;padding:clamp(4px,1vw,12px)!important;
+  box-sizing:border-box;
+}
+#screen-game:has(#card-hand-dock>.mj-table) #tabletop-area {display:none!important}
+.mj-table>.mj-surface {flex:1 1 auto;min-height:0}
+.mj-table .mj-center {align-self:center;min-height:5rem}
+.mj-table .mj-actions {flex:none;min-height:49px}
+.mj-table .mj-rack {flex:none;min-height:45px;flex-wrap:nowrap}
+.mj-rack .mj-tile {width:min(2.1rem,calc((100vw - 54px)/14));height:46px;flex:0 0 auto}
+.mj-rivers button.mj-river {text-align:start;color:inherit;border:1px solid #d6bb7955;min-height:44px}
+.mj-river-dialog {max-width:min(32rem,90vw);padding:1rem;border:1px solid #c3a56f;border-radius:.65rem;background:#153632;color:#fff5da}
+.mj-river-dialog .mj-tiles {justify-content:start;flex-wrap:wrap;margin:.5rem auto}
+@media (max-height:500px) and (orientation:landscape) {
+  .mj-table .mj-center {min-height:2rem;padding:0 .15rem}
+  .mj-table .mj-wall {margin:.1rem auto}
+  .mj-table .mj-wall i {height:.42rem}
+  .mj-table .mj-river {padding:0 .16rem}
+  .mj-table .mj-river .mj-tiles {font-size:.7rem}
+  .mj-table .mj-rivers {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mj-table .mj-motion {height:55%;top:7%}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #screen-game .mj-table {
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(174px,28%);
+    grid-template-rows:auto minmax(0,1fr) auto;gap:.18rem .35rem;
+  }
+  .mj-table>h3 {grid-row:1;grid-column:1/-1}
+  .mj-table>.mj-surface {grid-area:2/1/4/2}
+  .mj-table>.mj-actions {grid-area:2/2;align-content:start;align-self:start}
+  .mj-table>.mj-rack {grid-area:3/2;flex-wrap:wrap;align-content:end;margin:0}
+  .mj-table>.mj-rack .mj-tile {width:calc((100% - 13px)/7);max-width:31px}
+}
+
+/* Original raster props, individually cropped from an alpha atlas, share their
+   pose pivots with the articulated CSS actions above. */
+.mj-preview .mj-motion {height:32%;top:4%;width:38%}
+.mj-motion[data-mj-motion=fan] i,
+.mj-motion[data-mj-motion=ferry] i:first-child,
+.mj-motion[data-mj-motion=print] i:first-child,
+.mj-motion[data-mj-motion=fountain] i:first-child,
+.mj-motion[data-mj-motion=winch] i:nth-child(4) {
+  background-image:url("mahjong-props.png?v=1");
+  background-repeat:no-repeat;background-color:transparent;
+  border:0;border-radius:0;box-shadow:none;
+}
+.mj-motion[data-mj-motion=fan] i {
+  width:auto;height:80%;aspect-ratio:190/569;left:42%;bottom:8%;
+  background-size:1143.16% 127.24%;background-position:2.92% 49.68%;transform-origin:50% 97%;
+}
+.mj-motion[data-mj-motion=ferry] i:first-child {
+  width:46%;height:auto;aspect-ratio:600/310;top:36%;
+  background-size:362% 233.55%;background-position:15.78% 42.75%;
+}
+.mj-motion[data-mj-motion=print] i:first-child {
+  width:auto;height:43%;aspect-ratio:408/540;top:6%;
+  background-size:532.35% 134.07%;background-position:48.41% 44.57%;
+}
+.mj-motion[data-mj-motion=fountain] i:first-child {
+  width:55%;height:auto;aspect-ratio:453/347;left:22.5%;bottom:10%;
+  background-size:479.47% 208.65%;background-position:74.70% 57.56%;
+}
+.mj-motion[data-mj-motion=winch] i:nth-child(4) {
+  width:auto;height:30%;aspect-ratio:403/448;left:50%;top:67%;transform:translateX(-50%);
+  background-size:538.96% 161.61%;background-position:99.04% 47.10%;
+}
+.mj-motion[data-mj-motion=ferry] i:first-child::before,
+.mj-motion[data-mj-motion=print] i:first-child::before {content:none}
+.mj-table .mj-rack .mj-tile {height:52px}
+.mj-table .mj-actions button {min-height:50px}
+.mj-seat {align-content:center;grid-auto-rows:max-content;gap:.16rem}
+.mj-table>h3,#screen-game:has(.mj-table) #turn-status-text {text-align:center}
+.mj-skin[data-mj-theme="suzhou"],.mj-skin[data-mj-theme="marrakesh"] {--mj-tile-edge:#347760;--mj-tile-face:#e2ebd9}
+.mj-skin[data-mj-theme="isfahan"],.mj-skin[data-mj-theme="lisbon"],.mj-skin[data-mj-theme="kyoto"] {--mj-tile-edge:#254e7b;--mj-tile-face:#f4f4ee}
+.mj-skin[data-mj-theme="oaxaca"],.mj-skin[data-mj-theme="akan"],.mj-skin[data-mj-theme="jaipur"] {--mj-tile-edge:#9c542c;--mj-tile-face:#f9e7c2}
+.mj-skin[data-mj-theme="istanbul"],.mj-skin[data-mj-theme="bergen"] {--mj-tile-edge:#52686b;--mj-tile-face:#eee9de}
+.mj-skin .mj-tile:not(.mj-back) {
+  background:linear-gradient(145deg,#fffcef,var(--mj-tile-face,#e1c9a5));
+  box-shadow:inset 0 -.16em var(--mj-tile-edge,#25765a),0 .08em .07em #0008;
+}
+
+/* Covered scenes are paused even when their rectangles still intersect. */
+body:has(.board-look[open]) .mj-motion:not(.board-look .mj-motion) i,
+body:has(#modal-shop:not(.hidden):not([hidden])) .mj-table .mj-motion i {
+  animation-play-state:paused!important;
+}
+
+/* Leave the counted wall unobscured and keep the moving props in the open felt. */
+.mj-table .mj-motion {top:34%;height:42%}
+@media (max-height:500px) and (orientation:landscape) {
+  .mj-table .mj-motion {top:29%;height:47%}
+}

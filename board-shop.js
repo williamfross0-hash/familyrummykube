@@ -1,6 +1,6 @@
 // All game-set sections use the same desktop tabs and phone picker as the original shop.
-function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,token,preview,previewToken,previewCount}){
-  if(!['craps','clue','catan','sorry','azul','labyrinth'].includes(mode))for (const {id,name,light,dark} of cartoonCollections) themes.push([id,name,light,dark,name+' board and pieces.']);
+function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,token,preview,previewToken,previewCount,includeCartoons=true,decorateSwatch,applyOnUnlock=true}){
+  if(includeCartoons&&!['craps','clue','catan','sorry','azul','labyrinth'].includes(mode))for (const {id,name,light,dark} of cartoonCollections) themes.push([id,name,light,dark,name+' board and pieces.']);
   const currentTheme=()=>themes.find(t=>t[0]===wallet[selectedKey]&&(wallet[ownedKey]||[]).includes(t[0]))||themes[0];
   if(token){(window.FGBoardShopSamples ||= new Map()).set(mode,(parent)=>{
     const sample=cardElement(parent,'div','','board-piece-samples');const t=currentTheme();skin(sample,t);
@@ -49,7 +49,7 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
     const box=cardElement(row,'div','','estate-swatch');
     const scene=row.style.getPropertyValue('--estate-scene');
     const src=scene.match(/^url\(["']?([^"')]+)["']?\)$/)?.[1];
-    if(!src)return; // CSS gradients and the default scene variable already paint directly.
+    if(!src)return box; // CSS gradients and the default scene variable already paint directly.
     box.style.background='linear-gradient(145deg,var(--estate-light),var(--estate-dark))';
     box.style.overflow='hidden';
     const img=new Image();
@@ -66,20 +66,20 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
         box.style.cssText+=';display:grid;place-items:center;color:white;text-shadow:0 1px 3px #000;font:bold 1.2rem Georgia';
       }
     };
-    box.append(img);img.src=src;
+    box.append(img);img.src=src;return box;
   }
   function paint(){
     grid.replaceChildren();
     themes.forEach((theme,index)=>{
       const [id,name]=theme,active=currentTheme()[0]===id,owned=id==='basic'||(wallet[ownedKey]||[]).includes(id);
       const row=cardElement(grid,'div','','board-offer');skin(row,theme);
-      swatch(row,name);const info=cardElement(row,'div');cardElement(info,'strong',name);
+      const thumbnail=swatch(row,name);if(decorateSwatch)decorateSwatch(thumbnail,theme);const info=cardElement(row,'div');cardElement(info,'strong',name);
       cardElement(info,'small',active?'Equipped':owned?'Owned':cost.toLocaleString('en-US')+' coins');
       const actions=cardElement(row,'div','','shop-design-actions');
       const buy=cardElement(actions,'button',active?'Active ✓':owned?'Equip':'Unlock','castle-action');buy.disabled=active||(!owned&&wallet.coins<cost);
-      buy.onclick=()=>{wallet=loadWallet();if(id!=='basic'&&!(wallet[ownedKey]||[]).includes(id)){
+      buy.onclick=()=>{wallet=loadWallet();const unlocking=id!=='basic'&&!(wallet[ownedKey]||[]).includes(id);if(unlocking){
         if(wallet.coins<cost)return paint();wallet.coins-=cost;(wallet[ownedKey]||=[]).push(id);}
-        wallet[selectedKey]=id;saveWallet();updateWalletDisplays();paint();if(gameState?.mode===mode)renderCurrentScreen();};
+        if(!unlocking||applyOnUnlock)wallet[selectedKey]=id;saveWallet();updateWalletDisplays();paint();if(gameState?.mode===mode)renderCurrentScreen();};
       const tryOn=cardElement(actions,'button','Try on table','preview-button');tryOn.setAttribute('aria-label','Try '+name+' on table');tryOn.onclick=()=>showPreview(index);
     });
   }
