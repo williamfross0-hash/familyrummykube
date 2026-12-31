@@ -35,14 +35,14 @@
     const table = document.getElementById('castle-table');
     const dock = document.getElementById('card-hand-dock');
     const panels = table?.querySelectorAll(':scope > .castle-panel');
-    const hand = dock?.querySelector(':scope > .castle-panel') || (panels?.length>1 && panels[panels.length-1]);
+    const hand = dock?.querySelector(':scope > .castle-panel') || (panels?.length>1 ? panels[panels.length-1] : null);
     if(mode==='yahtzee'){
       if(gameState.players[gameState.turnIndex]?.id!==myPlayerId)return;
       return [table?.querySelector('.y-rack'), '.y-cup'];
     }
     if(mode==='qwirkle')return [table?.querySelector('.at-q-rack'),'.at-gem'];
     if(mode==='ticket'){
-      const tray=[...(table?.querySelectorAll('.at-side .ed-tray')||[])].find(el=>el.querySelector('strong')?.textContent==='Your hand');
+      const tray=[...(dock?.querySelectorAll('.at-side .ed-tray')||[]),...(table?.querySelectorAll('.at-side .ed-tray')||[])].find(el=>el.querySelector('strong')?.textContent==='Your hand');
       return [tray,'.ed-token'];
     }
     const selector = mode==='uno'?'.uno-card':mode==='skipbo'?'.skipbo-card':

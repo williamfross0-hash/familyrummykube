@@ -498,3 +498,23 @@
 /* Gameplay-only floating mascots; shop item previews are unaffected. */
 #screen-lobby .studio-pet{display:none!important}
 body:has(#modal-shop:not(.hidden):not([hidden])) .fg-local-mascots,body:has(dialog.studio[open]) .fg-local-mascots{display:none!important}
+
+.fg-rocket-poke .fg-rocket-art,.fg-rocket-poke .fg-rocket-bubble{
+  position:absolute;left:0;top:0;display:block;pointer-events:none;background-repeat:no-repeat;transform-origin:center;z-index:4;
+}
+.fg-rocket-poke .fg-rocket-art{background-image:url("mascot-art/rocket-peek-props.webp");background-size:200% 200%}
+.fg-rocket-poke .fg-rocket-bubble{background-image:url("mascot-art/rocket-bubble-clean.png");background-size:100% 100%;background-position:center;z-index:5;filter:drop-shadow(0 0 .55px #29485bbc) drop-shadow(0 0 .4px #ffffff88)}
+.fg-rocket-poke .fg-rocket-art[hidden],.fg-rocket-poke .fg-rocket-bubble[hidden],.fg-rocket-poke .poke-visitor[hidden],.fg-rocket-poke .poke-balloon[hidden]{display:none!important}
+.fg-rocket-poke .fg-winner-name{display:block;font-size:.75em;font-weight:400}
+
+/* Winner: real medal and star sprite + fixed-frame smoke atlas. */
+.fg-winner-peek .fg-winner-art{
+  position:absolute;left:0;top:0;display:block;pointer-events:none;
+  background-image:url("mascot-art/winner-peek-atlas-clean.webp");background-size:400% 400%;background-repeat:no-repeat;
+  transform-origin:center;z-index:4;
+}
+.fg-winner-peek .fg-winner-art[hidden],.fg-winner-peek .poke-visitor[hidden],.fg-winner-peek .poke-balloon[hidden]{display:none!important}
+.fg-winner-peek .fg-winner-medal{z-index:4;filter:drop-shadow(0 1px 1px #0007)}
+.fg-winner-peek .fg-winner-star{z-index:5}
+.fg-winner-peek .fg-winner-smoke{z-index:7}
+.fg-winner-peek .fg-winner-name{display:block;font-size:.75em;font-weight:400}

@@ -507,3 +507,31 @@ body[data-fg-menu-theme] :is(dialog.studio,#design-preview,.fg-menu-preview,.boa
  body[data-fg-menu-theme] #modal-shop[data-section="overview"] #shop-content>section[data-shop-section="overview"] ul{column-gap:8px}
  body[data-fg-menu-theme] #modal-shop[data-section="overview"] #daily-bonus-status{font-size:10px}
 }
+
+/* Coins overview: keep the two exits and all rules available together. */
+@media (min-width:390px) and (max-width:580px) and (min-height:720px) and (orientation:portrait),
+       (min-width:720px) and (min-height:390px) and (max-height:450px) and (orientation:landscape){
+ body[data-fg-menu-theme] #modal-shop[data-section="overview"] :is(button,select):is(#btn-close-shop,#btn-close-shop-footer,#phone-shop-section,#btn-claim-daily,.family-tool-link,.social-button){
+  min-height:44px!important;min-width:44px!important;border-radius:4px!important
+ }
+}
+@media (min-width:390px) and (max-width:580px) and (min-height:720px) and (orientation:portrait){
+ body[data-fg-menu-theme] #modal-shop[data-section="overview"]>div:first-child{
+  display:grid!important;grid-template-columns:1fr auto;grid-template-rows:auto auto auto auto;gap:0
+ }
+ body[data-fg-menu-theme] #modal-shop[data-section="overview"]>div:first-child>div:first-child{
+  grid-column:1/-1;flex-wrap:nowrap!important;padding:4px!important;gap:2px
+ }
+ body[data-fg-menu-theme] #modal-shop[data-section="overview"] .phone-picker{grid-column:1/-1}
+ body[data-fg-menu-theme] #modal-shop[data-section="overview"] #shop-content{grid-column:1/-1;padding:3px 5px!important}
+ body[data-fg-menu-theme] #modal-shop[data-section="overview"] .studio-tools{grid-row:4;grid-column:1;padding:3px!important}
+ body[data-fg-menu-theme] #modal-shop[data-section="overview"] #shop-content>section[data-shop-section="overview"]{font-size:12px!important;line-height:1.15!important;padding:5px!important}
+ body[data-fg-menu-theme] #modal-shop[data-section="overview"] #shop-content>section[data-shop-section="overview"] li{margin:0 0 3px!important}
+}
+
+/* Home finder and tutorial touch targets. */
+@media (orientation:portrait) and (max-width:580px), (orientation:landscape) and (max-height:450px){
+ body[data-fg-menu-theme] #screen-home>div:first-child>div[class*="border-t"] button.family-tool-link{
+  min-height:44px;margin-inline:0!important;border-radius:4px!important;
+ }
+}

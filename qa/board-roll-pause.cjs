@@ -5,7 +5,7 @@ const source=read('table-pieces.js');
 for(const reduced of [false,true])for(const [mode,duration] of [['monopoly',2250],['life',1550],['chutes',1550],['catan',2250],['yahtzee',2250]]){
   let now=0,frames=[],timers=[],renders=0;
   const state={mode,family:{id:'a'},turnIndex:0};
-  const ctx=vm.createContext({window:{},gameState:state,renderGameTable(){renders++;},
+  const ctx=vm.createContext({window:{},scheduleBotIfNeeded(){assert.fail("unexpected scheduling")},applyFamilyAction(){assert.fail("unexpected action")},gameState:state,renderGameTable(){renders++;},
     requestAnimationFrame(fn){frames.push(fn);},setTimeout(fn,ms){timers.push({fn,at:now+ms});},
     matchMedia:()=>({matches:reduced})});
   vm.runInContext(source,ctx);
@@ -42,7 +42,41 @@ for(const mode of ['monopoly','life','chutes']){
 }
 
 assert.match(read('edition-rules/catan.js'),/t\.rollActor = s;\s*t\.rollPhase = g\.phase;/);
-assert.match(read('classics.js'),/edition-rules\/catan\.js'\?'\?v=turn-handoff1'/);
+assert.match(read('classics.js'),/edition-rules\/catan\.js'\?'\?v=turn-handoff1-physical'/);
 assert.match(read('turn-results.js'),/FGBoardRoll\?\.pending\(mode,gameState\.family\?\.id\)\) return status/);
-assert.match(read('yahtzee.js'),/motion\.pending\?\[\]:v\.choices/);
-assert.match(read('craps.js'),/\},3250\);/);
+assert.match(read('yahtzee.js'),/motion\.pending\|\|FGDice\.locked\('yahtzee',v\.id\)\?\[\]:v\.choices/);
+// Craps keeps the result for four seconds after the animation, plus one render allowance.
+{
+  const code=read('craps.js');
+  const scheduleSource=code.slice(code.indexOf('const ROLL_ANIMATION_MS='),code.indexOf('applyCasinoAction=function'));
+  for(const replaced of [false,true]){
+    const round={phase:'Rolling'},gameState={family:round,status:'playing'};
+    const timers=[],calls=[];
+    const ctx=vm.createContext({isHost:true,gameState,round,
+      setTimeout(fn,ms){timers.push({fn,ms})},
+      resolve(g){assert.equal(g,round);calls.push('resolve')},
+      publish(g){assert.equal(g,round);calls.push('publish')}});
+    vm.runInContext(scheduleSource+'\nschedule(round); schedule(round);',ctx);
+    assert.equal(timers.length,1);
+    assert.equal(timers[0].ms,1920+4000+80);
+    assert.deepEqual(calls,[]);
+    if(replaced)gameState.family={};
+    timers[0].fn();
+    assert.deepEqual(calls,replaced?[]:['resolve','publish']);
+  }
+}
+for(const mode of ['monopoly','catan','yahtzee']){
+  let now=50,actions=0,bots=0;
+  const gameState={mode,status:'playing',family:{id:'r',public:{}}};
+  const ctx=vm.createContext({window:{},gameState,isHost:true,Date:{now:()=>now},
+    scheduleBotIfNeeded(){bots++},applyFamilyAction(){actions++},clearTimeout(){},
+    setTimeout(fn,ms){assert.equal(ms,6210);return 1}});
+  vm.runInContext(source,ctx);
+  ctx.window.FGDice.stamp(gameState.family.public);
+  ctx.scheduleBotIfNeeded();assert.equal(bots,0);
+  for(const type of ['familyMove','yahtzeeHold'])ctx.applyFamilyAction('p',{type});
+  assert.equal(actions,0);
+  now+=6199;assert.equal(ctx.window.FGDice.hostWait(),1);
+  now++;ctx.applyFamilyAction('p',{type:'familyMove'});ctx.scheduleBotIfNeeded();
+  assert.equal(actions,1);assert.equal(bots,1);
+}

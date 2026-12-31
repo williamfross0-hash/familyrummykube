@@ -41,7 +41,8 @@
     for(const r of [...rows].reverse()){const tr=table.insertRow(),label=tr.insertCell();label.textContent=r.reason;label.append(make('small',new Date(r.time).toLocaleString()));tr.insertCell().textContent=(r.delta>0?'+':'')+fmt(r.delta);tr.insertCell().textContent=fmt(r.balance);}
     modal.append(table,make('p',rows.length?'Opening balance for these entries · '+fmt(rows[0].balance-rows[0].delta):'Your next coin transaction will appear here. Earlier transactions have no recorded history.'));
   }
-  function fits(mode,n){
+  function fits(mode,n,room){
+    if(room && !isOfflineMode && mode.startsWith('wordverse-') && familyGames[mode]?.max===1)return false;
     return mode==='solitaire'?n===1:fitsMultiplayerTable(mode,n);
   }
   const quick=new Set('craps blackjack battleship candyland chutes concentration connectfour crazyeights drawdominoes gofish golf knockoutwhist ninetynine oldmaid poker holdem slapjack thirtyone war'.split(' '));
@@ -59,7 +60,7 @@
     if(isHost&&gameState?.status==='lobby'&&guestConns[conn._playerId]===conn)vote(conn._playerId,msg.mode);
   };
   function vote(pid,mode){
-    if(!Object.hasOwn(GAME_MODES,mode)||!fits(mode,gameState.players.length))return;
+    if(typeof mode!=='string'||!Object.hasOwn(GAME_MODES,mode)||!fits(mode,gameState.players.length,true))return;
     (gameState.gameVotes||={})[pid]=mode;broadcastState();
   }
   const render=renderCurrentScreen;
@@ -75,7 +76,7 @@
     const list=make('div');modal.append(list);
     function draw(){list.replaceChildren();if(room)seats.value=gameState.players.length;
       const votes=room?gameState.players.filter(p=>p.connected&&!p.isBot).map(p=>gameState.gameVotes?.[p.id]):[];
-      const games=Object.keys(GAME_MODES).filter(m=>(!room||m!=='solitaire')&&fits(m,+seats.value)).map(m=>({m,name:GAME_MODES[m].name,min:quick.has(m)?15:long.has(m)?90:40,level:simple.has(m)?'easy':advanced.has(m)?'advanced':'medium',count:votes.filter(v=>v===m).length})).filter(g=>(time.value==='all'||(time.value==='90'?g.min===90:g.min<=+time.value))&&(learning.value==='all'||g.level===learning.value)).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+      const games=Object.keys(GAME_MODES).filter(m=>(!room||m!=='solitaire')&&fits(m,+seats.value,room)).map(m=>({m,name:GAME_MODES[m].name,min:quick.has(m)?15:long.has(m)?90:40,level:simple.has(m)?'easy':advanced.has(m)?'advanced':'medium',count:votes.filter(v=>v===m).length})).filter(g=>(time.value==='all'||(time.value==='90'?g.min===90:g.min<=+time.value))&&(learning.value==='all'||g.level===learning.value)).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
       if(!games.length)list.append(make('p','No games match. Try another time or learning curve.'));
       for(const g of games){const row=make('div');row.className='family-tool-row';const info=make('div');info.append(make('strong',g.name),make('small',(g.min===15?'Short':g.min===40?'Medium length':'Longer game')+' · '+({easy:'Easy to learn',medium:'Some practice',advanced:'More involved'}[g.level])));row.append(info);
         if(room){const b=button((gameState.gameVotes?.[myPlayerId]===g.m?'Voted':'Vote')+' · '+g.count,()=>isHost?vote(myPlayerId,g.m):sendPeerMessage(hostConn,{type:'finder_vote',mode:g.m}));row.append(b);}

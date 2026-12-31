@@ -14,3 +14,7 @@
   color: #17231d;
   background-color: #fff;
 }
+
+@media (min-width:390px) and (max-width:450px) and (orientation:portrait), (min-width:720px) and (max-height:550px) and (orientation:landscape) {
+  #modal-rules .phone-picker #phone-help-topic { min-height:44px; border-radius:4px; }
+}

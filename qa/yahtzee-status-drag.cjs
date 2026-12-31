@@ -45,17 +45,17 @@ let rule, actions=[];
 const env={gameState,registerBoardShop:({themes})=>()=>themes[0],registerTable:(id,r)=>{assert.equal(id,'yahtzee');rule=r;},
   applyFamilyAction(){},paintCartoonBoard(){return false;},cardElement:card,cardPanel:(root,title)=>{const panel=card(root,'section');card(panel,'h3',title);return panel;},
   document:{createElement:tag=>new Node(tag),getElementById:id=>({[screen.id]:screen,[prompt.id]:prompt}[id]||null),head,addEventListener:(type,fn)=>listeners.set(type,fn)},
-  Option:function(label,val){const n=new Node('option',label);n.value=val;return n;},FGBoardRoll:{view:()=>({pending:false,arm(){}})},FGDice:{duration:200,overlay(){}},FGDrag:{selection:()=>({all:()=>[],keys:()=>[],nodes:()=>[],clear(){}}),bind(){}},
+  Option:function(label,val){const n=new Node('option',label);n.value=val;return n;},FGBoardRoll:{view:()=>({pending:false,arm(){}})},FGDice:{duration:2250,locked:()=>false,mount(mode,id,serial,slots,values){assert.equal(mode,"yahtzee");assert.equal(slots.length,values.length);return false}},FGDrag:{selection:()=>({all:()=>[],keys:()=>[],nodes:()=>[],clear(){}}),bind(){}},
   isHostDisconnected:false,sendAction:a=>actions.push(a),$:()=>prompt,console,innerWidth:1280,innerHeight:800,
   matchMedia:()=>({matches:true}),requestAnimationFrame:fn=>(raf.push(fn),raf.length),MutationObserver:class{observe(){}},performance:{now:()=>0},
 };env.window={addEventListener(){}};
 vm.createContext(env);vm.runInContext(src('yahtzee.js'),env);
-function build(n,viewer,turn,rolls=0,choices=[]){
+function build(n,viewer,turn,rolls=0,choices=[],lastDice){
   screen.replaceChildren();
   gameState.players=Array.from({length:n},(_,i)=>({id:'p'+i,name:'Player '+i+' player',connected:true}));
   gameState.turnIndex=turn;
   const sheets=gameState.players.map((p,i)=>({boxes:[i+1,10,60,...Array(10).fill(null)],bonus:100*i}));
-  const v={id:'abc',turn:12,table:{dice:Array(5).fill(0),held:Array(5).fill(false),rolls,sheets},choices};
+  const v={id:'abc',turn:12,table:{dice:rolls?[1,2,3,4,5]:Array(5).fill(0),throwId:rolls||Number(!!lastDice),lastDice,held:Array(5).fill(false),rolls,sheets},choices};
   rule.render(screen,gameState.players[viewer],v);
   return v;
 }
@@ -73,6 +73,10 @@ for(let n=2;n<=8;n++)for(let viewer=0;viewer<n;viewer++)for(let turn=0;turn<n;tu
   assert.equal(rows[0].cells[turn+1].getAttribute('aria-current'),'true');
   rows[0].cells.forEach(n=>assert(!n.hasAttribute('data-back-owner')));
   assert.deepEqual(rows.at(-1).cells.slice(1).map(n=>Number(n.textContent)),gameState.players.map((_,i)=>106+101*i));
+  assert.equal(screen.querySelectorAll('.y-die').length,0);
+  build(n,viewer,turn,1);
+  assert.equal(screen.querySelectorAll('.y-die').length,5);
+  build(n,viewer,turn,0,[],[1,2,3,4,5]);
   assert.equal(screen.querySelectorAll('.y-die').length,5);
 }
 console.log('PASS 203 seat/viewer/turn combinations: independent name+score seats, correct active owner, fixed rule-index scorecard, exact totals, five dice');

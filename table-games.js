@@ -1108,3 +1108,20 @@ function chickenFootLayout(t) {
   function dealWhist(g){const t=g.public;t.size--;t.trick=[];t.wins=fgZeros();t.dealPlayers=t.alive.filter(Boolean).length;g.stock=standardCardDeck(1);shuffleDeck(g.stock);
     players().forEach((p,i)=>{p.rack=t.alive[i]?g.stock.splice(0,t.size):[];});t.trump=g.stock.pop().suit;g.phase='Play a trick';}
 })();
+
+// Warm the selected surface while the Solo lobby opens, without delaying play.
+if(typeof document!=='undefined' && typeof document.getElementById==='function')document.getElementById('btn-create-offline')?.addEventListener?.('click',()=>{
+  if(document.getElementById('select-game-mode')?.value!=='chickenfoot')return;
+  const style=SHOP_TILES.find(t=>t.id===wallet.equippedTiles)||SHOP_TILES[0];
+  const box=document.createElement('span');
+  box.style.cssText='position:absolute;visibility:hidden;pointer-events:none';
+  box.style.background=style.preview;
+  document.body.append(box);
+  const image=getComputedStyle(box).backgroundImage;
+  box.remove();
+  const src=/^url\("([^"]+)"\)$/.exec(image)?.[1];
+  if(!src||new URL(src,document.baseURI).origin!==location.origin)return;
+  const art=new Image();
+  art.src=src;
+  art.decode().catch(()=>{});
+},{capture:true});

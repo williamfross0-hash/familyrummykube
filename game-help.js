@@ -139,7 +139,7 @@ window.addEventListener('DOMContentLoaded', () => {
   ["Peek at the table", "Choose Peek and a phrase during play. One randomly chosen equipped mascot flies to the recipient’s selected mascot, wherever it has been placed, and performs the selected action. The speech bubble appears for two seconds after the action finishes."],
   ["For You!!!", "After the five-second flight, your mascot hands the recipient a tropical drink with a paper umbrella."],
   ["HUG", "After the five-second flight, your mascot delivers a bouquet of roses."],
-  ["Peek choices", "Nice play! · So close! · 👏 Applause · Good game! · I’m thrilled! · What a relief! · Oh no! · Plot twist! · I’m on the edge of my seat! · You got me laughing! · That made my day! · For You!!! · HUG"],
+  ["Peek choices", "Nice play! · So close! · 👏 Applause · Good game! · I’m thrilled! · What a relief! · Oh no! · Winner (Plot twist! in older rooms) · I’m on the edge of my seat! · You got me laughing! · That made my day! · For You!!! · HUG"],
   ["Which mascot visits?", "Each Peek or Poke randomly selects equipped sender and recipient mascots. Your own mascots are independently draggable; drag them anywhere on your screen, or double-click to return one to its seat. Opponent mascots remain seated. Moving a mascot never changes your profile or game state."],
   ["Send a Poke", "Select an animation and human opponent, then press Poke. A randomly selected mascot travels to the recipient’s own chosen mascot location and performs the action. Pokes and Peeks are unavailable with bots alone. Free Smiley is used if you have no purchased mascots equipped."],
   ["Boop · Booped by", "Fly beside the recipient and bump them into a playful spin."],

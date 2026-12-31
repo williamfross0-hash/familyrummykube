@@ -128,13 +128,14 @@
   advance(g);
  }
  function publish(g){g.turn++;broadcastState();scheduleBotIfNeeded()}
+ const ROLL_ANIMATION_MS=1920,ROLL_REST_MS=4000,ROLL_RENDER_MARGIN_MS=80;
  let pending;
  function schedule(g){
   if(!isHost||g.phase!=='Rolling'||pending===g)return;
   pending=g;setTimeout(()=>{
    if(pending===g)pending=null;
    if(isHost&&gameState?.family===g&&gameState.status==='playing'&&g.phase==='Rolling'){resolve(g);publish(g)}
-  },3250);
+  },ROLL_ANIMATION_MS+ROLL_REST_MS+ROLL_RENDER_MARGIN_MS);
  }
  applyCasinoAction=function(pid,a){
   if(!active())return original.applyCasinoAction(pid,a);
@@ -174,8 +175,9 @@
   publish(g);
  };
  const hints={pass:'7 or 11 wins. Roll the point again before 7.',dont:'2 or 3 wins. 12 pushes. After the point, 7 wins.',field:'2 and 12 pay double. 3, 4, 9, 10 and 11 pay even.',seven:'A 7 pays 4 to 1 on the first roll.',any:'2, 3 or 12 pays 7 to 1 on the first roll.'};
- let lastKey='',lastStart=0,draft={},resize;
+ let lastKey='',lastStart=0,draft={},resize,frameRequest=0;
  function draw(canvas,g,t){
+  cancelAnimationFrame(frameRequest);
   const key=g.id+'/'+g.serial;
   if(lastKey!==key){lastKey=key;lastStart=g.phase==='Rolling'?performance.now():-5000}
   function frame(){
@@ -184,15 +186,17 @@
     canvas.width=canvas.clientWidth*2;canvas.height=canvas.clientHeight*2;
    }
    const elapsed=matchMedia('(prefers-reduced-motion: reduce)').matches?3:(performance.now()-lastStart)/1000;
-   FGDice.draw(canvas,g.dice.length?g.dice:[4,3],elapsed,t[2],t[3],g.serial);
-   if(elapsed<1.92)requestAnimationFrame(frame);
+   // No decorative pair: an unrolled round has a transparent dice canvas.
+   if(!g.serial||g.dice.length!==2){canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);return}
+   FGDice.draw(canvas,g.dice,elapsed,t[2],t[3],g.serial);
+   if(elapsed<ROLL_ANIMATION_MS/1000)frameRequest=requestAnimationFrame(frame);
   }
-  resize?.disconnect();resize=new ResizeObserver(()=>{if(performance.now()-lastStart>=1920)frame()});
-  resize.observe(canvas);requestAnimationFrame(frame);
+  resize?.disconnect();resize=new ResizeObserver(()=>{if(performance.now()-lastStart>=ROLL_ANIMATION_MS)frame()});
+  resize.observe(canvas);frameRequest=requestAnimationFrame(frame);
  }
  renderCasino=function(me){
   if(!active())return original.renderCasino(me);
-  const root=$('castle-table');root.replaceChildren();if(!me)return;
+  const root=$('castle-table'),priorCanvas=root.querySelector('.cp-throw-area canvas');root.replaceChildren();if(!me)return;
   const i=gameState.players.indexOf(me),g=isHost?casinoView(i):gameState.family,c=g.chairs[i],theme=current();
   const panel=node(root,'cp-panel');skin(panel,theme);
   const actor=gameState.players[gameState.turnIndex],mine=actor===me;
@@ -203,7 +207,12 @@
   const mat=node(panel,'cp-mat cp-live-mat'),track=node(mat,'cp-track'),nums=node(track,'cp-points');
   for(const n of [4,5,6,8,9,10])node(nums,g.point===n?'cp-on':'',String(n),'span');
   node(track,'cp-line',g.phase==='Rolling'?'ROLLING':g.point?'POINT  •  '+g.point:'COME OUT');
-  const throwArea=node(mat,'cp-throw-area'),canvas=node(throwArea,'','','canvas');draw(canvas,g,theme);
+  const throwArea=node(mat,'cp-throw-area'),rollKey=g.id+'/'+g.serial;
+  // A phase/actor update rehomes the same real pair rather than replacing its
+  // already painted buffer with a blank 300×150 canvas until the next frame.
+  const canvas=g.serial&&priorCanvas?.dataset.crapsRollKey===rollKey?priorCanvas:node(throwArea,'','','canvas');
+  if(canvas.parentElement!==throwArea)throwArea.append(canvas);
+  canvas.dataset.crapsRollKey=rollKey;draw(canvas,g,theme);
   const felt=node(mat,'cp-wager-felt');felt.setAttribute('aria-label','Table wagers');
   for(const [side,name] of Object.entries(modes)){
    const zone=node(felt,'cp-wager-zone');node(zone,'cp-zone-name',name,'strong');

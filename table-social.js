@@ -25,9 +25,10 @@ function peekOpponents(sender){
   document.body.append(menu);
   const recipients=document.createElement('select');
   recipients.setAttribute('aria-label','Peek recipient');menu.append(recipients);
-  let roster='';
+  let roster='',winnerButton=null;
   function refreshReact(){
     const people=gameState?.status==='playing'?peekOpponents(myPlayerId):[];
+    if(winnerButton)winnerButton.textContent=winnerRoom()?'Winner':phrases[7];
     const key=JSON.stringify(people.map(p=>[p.id,p.name]));
     if(key!==roster){
       const saved=recipients.value;
@@ -54,23 +55,30 @@ function peekOpponents(sender){
   react.disabled=true;
   const screenRender=renderCurrentScreen;
   renderCurrentScreen=function(){const result=screenRender.apply(this,arguments);refreshReact();return result;};
-  phrases.forEach((label,i)=>button(menu,label,()=>{
+  phrases.forEach((label,i)=>{const option=button(menu,label,()=>{
     menu.hidePopover();
     if(gameState?.status!=='playing'||isHostDisconnected)return;
     const to=recipients.value;
     if(!peekOpponents(myPlayerId).some(p=>!to||p.id===to))return;
     const sizeMeta=window.mascotVisits.localPeekSender?.()||null;
-    if(isHost)relay(myPlayerId,i,to,sizeMeta);
-    else sendPeerMessage(hostConn,{type:'room_react',reaction:i,to,...(sizeMeta?{sizeMeta}: {})});
-  }));
+    const winner=i===7&&winnerButton.textContent==='Winner';
+    if(i===7&&winner!==winnerRoom()){refreshReact();return;}
+    if(isHost)relay(myPlayerId,i,to,sizeMeta,winner);
+    else sendPeerMessage(hostConn,{type:'room_react',reaction:i,to,...(winner?{winnerV1:1}:{}),...(sizeMeta?{sizeMeta}: {})});
+  });if(i===7)winnerButton=option;});
+  function winnerRoom(){
+    const humans=gameState?.players?.filter(p=>p.connected&&!p.isBot)||[];
+    return humans.length>1&&humans.every(p=>p.studio?.winnerV1===1);
+  }
   const last=new Map();
-  function showReaction(id,index,pet,senderSize=null){
+  function showReaction(id,index,pet,senderSize=null,winner=false){
     const player=gameState?.players.find(p=>p.id===id);
     if(player && Number.isInteger(index) && phrases[index] && gameState.status==='playing')
-      window.mascotVisits.react(player,phrases[index],pet,senderSize);
+      window.mascotVisits.react(player,winner&&index===7?'Winner':phrases[index],pet,senderSize);
   }
   window.showRoomReaction=showReaction;
-  function relay(id,index,to='',sizeMeta=null){
+  function relay(id,index,to='',sizeMeta=null,winner=false){
+    if(winner&&(index!==7||!winnerRoom()))return;
     if(gameState.status!=='playing' || !Number.isInteger(index) || !phrases[index])return;
     const now=performance.now();
     if(now-(last.get(id)??-Infinity)<900)return;
@@ -82,8 +90,9 @@ function peekOpponents(sender){
     const pet=qualified?.pet||window.mascotVisits.pick(player);
     last.set(id,now);
     for(const p of audience){
-      if(p.id===myPlayerId)showReaction(id,index,pet,qualified?.senderSize??null);
+      if(p.id===myPlayerId)showReaction(id,index,pet,qualified?.senderSize??null,winner);
       else if(guestConns[p.id]?.open){
+        if(winner){window.mascotVisits.forwardWinner(id,p.id,pet,qualified?.senderSize??null);continue;}
         if(qualified&&window.mascotVisits.forwardSizedPeek?.(id,p.id,index,qualified))continue;
         sendPeerMessage(guestConns[p.id],{type:'seat_reaction',id,reaction:index,pet});
       }
@@ -136,7 +145,7 @@ function peekOpponents(sender){
   handleGuestMessage=function(conn,msg){
     if(!['room_react','next_game_vote'].includes(msg?.type))return receive(conn,msg);
     if(!isHost || !gameState || guestConns[conn._playerId]!==conn || !getPlayerById(conn._playerId)?.connected)return;
-    if(msg.type==='room_react')relay(conn._playerId,msg.reaction,msg.to,msg.sizeMeta);else accept(conn._playerId,msg);
+    if(msg.type==='room_react')relay(conn._playerId,msg.reaction,msg.to,msg.sizeMeta,msg.winnerV1===1);else accept(conn._playerId,msg);
   };
   const schedule=updateTableWait;
   updateTableWait=function(){

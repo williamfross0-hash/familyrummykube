@@ -94,6 +94,7 @@
           t.rollPhase = g.phase;
           t.roll = [a, b];
           t.rollNumber = (t.rollNumber || 0) + 1;
+          FGDice.stamp(t);
           g.phase = "Build or trade";
           if (a + b === 7) {
             t.hands.forEach((hand) => {

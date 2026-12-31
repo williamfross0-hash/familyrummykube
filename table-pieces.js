@@ -50,32 +50,101 @@ window.FGDice=(()=>{
      cube(c,Math.max(pad,Math.min(W-pad,x)),Math.max(pad,Math.min(H-pad,y-h*r*.76)),r*(1+h*.1),n,spin,.35*j+.12,color,ink);
    });
  }
- function overlay(area,values,held,color,ink){
-   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-   const selector=area.classList.contains("estate-center")?".estate-game .estate-center":".y-tray";const dice=values.slice(),keep=held.slice();
-   requestAnimationFrame(()=>{
-     if(!area.isConnected)area=document.querySelector(selector);
-     if(!area)return;
-     const cv=document.createElement('canvas'),seed=performance.now();
-     cv.setAttribute('aria-hidden','true');cv.style.cssText='position:fixed;pointer-events:none;z-index:9999';
-     document.querySelectorAll('canvas[data-fg-throw]').forEach(e=>e.remove());cv.dataset.fgThrow='';document.body.append(cv);
-     if(!document.getElementById('fg-throw-style')){
-       const rule=document.createElement('style');rule.id='fg-throw-style';
-       rule.textContent='body:has(canvas[data-fg-throw]) .estate-center .estate-dice,body:has(canvas[data-fg-throw]) .y-tray .y-cup[aria-pressed=false] .y-die{opacity:0}';
-       document.head.append(rule);
-     }
-     const stop=()=>cv.remove();
-     area.addEventListener('click',stop,{once:true,signal:AbortSignal.timeout(2500)});
-     function frame(now){
-       const t=(now-seed)/1000;
-       if(!area.isConnected)area=document.querySelector(selector);if(t>2.25||!cv.isConnected||!area){cv.remove();return;}
-       const b=area.getBoundingClientRect(),h=Math.min(b.width*.58,Math.max(100,b.height));
-       Object.assign(cv.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:h+'px',opacity:Math.min(1,(2.25-t)*4)});
-       cv.width=b.width*2;cv.height=h*2;draw(cv,dice,t,color,ink,seed,keep);requestAnimationFrame(frame);
-     }requestAnimationFrame(frame);
-   });
+ // Live physical dice: one persistent canvas per real die, one serial per actual throw.
+ const modes=new Set(['monopoly','yahtzee','catan']);
+ const display=new Map();
+ const ROLL_MS=2000, REST_MS=4000, HOST_MS=6200;
+ function renderDie(d,elapsed,moving){
+   const c=d.node.getContext('2d'),W=d.node.width;
+   c.clearRect(0,0,W,W);
+   const t=moving?Math.min(1,Math.max(0,(elapsed-42*d.index)/1750)):1;
+   const hop=(1-t)*Math.abs(Math.sin(5*Math.PI*t));
+   const yaw=d.yaw,spin=(d.index%2?-1:1)*(25+d.jitter*3)*(1-t)**1.55;
+   cube(c,W*(.5-.09*hop),W*(.50-.10*hop),W*.61,d.value,spin,yaw,d.color,d.ink);
  }
- return {draw,overlay,duration:2250};
+ function stopFrame(state){if(state.frame){cancelAnimationFrame(state.frame);state.frame=0;}}
+ function active(state){return gameState?.mode===state.mode&&gameState.family?.id===state.round&&gameState.status==='playing';}
+ function restTimer(state){
+   state.timer=setTimeout(()=>{
+     if(display.get(state.mode)!==state)return;
+     if(!active(state)){clear(state.mode);return;}
+     const remaining=REST_MS-(performance.now()-state.settled);
+     if(remaining>0){restTimer(state);return;}
+     renderGameTable();
+   },Math.max(1,Math.ceil(REST_MS-(performance.now()-state.settled))));
+ }
+ function frame(state,now){
+   if(display.get(state.mode)!==state)return;
+   if(!active(state)){clear(state.mode);return;}
+   if(!state.dice.some(d=>d.node.isConnected)){state.frame=requestAnimationFrame(n=>frame(state,n));return;}
+   if(state.started==null)state.started=now;
+   const elapsed=now-state.started;
+   for(const d of state.dice)if(d.rolling)renderDie(d,elapsed,true);
+   if(elapsed>=ROLL_MS){
+     for(const d of state.dice)if(d.rolling){renderDie(d,ROLL_MS,false);d.rolling=false;d.node.dataset.fgRolling='false';}
+     state.settled=now;state.frame=0;
+     restTimer(state);
+   }else state.frame=requestAnimationFrame(n=>frame(state,n));
+ }
+ function clear(mode){const state=display.get(mode);if(state){stopFrame(state);clearTimeout(state.timer);for(const d of state.dice)d.node.remove();display.delete(mode);}}
+ function mount(mode,round,serial,slots,values,held,color,ink){
+   if(!modes.has(mode))throw Error('Unregistered physical dice mode '+mode);
+   let state=display.get(mode);
+   if(state&&state.round!==round){clear(mode);state=null;}
+   // No result on the opening table: never fabricate an unrolled die.
+   if(!serial||!values.length||values.some(v=>!Number.isInteger(v)||v<1||v>6)){
+     return false;
+   }
+   const key=round+'/'+serial;
+   // A late remote delivery must not erase a just-settled physical die. Keep
+   // that serial painted until its own local presentation minimum elapses.
+   if(state&&state.key!==key&&locked(mode,round)){
+     state.dice.forEach((d,i)=>slots[i]?.append(d.node));return true;
+   }
+   if(!state||state.key!==key){
+     const previous=state;stopFrame(previous||{});clearTimeout(previous?.timer);
+     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+     state={mode,round,key,started:null,settled:null,dice:[],frame:0,timer:0};
+     state.dice=values.map((value,i)=>{
+       const existing=previous?.dice[i];
+       // Held faces preserve the identical node, face, and pixels.
+       if(held[i]&&existing&&existing.value===value){existing.rolling=false;existing.node.dataset.fgRolling='false';return existing;}
+       const node=existing?.node||document.createElement('canvas');
+       node.width=node.height=256;node.style.cssText='display:block;width:100%;height:100%;pointer-events:none';
+       node.dataset.fgPhysicalDie=String(i);node.setAttribute('aria-hidden','true');
+       const d={node,index:i,value,color,ink,jitter:Math.sin(serial*4+i*7.7),yaw:.12+.35*Math.sin(serial*4+i*7.7),rolling:!held[i]&&!reduced};
+       node.dataset.fgRolling=String(d.rolling);node.dataset.fgDieValue=String(value);renderDie(d,0,d.rolling);return d;
+     });
+     display.set(mode,state);
+     if(state.dice.some(d=>d.rolling))state.frame=requestAnimationFrame(n=>frame(state,n));
+     else {state.settled=performance.now();restTimer(state);}
+   }
+   state.dice.forEach((d,i)=>slots[i]?.append(d.node));
+   return locked(mode,round);
+ }
+ function locked(mode,round){const state=display.get(mode);return !!state&&state.round===round&&(state.settled==null||performance.now()-state.settled<REST_MS);}
+ // Roll lock is host-authoritative, independent of the animation clock and
+ // does not change legal choice indices or scores. No spinner/Craps changes.
+ function stamp(t){t.diceRestUntil=Date.now()+HOST_MS;}
+ function hostWait(){
+   const g=gameState;if(g?.status!=='playing'||!modes.has(g.mode))return 0;
+   return Math.max(locked(g.mode,g.family?.id)?100:0,(g.family?.public?.diceRestUntil||0)-Date.now());
+ }
+ const baseSchedule=scheduleBotIfNeeded, baseAction=applyFamilyAction;
+ let scheduled=0,scheduledGame=null;
+ scheduleBotIfNeeded=function(){
+   const wait=hostWait();
+   if(isHost&&wait){
+     if(!scheduled||scheduledGame!==gameState.family){clearTimeout(scheduled);scheduledGame=gameState.family;scheduled=setTimeout(()=>{scheduled=0;if(isHost&&gameState?.family===scheduledGame)scheduleBotIfNeeded();},wait+10);}
+     return;
+   }
+   clearTimeout(scheduled);scheduled=0;scheduledGame=null;return baseSchedule.apply(this,arguments);
+ };
+ applyFamilyAction=function(pid,a){
+   if(isHost&&hostWait()&&['familyMove','yahtzeeHold'].includes(a?.type))return;
+   return baseAction.apply(this,arguments);
+ };
+ return {draw,mount,clear,locked,stamp,hostWait,duration:2250,rollMs:ROLL_MS,restMs:REST_MS};
 })();
 window.FGSpinner=(()=>{
  const tau=Math.PI*2,states=new Map();

@@ -92,3 +92,588 @@
 #screen-game:not([data-piece-type="tile"]):has(.estate-game,.y-game):not([data-piece-type="scrabble"]) #card-hand-dock .stable-card-panel > .dock-cards {
   min-height:0;height:auto;flex-wrap:wrap;overflow:visible;margin-block:.18rem;
 }
+/* Rig410: desktop-only correction for the three observed clipped card action
+   docks. Preserve native card sizing, renderer, game rules and controls.
+   Use a stable larger viewport-relative hand reservation and the authored
+   heading/sort shared row layout already used on Rummy 500/Spades. */
+@media(min-width:1024px) and (min-height:768px){
+ #screen-game:where(:not([data-piece-type="tile"])):is([data-piece-type="pinochle"],[data-piece-type="rummy500"],[data-piece-type="spades"]){
+  --fg-dock-height:clamp(15rem,34dvh,24rem);
+ }
+ #screen-game:where(:not([data-piece-type="tile"])):is([data-piece-type="pinochle"],[data-piece-type="rummy500"],[data-piece-type="spades"]) #card-hand-dock .stable-card-panel{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto auto;
+  gap:.2rem .4rem;
+  align-content:start;
+  align-items:center;
+  min-height:0!important;
+ }
+ #screen-game:where(:not([data-piece-type="tile"])):is([data-piece-type="pinochle"],[data-piece-type="rummy500"],[data-piece-type="spades"]) #card-hand-dock .stable-card-panel>h3{
+  grid-column:1;grid-row:1;min-width:0;margin:0;
+ }
+ #screen-game:where(:not([data-piece-type="tile"])):is([data-piece-type="pinochle"],[data-piece-type="rummy500"],[data-piece-type="spades"]) #card-hand-dock .stable-card-panel>.fg-hand-sorts{
+  grid-column:2;grid-row:1;margin:0;justify-self:end;align-self:center;
+ }
+ #screen-game:where(:not([data-piece-type="tile"])):is([data-piece-type="pinochle"],[data-piece-type="rummy500"],[data-piece-type="spades"]) #card-hand-dock .stable-card-panel>.dock-cards{
+  grid-column:1/-1;grid-row:2;margin-block:0!important;
+ }
+ #screen-game:where(:not([data-piece-type="tile"])):is([data-piece-type="pinochle"],[data-piece-type="rummy500"],[data-piece-type="spades"]) #card-hand-dock .stable-card-panel>.dock-controls{
+  grid-column:1/-1;grid-row:3;min-width:0;margin:0;
+ }
+}
+/* Sleeping Queens: reserve both action lines throughout desktop trades. */
+@media (min-width:1024px) and (min-height:768px) {
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] {--fg-dock-height:clamp(17rem,37dvh,27rem)}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel {
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:minmax(3.5rem,auto) minmax(3rem,auto) auto;
+  align-items:center;align-content:start;gap:.12rem .5rem;
+ }
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel > h3 {grid-area:1/1;margin:0}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel > .fg-hand-sorts {grid-area:1/2;margin:0}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel > .dock-controls {grid-area:2/1/3/-1;margin:0;display:flex!important;flex-flow:row wrap;align-items:center;justify-content:center;gap:.3rem}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel > .dock-controls > .castle-row {display:contents!important}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel > .dock-cards {grid-area:3/1/4/-1;margin-block:0!important}
+}
+
+/* Sleeping Queens phone dock: reserve the maximum five equations plus sort, confirm and cancel. */
+@media (min-width:390px) and (max-width:420px) and (min-height:720px), (min-width:720px) and (max-width:800px) and (min-height:390px) and (max-height:440px){
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"]{--fg-dock-height:min(calc(31dvh - 2px),17rem)!important;--cols:4;--rows:2}
+ @media(orientation:landscape){
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"]{--cols:3;--rows:3;--fg-dock-height:265px!important}
+ }
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel{display:grid!important;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:auto repeat(var(--rows),calc(45px / var(--layout-zoom,1))) auto;gap:calc(2px / var(--layout-zoom,1));margin:0!important;padding:0!important;align-items:center;align-content:start}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel>h3{grid-column:1/-1;min-block-size:calc(33px / var(--layout-zoom,1))!important;margin:0!important}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel>:is(.fg-hand-sorts,.dock-controls),#screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel>.dock-controls>.castle-row{display:contents!important}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel>.dock-cards{grid-column:1/-1;grid-row:-2/-1;margin:0!important}
+ #screen-game:where(:not([data-piece-type="tile"]))[data-piece-type="sleepingqueens"] #card-hand-dock .stable-card-panel :is(.dock-controls,.fg-hand-sorts) button{zoom:calc(1 / var(--layout-zoom,1))!important;height:45px!important;min-height:45px!important;min-width:0!important;width:100%!important;box-sizing:border-box;margin:0!important;font:600 12px/1.1 sans-serif!important;padding:1px!important;white-space:normal!important}
+}
+
+
+@media(max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="qwirkle"]:not([data-piece-type="tile"]):has(.at-qwirkle) #card-hand-dock:not([hidden]){grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important}
+ #screen-game#screen-game[data-piece-type="qwirkle"]:not([data-piece-type="tile"]) #card-hand-dock .at-qwirkle .at-layout{grid-template-columns:minmax(0,1fr)!important;width:100%!important}
+}
+@media(max-width:650px),(max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]) #card-hand-dock:has(.at-codenames){
+ .at-codenames .at-words{width:100%!important;height:clamp(228px,100cqh,100cqw)!important;gap:2px!important}
+ .at-codenames .at-word{font-size:clamp(9px,3cqw,13px)!important;padding:0!important}
+ .fg-board-table{grid-template-rows:minmax(0,1fr) 275px!important}
+ @media(max-height:550px) and (orientation:landscape){
+ grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important;
+ .at-layout{grid-template-columns:minmax(0,1fr)!important;width:100%!important}
+ .fg-board-table{grid-template-rows:100%!important;grid-template-columns:120px 1fr 240px!important}
+ .fg-seats-right{grid-column:3!important;grid-row:1!important}
+ }
+ }
+}
+@media(max-width:650px),(max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]) #card-hand-dock .at-codenames .at-side:has(form){
+ display:grid!important;grid-template-rows:auto 44px 25px auto;gap:3px!important;padding:3px!important;
+ .at-head,.at-head h3,.action-prompt{margin:0!important;padding:0!important;font:700 12px/14px system-ui!important}
+ .at-head>small{display:none!important}
+ .at-agent-counts,.at-agent-count{min-height:0!important;height:25px!important;margin:0!important;padding:0!important;flex-direction:row!important;gap:4px}
+ .at-agent-count>*{font:700 12px/14px system-ui!important}
+ form{display:grid!important;grid-template-columns:1fr 1fr;gap:3px!important;margin:0!important;padding:0!important}
+ label{grid-column:1/-1;display:flex!important;align-items:center;gap:5px;font:700 12px/14px system-ui}
+ input,button,select{margin:0!important;padding:0 3px!important;min-width:0!important;width:100%!important;height:44px!important;font:700 12px/14px system-ui!important}
+ input{width:60%!important;font-size:16px!important}
+ }
+}
+@media(max-width:650px),(max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]) #card-hand-dock .at-codenames .at-side:not(:has(form)){
+ gap:2px!important;
+ .at-head,.at-head h3,.action-prompt,p{font:700 12px/14px system-ui!important;margin:0!important;padding:0!important}
+ .at-head>small{display:none!important}
+ .at-agent-counts,.at-agent-count{margin:0!important;min-height:0!important;height:28px!important;padding:0!important;flex-direction:row!important;gap:4px}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="blackjack"],[data-piece-type="craps"],[data-piece-type="poker"],[data-piece-type="holdem"],[data-piece-type="wordverse-astrocross"],[data-piece-type="wordverse-letter-compass"],[data-piece-type="wordverse-letter-foundry"],[data-piece-type="wordverse-theme-trails"],[data-piece-type="wordverse-word-path"],[data-piece-type="ticket"],[data-piece-type="yahtzee"]:where(:has(.y-paper thead th:nth-child(3):last-child)),[data-piece-type="monopoly"],[data-piece-type="clue"],[data-piece-type="labyrinth"],[data-piece-type="catan"],[data-piece-type="sleepingqueens"],[data-piece-type="concentration"],[data-piece-type="connectfour"],[data-piece-type="muggins"],[data-piece-type="fivesandthrees"],[data-piece-type="chickenfoot"],[data-piece-type="mexicantrain"],[data-piece-type="bergen"],[data-piece-type="blockdominoes"],[data-piece-type="drawdominoes"],[data-piece-type="ratatatcat"],[data-piece-type="takefive"],[data-piece-type="sequence"],[data-piece-type="uno"],[data-piece-type="skipbo"],[data-piece-type="sushigo"],[data-piece-type="war"],[data-piece-type="slapjack"],[data-piece-type="golf"],[data-piece-type="codenames"],[data-piece-type="azul"],[data-piece-type="qwirkle"],[data-piece-type="sorry"],[data-piece-type="battleship"],[data-piece-type="blokus"],[data-piece-type="carcassonne"],[data-piece-type="pinochle"],[data-piece-type="spades"],[data-piece-type="rummy500"],[data-piece-type="gin"],[data-piece-type="hearts"],[data-piece-type="euchre"],[data-piece-type="canasta"],[data-piece-type="ninetynine"],[data-piece-type="castle"],[data-piece-type="president"],[data-piece-type="durak"],[data-piece-type="cribbage"],[data-piece-type="sevens"],[data-piece-type="kingscorners"],[data-piece-type="idoubtit"],[data-piece-type="gofish"],[data-piece-type="oldmaid"],[data-piece-type="crazyeights"],[data-piece-type="knockoutwhist"],[data-piece-type="thirtyone"],[data-piece-type="yaniv"],[data-piece-type="bridge"],[data-piece-type="ohhell"],[data-piece-type="germanwhist"],[data-piece-type="chutes"])>header:has(.poke-tools select:disabled):has(#btn-voice-hud[title^="Host or join"]):has(#btn-voice-hud:disabled):has(#btn-mute-hud:disabled):has(#game-timer-pill.hidden){
+ padding-block:4px 0!important;row-gap:0!important;column-gap:2px!important;
+ #game-room-code,#game-mode-badge{padding-block:0!important}
+ >div:last-child{display:contents!important}
+ button,select{height:44px!important;min-height:44px!important;min-width:44px!important;padding-inline:3px!important}
+ .poke-tools select:last-child{width:161px!important;max-width:161px!important;font-size:12px!important}
+ .poke-tools + button{width:64px!important;white-space:normal!important}
+ @media(orientation:portrait){
+ .poke-tools select:first-of-type{width:90px!important;max-width:90px!important}
+ >div:first-child{max-width:calc(100% - 175px)!important}
+ #btn-voice-hud,#btn-mute-hud,>div:last-child>.social-button:not([popovertarget]),#btn-show-rules-game,#btn-leave-game{order:2}
+ .poke-tools,.poke-tools + button{order:1}
+ }
+ @media(orientation:landscape){
+ #btn-voice-hud,#btn-mute-hud{order:-1;height:36px!important;min-height:36px!important}
+ >div:first-child{order:-2;flex:1 0 calc(100% - 180px)!important}
+ .poke-tools select:first-of-type{width:120px!important;max-width:120px!important;font-size:11px!important}
+ }
+ }
+}
+/* Keep the perimeter independent of pawn button height. */
+@media(min-width:720px) and (min-height:390px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="sorry"]:has(>header #btn-voice-hud[title^="Host or join"]:disabled):has(>header #btn-mute-hud:disabled):has(>header .poke-tools select:disabled):has(>header #game-timer-pill.hidden) #card-hand-dock:not([hidden]){
+ grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important;
+ .classic-rail-controls>strong:first-child:has(+ h3 + strong){display:none!important}
+ .classic-actions select{font-size:12px!important;line-height:15px!important;min-height:44px!important;padding:2px!important}
+ .map-sorry{
+ grid-template:repeat(16,minmax(0,1fr))/repeat(16,minmax(0,1fr))!important;
+ .classic-space:not([data-ed-track]):not([data-ed-own]){transform:translateY(100%)}
+ [data-ed-own="-1"]{grid-area:2/6/8/13!important;display:grid!important;grid-template-columns:15px 44px 44px;grid-template-rows:44px 44px;align-content:center;justify-content:center;gap:1px;padding:0!important}
+ [data-ed-own="-1"] button{width:44px!important;height:44px!important}
+ [data-ed-own="-1"] button:nth-child(3){grid-column:2}
+ [data-ed-own="59"]{grid-area:8/3/11/7!important}
+ [data-ed-own="60"]{grid-area:8/7/11/11!important}
+ [data-ed-own="61"]{grid-area:8/11/11/15!important}
+ [data-ed-own="62"]{grid-area:11/3/14/7!important}
+ [data-ed-own="63"]{grid-area:11/7/14/11!important}
+ [data-ed-own="64"]{grid-area:11/11/14/15!important}
+ [data-ed-own]:not([data-ed-own="-1"]){display:flex;justify-content:center;align-items:center;gap:2px;padding:0!important}
+ [data-ed-own]:not([data-ed-own="-1"],[data-ed-own="64"]) button{width:44px!important;height:44px!important}
+ [data-ed-own="64"]{display:grid!important;grid-template-columns:23px 16px 16px;grid-template-rows:18px 18px;align-content:center}
+ [data-ed-own="64"] button{width:16px!important;height:18px!important;min-width:0!important;min-height:0!important;padding:0!important;pointer-events:none}
+ [data-ed-own="64"] button:nth-child(3){grid-column:2}
+ }
+ }
+}
+@media (max-width:650px) and (orientation:portrait),(max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):has([data-fleet-style] .strategy-board) .fg-seats-right:has(.disc-info>.castle-action){
+ gap:2px!important;justify-content:center!important;
+ @media(orientation:portrait){.disc-info{display:grid!important;grid-template-columns:1fr 140px!important;align-items:center} .castle-action{grid-area:1/2/3/3}}
+ >.fg-rail-tools{height:auto!important;max-height:none!important;flex:0 0 auto!important;padding:2px!important;margin:0!important;font-size:13px!important;line-height:1.15!important}
+ h3,small,p{margin:0!important;font-size:13px!important;line-height:1.18!important}
+ .castle-action{min-height:52px!important;padding:2px!important;width:100%!important;font-size:14px!important}
+ }
+ #screen-game#screen-game:not([data-piece-type="tile"]):has([data-fleet-style] .strategy-board){
+ --fg-board-action-size:calc(var(--fg-rail-height) - 100px)!important;
+ @media(orientation:portrait){--fg-board-action-size:calc(var(--fg-rail-height) - 70px)!important}
+ #card-hand-dock{padding:3px!important;scrollbar-gutter:auto}
+ #card-hand-dock :is(.castle-panel,h3,small,.action-prompt){padding:2px!important;margin:0!important;line-height:1.2!important;font-size:13px!important;min-height:0!important;gap:2px!important}
+ }
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="battleship"]>header:has(.poke-tools select:disabled):has(#btn-voice-hud[title^="Host or join"]:disabled):has(#btn-mute-hud:disabled):has(#game-timer-pill.hidden){
+ #chat-unread-badge{top:0!important;right:0!important}
+ #btn-voice-hud,#btn-mute-hud{height:24px!important;min-height:24px!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="checkers"],[data-piece-type="chess"],[data-piece-type="go"],[data-piece-type="reversi"],[data-piece-type="candyland"],[data-piece-type="life"],[data-piece-type="scrabble"])>header:has(.poke-tools select:disabled):has(#btn-voice-hud[title^="Host or join"]:disabled):has(#btn-mute-hud:disabled):has(#game-timer-pill.hidden){
+ padding:2px 4px!important;gap:2px!important;
+ >div:last-child{display:contents!important}
+ button:enabled{height:44px!important;min-height:44px!important;min-width:44px!important;padding-inline:2px!important}
+ #chat-unread-badge{top:0!important;right:0!important}
+ @media(orientation:portrait){
+ button:enabled{order:2}
+ >div:first-child{flex:1 0 100%}
+ }
+ @media(orientation:landscape){
+ &:is(:is([data-piece-type="checkers"],[data-piece-type="reversi"],[data-piece-type="candyland"],[data-piece-type="life"],[data-piece-type="scrabble"])>header){column-gap:0!important}
+ &:is(:is([data-piece-type="checkers"],[data-piece-type="reversi"],[data-piece-type="candyland"],[data-piece-type="life"],[data-piece-type="scrabble"])>header) :is(#game-room-code,#game-mode-badge){padding-inline:3px!important}
+ &:is(:is([data-piece-type="checkers"],[data-piece-type="reversi"],[data-piece-type="candyland"],[data-piece-type="life"],[data-piece-type="scrabble"])>header) .poke-tools + button{width:57px!important;white-space:normal!important}
+ >div:first-child{gap:2px!important}
+ button{padding-inline:2px!important}
+ }
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="go"]:has(>header #btn-voice-hud[title^="Host or join"]:disabled):has(>header #game-timer-pill.hidden) #card-hand-dock .castle-action{
+ min-height:56px!important;min-width:72px!important;
+ @media(orientation:portrait){min-height:44px!important}
+ }
+}
+@media(max-width:650px) and (orientation:portrait),(max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="life"] .life-board{grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr))!important}
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="life"] .life-board>.estate-space{min-height:0!important;height:100%!important}
+}
+@media(max-width:650px) and (orientation:portrait){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="life"] .life-center:has(.estate-picker){
+ padding:0!important;
+ .estate-picker{padding:1px!important;border-width:1px!important;line-height:12px!important}
+ .estate-picker-grid{margin:0!important;gap:1px!important}
+ }
+}
+@media(max-width:650px) and (orientation:portrait),(max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="scrabble"] #card-hand-dock .word-form{
+ grid-template-columns:minmax(0,1fr) minmax(62px,1fr) minmax(0,1fr)!important;
+ input{grid-column:2/-1!important;padding:2px!important}
+ button,input{min-height:54px!important;padding-inline:1px!important}
+ @media(orientation:portrait){button,input{min-height:44px!important}}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="candyland"] #card-hand-dock .candy-actions button{min-height:44px!important;@media(orientation:landscape){min-height:54px!important}}
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="candyland"]:has(.candy-actions){--fg-board-dock-height:208px!important}
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="blokus"]:not([data-piece-type="tile"]):has(.at-blokus) #card-hand-dock:not([hidden]){grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important}
+ #screen-game#screen-game[data-piece-type="blokus"]:not([data-piece-type="tile"]) #card-hand-dock .at-blokus .at-layout{grid-template-columns:minmax(0,1fr)!important;width:100%!important}
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="carcassonne"]:not([data-piece-type="tile"]):has(.at-carcassonne) #card-hand-dock:not([hidden]){grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important}
+ #screen-game#screen-game[data-piece-type="carcassonne"]:not([data-piece-type="tile"]) #card-hand-dock .at-carcassonne .at-layout{grid-template-columns:minmax(0,1fr)!important;width:100%!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]) #card-hand-dock :is(.at-blokus,.at-carcassonne) .at-side{
+ font-size:12px!important;line-height:1.12!important;gap:3px!important;padding:3px!important;
+ :is(h3,strong,label,p,small){font-size:12px!important;margin:0!important;line-height:1.15!important}
+ select{min-height:44px!important;font-size:13px!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]) #card-hand-dock :is(.at-blokus,.at-carcassonne) .at-side{
+ .at-head h3{font-size:0!important;line-height:0!important;padding:0!important}
+ .at-head .action-prompt{font-size:12px!important;line-height:1.15!important;padding:0!important;margin:0!important}
+ &:has(.at-land-sample,.at-shape){display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;align-content:end!important;
+ >*{grid-column:1/-1;min-width:0}
+ >:is(.at-land-sample,.at-shape){grid-column:1}
+ >:is(.at-land-sample,.at-shape)+*{grid-column:2;align-self:center}
+ }
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]) #card-hand-dock .at-carcassonne .at-side:has(.at-controls button){
+ .at-head{display:none!important}
+ .at-controls{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important}
+ .at-controls button{padding:1px!important;white-space:normal!important;overflow-wrap:anywhere!important;min-width:0!important;min-height:44px!important;font-size:12px!important;line-height:1.05!important}
+ .at-land-sample{width:32px!important;height:32px!important;margin:0!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="muggins"],[data-piece-type="fivesandthrees"],[data-piece-type="chickenfoot"],[data-piece-type="mexicantrain"],[data-piece-type="bergen"],[data-piece-type="blockdominoes"],[data-piece-type="drawdominoes"],[data-piece-type="sequence"],[data-piece-type="uno"],[data-piece-type="skipbo"],[data-piece-type="sushigo"],[data-piece-type="canasta"],[data-piece-type="ninetynine"],[data-piece-type="president"],[data-piece-type="durak"],[data-piece-type="cribbage"],[data-piece-type="sevens"],[data-piece-type="kingscorners"],[data-piece-type="idoubtit"],[data-piece-type="gofish"],[data-piece-type="oldmaid"],[data-piece-type="crazyeights"],[data-piece-type="knockoutwhist"],[data-piece-type="thirtyone"],[data-piece-type="yaniv"],[data-piece-type="bridge"],[data-piece-type="ohhell"],[data-piece-type="germanwhist"],[data-piece-type="gin"],[data-piece-type="hearts"],[data-piece-type="euchre"],[data-piece-type="pinochle"],[data-piece-type="spades"],[data-piece-type="rummy500"]) #card-hand-dock .fg-hand-sorts{
+ display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px!important;margin:2px 0!important;
+ button{zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:44px!important;width:100%!important;box-sizing:border-box;margin:0!important;font:600 12px/1.1 sans-serif!important;padding:1px!important;white-space:normal!important}
+ }
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="muggins"],[data-piece-type="fivesandthrees"],[data-piece-type="chickenfoot"],[data-piece-type="mexicantrain"],[data-piece-type="bergen"],[data-piece-type="blockdominoes"],[data-piece-type="drawdominoes"],[data-piece-type="ratatatcat"],[data-piece-type="takefive"],[data-piece-type="uno"],[data-piece-type="skipbo"],[data-piece-type="sushigo"],[data-piece-type="canasta"],[data-piece-type="ninetynine"],[data-piece-type="president"],[data-piece-type="durak"],[data-piece-type="cribbage"],[data-piece-type="sevens"],[data-piece-type="kingscorners"],[data-piece-type="idoubtit"],[data-piece-type="gofish"],[data-piece-type="oldmaid"],[data-piece-type="crazyeights"],[data-piece-type="knockoutwhist"],[data-piece-type="thirtyone"],[data-piece-type="yaniv"],[data-piece-type="bridge"],[data-piece-type="ohhell"],[data-piece-type="germanwhist"],[data-piece-type="gin"],[data-piece-type="hearts"],[data-piece-type="euchre"],[data-piece-type="pinochle"],[data-piece-type="spades"],[data-piece-type="rummy500"]){--fg-dock-height:100%}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game[data-piece-type="pinochle"]:not([data-piece-type="tile"]) #card-hand-dock .stable-card-panel>h3{min-block-size:2.35rem!important;margin-block:0!important;line-height:1.12!important}
+ #screen-game#screen-game[data-piece-type="pinochle"]:not([data-piece-type="tile"]) #card-hand-dock .fg-hand-sorts{margin-block:0!important}
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="gin"],[data-piece-type="hearts"]){--fg-dock-height:100%!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="hearts"],[data-piece-type="gin"],[data-piece-type="euchre"]) :is(#castle-table,.dock-controls) button.castle-action{zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important;padding:2px 4px!important;font:600 12px/1.1 sans-serif!important}
+ #screen-game#screen-game[data-piece-type="hearts"]:not([data-piece-type="tile"]) #card-hand-dock .stable-card-panel{
+ grid-template-columns:auto minmax(0,1fr)!important;
+ >h3{grid-column:1/-1!important;min-block-size:0!important}
+ >.fg-hand-sorts{grid-column:1!important;grid-row:2!important}
+ >.dock-controls{grid-column:2!important;grid-row:2!important}
+ >.dock-cards{grid-row:3!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="canasta"],[data-piece-type="ninetynine"],[data-piece-type="president"],[data-piece-type="durak"],[data-piece-type="cribbage"],[data-piece-type="sevens"],[data-piece-type="kingscorners"],[data-piece-type="idoubtit"],[data-piece-type="gofish"],[data-piece-type="oldmaid"],[data-piece-type="crazyeights"],[data-piece-type="knockoutwhist"],[data-piece-type="thirtyone"],[data-piece-type="yaniv"],[data-piece-type="bridge"],[data-piece-type="ohhell"],[data-piece-type="germanwhist"]) .dock-controls :is(select,button){zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important;padding:2px!important;font:600 12px/1.1 sans-serif!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game[data-piece-type="sevens"]:not([data-piece-type="tile"]){--fg-dock-height:calc(var(--fg-hand-dock) + 17px)!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game[data-piece-type="kingscorners"]:not([data-piece-type="tile"]){--fg-dock-height:calc(var(--fg-hand-dock) + 32px)!important}
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="idoubtit"]:not([data-piece-type="tile"]) #card-hand-dock .stable-card-panel{
+ grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto!important;
+ .dock-controls{grid-area:2 / 1 / auto / -1!important}
+ .dock-cards{grid-area:3 / 1 / auto / -1!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="castle"]:not([data-piece-type="tile"]) #card-hand-dock>.castle-panel{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;gap:5px!important;align-items:center;
+ >h3{margin:0!important;white-space:normal!important}
+ >.fg-hand-sorts{margin:0!important}
+ >.castle-row{grid-area:2 / 1 / auto / -1!important;display:flex!important;justify-content:center!important;flex-wrap:wrap!important}
+ .castle-action{zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important;font:600 12px/1.15 sans-serif!important;padding:3px!important;margin:0!important}
+ @media(orientation:landscape){
+ grid-template-columns:minmax(0,1fr) auto 45%!important;
+ >.castle-row{grid-area:1 / 3 / 3 / 4!important}
+ >.castle-hand-action{grid-area:2 / 1 / auto / 3!important}
+ }
+ }
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="castle"]:not([data-piece-type="tile"]) #card-hand-dock>.castle-panel{
+ >h3{zoom:calc(1 / var(--layout-zoom,1))!important;font:600 12px/1.1 sans-serif!important}
+ >.fitted-hand:has(>.castle-card:nth-child(3):last-child){zoom:1.13!important;justify-self:center!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="canasta"]:not([data-piece-type="tile"]){
+ @media(orientation:portrait){--fg-dock-height:calc(var(--fg-hand-dock) + 72px)!important}
+ #card-hand-dock .dock-controls button{white-space:normal!important;width:100%!important;box-sizing:border-box!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="canasta"]:not([data-piece-type="tile"]) #card-hand-dock .dock-controls:has(.castle-row button:nth-child(3)){
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;
+ >small{grid-column:1/-1!important}
+ >.castle-row:has(button:nth-child(3)){display:contents!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game[data-piece-type="canasta"]:not([data-piece-type="tile"]) #card-hand-dock .dock-controls:has(.castle-row button:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game[data-piece-type="canasta"]:not([data-piece-type="tile"]) #card-hand-dock .stable-card-panel:has(.dock-controls .castle-row button:nth-child(3)) .fitted-hand{zoom:1.18!important}
+ #screen-game#screen-game[data-piece-type="canasta"]:not([data-piece-type="tile"]) #card-hand-dock .stable-card-panel:not(:has(.dock-controls .castle-row button:nth-child(3))) .fitted-hand{zoom:1.21!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="war"],[data-piece-type="slapjack"],[data-piece-type="golf"]) #card-hand-dock .dock-controls button{zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important;padding:3px!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game[data-piece-type="golf"]:not([data-piece-type="tile"]) #castle-table>.castle-panel:has(>.hearts-seats>.hearts-seat:nth-child(2):last-child){
+ display:grid!important;grid-template-columns:minmax(0,1fr) 36%!important;grid-template-rows:auto 1fr!important;
+ >h3{grid-column:1/-1}
+ >.hearts-seats{grid-area:2/1;position:relative;left:14px}
+ >.golf-supply{grid-area:2/2;align-self:center!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="uno"] #castle-table button.castle-action{min-height:45px!important;min-width:45px!important;zoom:calc(1 / var(--layout-zoom,1))!important}
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="skipbo"] #card-hand-dock .fg-hand-sorts button{zoom:1!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="sushigo"]{--fg-dock-height:calc(var(--fg-hand-dock) + 24px)!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="ratatatcat"] #card-hand-dock .dock-controls button{zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="ratatatcat"]{--fg-dock-height:calc(var(--fg-hand-dock) + 14px)!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="takefive"] .num-card.bull{
+ container-type:inline-size;padding-inline:0!important;
+ >small{font-size:18cqw!important;line-height:1.08!important;white-space:normal!important;overflow-wrap:normal!important;text-align:center}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="sequence"]{
+ #card-hand-dock{scrollbar-gutter:auto!important;padding:2px!important}
+ #card-hand-dock .stable-card-panel{display:grid!important;grid-template-columns:minmax(0,1fr) 72px!important;grid-template-rows:auto auto!important;gap:2px!important;align-items:center!important}
+ .stable-card-panel>h3{margin:0!important;white-space:normal!important}
+ .stable-card-panel>.dock-cards,.stable-card-panel>.dock-details{grid-column:1/-1!important}
+ @media(orientation:landscape){
+ .fg-board-table{grid-template-columns:minmax(0,1fr) 100cqh 36%!important}
+ .fg-sequence-info{display:grid!important;grid-template-columns:1fr auto;grid-template-rows:auto 1fr}
+ .fg-sequence-inventory{grid-column:2;grid-row:1/3}
+ }
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="sequence"] #card-hand-dock .stable-card-panel:has(.dock-controls button:only-child){
+ grid-template-columns:minmax(0,1fr) 53px 53px!important;
+ >.dock-controls{grid-area:1/3!important;margin:0!important;padding:0!important}
+ >.fg-hand-sorts{grid-area:1/2!important}
+ .dock-controls button{height:45px!important;width:53px!important;min-width:45px!important;padding:1px!important;margin:0!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="bergen"],[data-piece-type="blockdominoes"],[data-piece-type="drawdominoes"]){
+ @media(orientation:portrait){--fg-dock-height:calc(var(--fg-hand-dock) + 32px)!important}
+ @media(orientation:portrait){&[data-piece-type="drawdominoes"]{--fg-dock-height:calc(var(--fg-hand-dock) + 40px)!important}}
+ @media(orientation:landscape){&[data-piece-type="drawdominoes"]{--fg-dock-height:100%!important}}
+ @media(orientation:portrait){&[data-piece-type="drawdominoes"] #card-hand-dock .stable-card-panel{padding-inline:2px!important}}
+ #card-hand-dock .dock-controls button{zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important;padding:2px!important;white-space:normal!important;font:600 12px/1.1 sans-serif!important}
+ .extra-cell:is([data-drop-target="left"],[data-drop-target="right"]){min-height:calc(45px / var(--layout-zoom,1))!important}
+ }
+
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="muggins"],[data-piece-type="fivesandthrees"]){
+ @media(orientation:portrait){&:has(.dock-controls button){--fg-dock-height:calc(var(--fg-hand-dock) + 52px)!important}}
+ @media(orientation:landscape){& #card-hand-dock button.domino-piece{min-height:1.95rem!important;padding:0!important}}
+ @media(orientation:portrait){--fg-dock-height:calc(var(--fg-hand-dock) + 32px)!important}
+ #card-hand-dock .dock-controls button{zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important;padding:2px!important;white-space:normal!important;font:600 12px/1.1 sans-serif!important}
+ .extra-cell:is([data-drop-target="left"],[data-drop-target="right"]){min-height:calc(45px / var(--layout-zoom,1))!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="chickenfoot"]{--fg-dock-height:calc(var(--fg-hand-dock) + 22px)!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="mexicantrain"]{
+ @media(orientation:portrait){--fg-dock-height:calc(var(--fg-hand-dock) + 52px)!important;&:not(:has(.dock-controls button)){--fg-dock-height:round(up,calc(var(--fg-hand-dock) + 52px),1px)!important}}
+ #card-hand-dock .dock-controls button,button.extra-cell{zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important;padding:2px!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="mexicantrain"] #card-hand-dock .stable-card-panel{
+ padding-block:0!important;row-gap:1px!important;
+ >.dock-cards{row-gap:2px!important;margin-block:0!important}
+ >.dock-controls{margin-block:0!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="connectfour"]{
+ #btn-toggle-chat::after{content:none!important}
+ @media(orientation:landscape){.fg-board-field .disc-drop{width:106%!important;height:auto!important;max-width:none!important;justify-self:center!important}}
+ @media(orientation:portrait){.fg-seats-right{overflow:visible!important}.disc-info.fg-rail-tools{overflow:visible!important;align-self:start!important;min-height:48px!important;margin-top:-32px!important}}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="clue"]:not([data-piece-type="tile"]) #card-hand-dock:has(.classic-panel){
+ @media(orientation:landscape){grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important}
+ .classic-rail-controls{padding:1px!important;line-height:1.05!important}
+ .classic-rail-controls>*{margin-block:1px!important;font-size:12px!important;line-height:1.1!important}
+ .classic-actions{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:2px!important}
+ .classic-actions select{width:100%!important;min-width:0!important;padding:1px!important}
+ .classic-rail-controls .action-prompt{font-size:12px!important;line-height:1.1!important;margin:0!important;padding:0!important}
+ .clue-evidence-hand{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important}
+ @media(orientation:portrait){.fg-board-table{grid-template-rows:minmax(0,1fr) 258px!important}}
+ .classic-actions :is(button,select){min-height:44px!important;font-size:12px!important}
+ .clue-evidence-card{padding:1px!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="labyrinth"]:not([data-piece-type="tile"]) #card-hand-dock:has(.classic-panel){
+ @media(orientation:landscape){grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important}
+ .classic-rail-controls{padding:1px!important;line-height:1.05!important}
+ .classic-rail-controls>*{margin-block:1px!important;font-size:12px!important;line-height:1.1!important}
+ .classic-rail-controls .action-prompt{font-size:12px!important;line-height:1.1!important;margin:0!important;padding:0!important}
+ @media(orientation:portrait){.fg-board-table{grid-template-rows:minmax(0,1fr) 258px!important}}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game[data-piece-type="catan"]:not([data-piece-type="tile"]) #card-hand-dock:has(.classic-panel){
+ @media(orientation:landscape){grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important}
+ .classic-rail-controls{padding:1px!important;line-height:1.05!important}
+ .classic-rail-controls>*{margin-block:1px!important;font-size:12px!important;line-height:1.1!important}
+ .classic-rail-controls .action-prompt{font-size:12px!important;line-height:1.1!important;margin:0!important;padding:0!important}
+ @media(orientation:portrait){.fg-board-table{grid-template-rows:minmax(0,1fr) 258px!important}}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="monopoly"] .estate-board .estate-space{min-height:0!important;height:100%!important;max-height:100%!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="ticket"] #card-hand-dock{
+ @media(orientation:landscape){grid-column:1/-1!important;grid-row:2/-1!important;height:100%!important;max-height:100%!important}
+ .at-ticket:has(.at-controls>button:nth-child(4):last-child):has(.ed-tray):not(:has(.ed-tray button:enabled)){
+ .at-side{padding:0!important}
+ .at-side>strong,.at-head small{display:none!important}
+ .at-head,.at-head h3,.action-prompt,.at-side p{padding:0!important;margin:0!important;font-size:12px!important;line-height:1.1!important}
+ .at-controls button{padding:1px!important;line-height:1.05!important;font-size:12px!important;margin:1px!important;min-height:44px!important}
+ @media(orientation:portrait){.fg-board-table{grid-template-rows:minmax(0,1fr) 334px!important}}
+ }
+}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="ticket"] .at-ticket:has(.at-controls>button:nth-child(4):last-child):has(.ed-tray):not(:has(.ed-tray button:enabled)){
+ .ed-tray{display:flex!important;flex-wrap:wrap!important;gap:1px!important;margin:0!important;padding:0!important;font-size:11px!important;line-height:1!important}
+ .ed-tray .ed-token:disabled{font-size:11px!important;height:17px!important;min-height:0!important;padding:0 2px!important;margin:0!important;min-width:0!important;line-height:1!important}
+ @media(orientation:landscape){
+ .fg-board-table{grid-template-columns:100px minmax(0,1fr) 340px!important}
+ .at-controls{display:grid!important;grid-template-columns:1fr 1fr!important;gap:2px!important}
+ .at-controls button{width:calc(100% - 2px)!important}
+ }
+}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="yahtzee"]:where(:has(.y-paper thead th:nth-child(3):last-child)){
+ div:has(>.y-game){zoom:1!important}
+ .y-tray{height:auto!important;min-height:88px!important;max-height:none!important}
+ .y-tray button{min-height:44px!important;min-width:44px!important}
+}
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="yahtzee"]:where(:has(.y-paper thead th:nth-child(3):last-child)) .y-game .y-layout:has(.y-rack){
+ grid-template-columns:minmax(244px,1fr) minmax(0,1fr)!important}
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="yahtzee"]:where(:has(.y-paper thead th:nth-child(3):last-child)) .y-game .y-rack{gap:0!important;padding-inline:0!important}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="yahtzee"]:where(:has(.y-paper thead th:nth-child(3):last-child)):has(.y-paper thead th:nth-child(3):last-child){
+ @media(orientation:landscape){
+ #castle-table:has(>.y-game){width:100%!important;grid-template-columns:250px 1fr!important}
+ .y-game .y-layout:has(.y-rack){grid-template-columns:250px 1fr!important}
+ #card-hand-dock{grid-column:1/-1!important}
+ }
+ .y-game .y-paper tbody{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(5,44px) 22px!important;grid-auto-flow:row!important}
+ .y-game .y-paper tbody tr{grid-template-columns:1fr 44px 19px!important;height:44px!important}
+ .y-game .y-paper tbody :is(td,th){font-size:11px!important;line-height:1!important;white-space:normal!important;padding:0!important;height:auto!important}
+ .y-game .y-paper td button{min-width:44px!important;min-height:44px!important}
+}
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="yahtzee"]:where(:has(.y-paper thead th:nth-child(3):last-child)):has(.y-paper thead th:nth-child(3):last-child){
+ .y-game .y-paper tbody tr{min-height:0!important;align-items:center!important;overflow:hidden!important}
+ .y-game .y-paper tbody tr:last-child{height:22px!important}
+ .y-paper{height:264px!important;max-height:none!important;padding:1px!important}
+ .y-paper thead th{font-size:10px!important;line-height:10px!important}
+ @media(orientation:landscape){
+ #tabletop-area{grid-column:1/-1!important;grid-row:2/-1!important}
+ #castle-table:has(>.y-game){grid-template-columns:254px 1fr!important;grid-template-rows:30px 40px 158px 58px!important;gap:2px!important}
+ #castle-table>.y-game,#castle-table>.y-game>.y-layout{display:contents!important}
+ .y-paper{grid-column:2!important;grid-row:1/5!important}
+ .y-game>:not(.y-layout),.y-tray,#castle-table>.castle-panel:not(.y-game){grid-column:1!important}
+ #card-hand-dock{grid-column:1!important;grid-row:2/-1!important;align-self:end!important;width:250px!important}
+ }
+}
+}
+@media(min-width:720px) and (max-width:759.98px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]) .wv-tabletop[data-wv-mode="wordverse-letter-compass"]{
+ grid-template-columns:minmax(0,1fr) minmax(380px,59%);padding-block:1px;row-gap:2px;
+ .wv-keyboard{grid-template-columns:repeat(8,minmax(44px,1fr));gap:3px}
+ }
+ #screen-game#screen-game:not([data-piece-type="tile"]) .wv-tabletop[data-wv-mode="wordverse-word-path"]{
+ grid-template-rows:auto minmax(0,1fr);padding-block:1px;row-gap:2px;
+ .wv-mosaic{row-gap:2px}
+ .wv-title{margin-inline-start:88px!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="blackjack"],[data-piece-type="holdem"],[data-piece-type="poker"]):has(>header #btn-voice-hud:disabled) #card-hand-dock .casino-actions:has(input[aria-label^="Bring coins to table"]):has(.casino-control:nth-child(2):last-child) .casino-control :is(input,button){
+ zoom:calc(1 / var(--layout-zoom,1))!important;min-height:45px!important;min-width:45px!important;font-size:12px!important;padding:2px!important
+ }
+ #screen-game#screen-game:not([data-piece-type="tile"]):is([data-piece-type="blackjack"],[data-piece-type="holdem"],[data-piece-type="poker"]):has(>header #btn-voice-hud:disabled) #card-hand-dock .casino-actions:has(input[aria-label^="Bring coins to table"]):has(.casino-control:nth-child(2):last-child){
+ gap:3px!important;
+ .casino-control{gap:2px!important}
+ input{width:58px!important;font-size:11px!important}
+ .casino-control:first-child button{width:94px!important;white-space:normal!important;line-height:1.1!important}
+ }
+}
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+#screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="craps"]:has(>header #btn-voice-hud:disabled) .cp-buttons:has([data-action="fund"]) :is(input,button){min-height:calc(45px / var(--layout-zoom,1))!important}
+}
+
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="sushigo"]:has(>header #btn-voice-hud:disabled) #card-hand-dock .stable-card-panel:has(>.fg-hand-sorts):has(>.dock-details>.castle-action:first-child){
+ display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important;grid-template-rows:auto auto auto!important;align-content:start!important;gap:0 3px!important;
+ >h3,>.special-rack{grid-column:1/-1!important}
+ >.fg-hand-sorts,>.dock-details{grid-row:2!important;width:100%!important;min-width:0!important;margin:0!important}
+ >.dock-details{grid-column:2!important}
+ >:is(.fg-hand-sorts,.dock-details)>.castle-action{width:100%!important;min-width:0!important;min-height:45px!important;zoom:calc(1 / var(--layout-zoom,1))!important;white-space:normal!important;font-size:12px!important;padding:2px!important;line-height:1.1!important}
+ }
+}
+
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="sleepingqueens"]:has(>header #btn-voice-hud:disabled):has(.special-seats>.special-seat:nth-child(5)){
+  .special-seats>.special-seat,.special-seat-status{grid-template-columns:minmax(0,1fr)!important}
+  .special-seat-status strong{min-width:0!important;overflow-wrap:anywhere!important}
+  .special-rack .special-face{padding-inline:0!important}
+  .special-face .special-label{letter-spacing:-.04em}
+ }
+}
+@media(min-width:720px) and (max-width:768px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="ninetynine"]:has(>header #btn-voice-hud:disabled):has(.extra-seats>.extra-seat:nth-child(8)) .extra-board>.fg-extra-public-pile:not(:has(*)){font-size:12px!important;overflow-wrap:normal!important}
+}
+@media(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="chickenfoot"]:has(>header #btn-voice-hud:disabled) #card-hand-dock:has(.dock-cards>.domino-piece:nth-child(10):last-child){padding-bottom:4px!important}
+}
+
+@media(min-width:390px) and (max-width:450px) and (orientation:portrait),(min-width:720px) and (max-height:550px) and (orientation:landscape){
+ #screen-game#screen-game:not([data-piece-type="tile"])[data-piece-type="ninetynine"]>header>div:has(>#btn-voice-hud:enabled){
+ gap:2px!important;
+ button>.absolute{top:0!important;right:0!important;pointer-events:none}
+ .poke-tools{display:contents!important}
+ :is(button,select){min-width:44px!important;min-height:44px!important;}
+ }
+}

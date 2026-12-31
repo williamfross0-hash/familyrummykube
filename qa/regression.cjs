@@ -4,12 +4,16 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+// Exercise Catan's real roll timestamp in the independent rules simulation.
+const diceContext = vm.createContext({window:{},scheduleBotIfNeeded(){assert.fail('unexpected bot')},applyFamilyAction(){assert.fail('unexpected action')}});
+vm.runInContext(read('table-pieces.js'),diceContext);
 const modes = new Map();
 const state = {};
 let scores;
 const ctx = vm.createContext({
   installFamilyEdition: (id, rules) => modes.set(id, rules),
   gameState: state,
+  FGDice: diceContext.window.FGDice,
   fgZeros: () => state.players.map(() => 0),
   tableNext: seat => { state.turnIndex = (seat + 1) % state.players.length; },
   atelier: {

@@ -106,7 +106,7 @@
     Community:[['Neighborhood dividend. Collect $100.',100],['Insurance rebate. Collect $50.',50],['Street repairs. Pay $100.',-100],['Planning fee. Pay $50.',-50],['Advance to GO. Collect $200.','go'],['Garden prize. Collect $25.',25]]
   };
   function roll(g,s){
-    const t=g.public;t.rollFrom=t.pos.slice();t.rollActor=s;t.rollPhase=g.phase;t.dice=[die(),die()];t.serial++;t.card=null;
+    const t=g.public;t.rollFrom=t.pos.slice();t.rollActor=s;t.rollPhase=g.phase;t.dice=[die(),die()];t.serial++;FGDice.stamp(t);t.card=null;
     const [a,b]=t.dice;
     if(t.jail[s]){
       if(a===b)t.jail[s]=0;
@@ -223,19 +223,17 @@
     for(let i=0;i<40;i++){const cell=cardElement(board,'div','','estate-space');cell.style.gridArea=(i<=10?11:i<20?21-i:i<=30?1:i-29)+' / '+(i<=10?11-i:i<20?1:i<=30?i-19:11);squareArt(cell,i);cardElement(cell,'small',String(i+1));if(i===1||i===11)token(cell,theme,i===1?0:1);}
   }
   const currentTheme=registerBoardShop({mode,title:'Monopoly sets',themes,ownedKey:'estateSets',selectedKey:'estateTheme',cost,skin,token,preview});
-  let lastRoll='',inspectIndex=null,lastGame='';
+  let inspectIndex=null,lastGame='';
   function showDice(stage,t,id){
-    if(!t.dice.length)return;
+    if(!t.dice.length)return false;
     const key=id+'/'+t.serial;
-    if(stage.dataset.roll===key)return;
-    stage.dataset.roll=key;stage.replaceChildren();
-    const track=cardElement(stage,'div','','estate-dice');
-    const faces=t.dice.map(n=>cardElement(track,'span',String.fromCodePoint(0x267f+n),'estate-die'));
-    track.setAttribute('aria-label','Rolled '+t.dice.join(' and '));
-    if(lastRoll!==key&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-      FGDice.overlay(stage.parentElement,t.dice,[],'#b81930','#fffae9');
+    if(stage.dataset.roll!==key){
+      stage.dataset.roll=key;stage.replaceChildren();
+      const track=cardElement(stage,'div','','estate-dice');
+      t.dice.forEach(()=>{const slot=cardElement(track,'span','','estate-die');slot.style.cssText='display:block;width:1em;aspect-ratio:1;background:none!important;border:0!important;box-shadow:none!important';});
+      track.setAttribute('aria-label','Rolled '+t.dice.join(' and '));
     }
-    lastRoll=key;
+    return FGDice.mount('monopoly',id,t.serial,[...stage.querySelectorAll('.estate-die')],t.dice,[],'#b81930','#fffae9');
   }
   const compactStats=matchMedia('(max-height:600px), (max-width:650px) and (max-height:899px)');
   let statsExpanded=false;
@@ -342,7 +340,7 @@
     if(t.debt){const note=cardElement(side,'p','Amount due · $'+t.debt.amount);note.dataset.cashCompactSummary='Due $'+t.debt.amount;}
     if(t.auction){const note=cardElement(side,'p','Auction · '+streets[t.auction.lot]+' · $'+t.auction.bid);note.dataset.cashCompactSummary=streets[t.auction.lot]+' · $'+t.auction.bid;}
     if(!diceLane)diceLane=cardElement(center,'div','','estate-lane');else center.append(diceLane);
-    showDice(diceLane,t,v.id);requestAnimationFrame(fitCrowdedDice);
+    const diceLocked=showDice(diceLane,t,v.id);requestAnimationFrame(fitCrowdedDice);
     motion.arm();
     const controls=cardPanel(root,v.phase==='Choose your piece'?'Choose your playing piece':phase+' · '+player(actor).name);
     skin(controls,theme);const actions=cardElement(controls,'div','','castle-row estate-actions');
@@ -357,7 +355,7 @@
         token(btn,theme,i);cardElement(btn,'strong',name);cardElement(btn,'small',owner<0?'Available':player(owner).name);
         btn.disabled=owner>=0||t.piece[mine]!==null||!v.choices.length||isHostDisconnected;btn.onclick=()=>submit(i);
       }
-    }else if(motion.pending){cardElement(actions,'small','Waiting for the dice and piece movement…');}else for(const [i,m] of v.choices.entries()){const btn=cardElement(actions,'button',m.label,'castle-action');btn.disabled=isHostDisconnected;btn.onclick=()=>submit(i);}
+    }else if(motion.pending||diceLocked){cardElement(actions,'small','Waiting for the dice and piece movement…');}else for(const [i,m] of v.choices.entries()){const btn=cardElement(actions,'button',m.label,'castle-action');btn.disabled=isHostDisconnected;btn.onclick=()=>submit(i);}
     window.FGCashActions?.group(actions,controls);
     FGBoardTable.tools(stage,side);window.FGCashActions?.attachSide(actions,side);
     $('turn-status-text').textContent=v.phase==='Choose your piece'?'Choose an available piece':player(actor).name+' · '+phase;
