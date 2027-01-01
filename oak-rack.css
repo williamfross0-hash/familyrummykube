@@ -556,3 +556,27 @@
 #rack-area .rack-scroll input::-moz-range-thumb {
   width:16px;height:13px;background:#ffcd32;border:2px solid #fff5bc;border-radius:5px;
 }
+
+/* A press is visible immediately, even before the input resolves to a drag. */
+#screen-game[data-piece-type=tile] .rummy-tile.direct-tile-pressed {outline:2px solid #ffdb88;outline-offset:-2px}
+
+/* A fine dark stroke keeps yellow digits distinct on pale and dark tile art. */
+.rummy-tile[data-tile-ink="yellow"] > .tile-orange {
+  color:#f6df38!important;
+  -webkit-text-stroke:.7px #403607;
+  paint-order:stroke fill;
+  text-shadow:0 1px 1px #403607;
+}
+
+/* Allow a touch to grab its rack slot while the visual deal is finishing. */
+#screen-game[data-piece-type="tile"] #player-rack:has(.rummy-tile[data-incoming]) {touch-action:none}
+/* An anchored set may extend into otherwise open felt beside the layout grid.
+   The tabletop, rather than the automatic sets column, bounds manual moves. */
+#screen-game[data-piece-type="tile"] #tabletop-area #board-sets-container {overflow:visible!important}
+
+/* Offset each face without altering the measured opening layout or rack rows. */
+#screen-game[data-piece-type="tile"] #player-rack > .rummy-tile {
+  position:relative;
+  left:var(--rack-shift-x, auto);
+  top:var(--rack-shift-y, auto);
+}

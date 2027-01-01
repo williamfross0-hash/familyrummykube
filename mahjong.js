@@ -177,6 +177,7 @@
       for(let offset=1;offset<=4;offset++){
         const i=(seat+offset)%4,p=gameState.players[i];
         const player=make(roster,'section','','mj-seat');
+        player.dataset.fgSeatOwner=String(p.id);
         if(i===active&&!table.result)player.setAttribute('aria-current','true');
         make(player,'strong',p.name+' · '+winds[(i-table.dealer+4)%4]);
         const score=view.score?.[i]||0;

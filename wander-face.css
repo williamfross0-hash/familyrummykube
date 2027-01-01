@@ -1,0 +1,12 @@
+/* The canvas clips artwork at the face edge without touching the hit target. */
+.fg-wander-card{isolation:isolate}
+.fg-wander-anchor{position:relative}
+.fg-wander-surface{
+  position:absolute;left:0;right:0;top:15%;bottom:13%;width:100%;height:72%;
+  display:block;pointer-events:none;user-select:none;z-index:0;border-radius:inherit
+}
+.fg-wander-muted{visibility:hidden!important}
+@media (prefers-reduced-motion:reduce){
+ .fg-wander-surface{display:none!important}
+ .fg-wander-muted{visibility:visible!important}
+}

@@ -97,6 +97,7 @@ require('./shared-board-table.cjs');
 require('./stable-controls.cjs');
 
 require('./tile-undo-order.cjs');
+require('./tile-layout.cjs');
 
 require('./board-roll-pause.cjs');
 
@@ -177,3 +178,5 @@ require('./visual-illusions.cjs');
 require('./jigsaw.cjs');
 
 require('./mascot-mirror.cjs');
+
+require('./wander-faces.cjs');

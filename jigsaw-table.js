@@ -189,7 +189,7 @@
       });
     }
 
-    function drawGroup(group,dx,dy,highlight) {
+    function drawGroup(group,dx,dy,highlight,viewport) {
       if (!group || !parts.length)return;
       if (highlight) {
         ctx.save();
@@ -200,8 +200,11 @@
         ctx.restore();
       }
       for (const id of group.pieces) {
-        const p=scene.pieces[id];
-        ctx.drawImage(parts[id],p.x+dx-scene.pad,p.y+dy-scene.pad);
+        const part=parts[id],p=scene.pieces[id];
+        const left=p.x+dx-scene.pad,top=p.y+dy-scene.pad;
+        if (viewport && (left>viewport.right || top>viewport.bottom ||
+            left+part.width<viewport.left || top+part.height<viewport.top)) continue;
+        ctx.drawImage(part,left,top);
       }
     }
 
@@ -227,12 +230,19 @@
         ctx.drawImage(artwork,(state.extent[0]-scene.width)/2,(state.extent[1]-scene.height)/2,scene.width,scene.height);
         ctx.restore();
       }
+      // Keep drawing order and full-resolution bitmaps. Extra backing pixels
+      // at the edges preserve image filtering where a tile enters the viewport.
+      const bleed=2/(zoom*pixelRatio);
+      const viewport={
+        left:-offset[0]/zoom-bleed,top:-offset[1]/zoom-bleed,
+        right:(width-offset[0])/zoom+bleed,bottom:(height-offset[1])/zoom+bleed
+      };
       const active=drag?.group ? drag : keyboard;
       for (const group of sortedGroups) {
         if (group.id === active?.group.id)continue;
-        drawGroup(group,group.dx,group.dy,group.id===selected);
+        drawGroup(group,group.dx,group.dy,group.id===selected,viewport);
       }
-      if (active)drawGroup(active.group,active.dx,active.dy,true);
+      if (active)drawGroup(active.group,active.dx,active.dy,true,viewport);
     }
 
     function load(next) {

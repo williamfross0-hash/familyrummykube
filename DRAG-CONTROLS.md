@@ -2,7 +2,7 @@
 
 Direct drag is a gesture alternative to an existing legal action, not an override of the game rules. Invalid or out-of-turn drops do not commit moves. A committed trick, discard, chess/checkers move or domino placement cannot be taken back. Existing click/keyboard controls remain as accessible alternatives.
 
-- Click or tap tiles one at a time to highlight them. Click a highlighted tile again to remove it from the selection. Hold any highlighted tile for half a second and drag to move all selected tiles together. Hold and release without dragging to clear the selection. To return tiles to your rack, select tiles you played this turn, even across different table sets.
+- In Rummy Kube, click or tap each tile to select it. Tap again to deselect. Drag any selected tile to move the selection in that order. Hold an unselected group tile for half a second to select the group. Drag an unselected table tile to move its whole group.
 - Chess/checkers: drag one legal piece onto a legal square; pawn promotion still prompts for the promotion piece.
 - Solitaire: drag a legal card or ordered run to a column or foundation; undo remains available.
 - Go, Connect Four and Reversi: drag a stone/disc from your own supply to a legal intersection, column or square.
@@ -43,6 +43,13 @@ Click or tap each item to select it. Tap again to remove it. Hold a highlighted 
 
 ## Table layout and overflow
 
-On your turn, drag an unselected tile in a table set to move that set in your own view. Select individual tiles first to edit a set. Only tiles played this turn can go back to your rack. Displayed card groups, domino chains and dice groups can also move on supported tables. Legal destinations take priority.
+On your turn in Rummy Kube, grab a tile from its rack slot as the tiles arrive. Drop tiles anywhere on open felt, including clear space beside the seats, to start a group where you release them. Drop anywhere along the rack to keep a tile there, including empty gaps and the far end. Drop between occupied slots or within a group to insert there. The rack may adjust placements slightly to keep tiles from overlapping or crossing the edge. Select and drag a tile out of a group to split it, then drop it back wherever it belongs. After your opening meld, you may temporarily hold original tabletop tiles on your rack. Return them to legal sets before ending the turn. Legal runs and groups stay in place and count when you choose **End Turn**. **Undo Turn** restores the turn-start table.
+
+Displayed card groups, domino chains and dice groups can also move on supported tables.
 
 When your tiles need another row, the rack rises into clear space. If a set blocks it, use the gold arrows or drag the gold scrollbar on the right. Play tiles to free space. On phones, rack and table tiles share the smaller size.
+
+
+## Jigsaw Puzzles
+
+Drag a single piece or connected group. Only pieces sharing an actual border snap, and the group stays aligned. Use **Fit** to see the whole table. Switch on **Pan** to move the view, and use **−** or **+** to zoom. Use **Reference** for a faint image of the completed puzzle. With the keyboard piece chooser, select a piece, move with the arrow keys, then press Enter to drop or Escape to cancel. When all 250 pieces join, the host selects **Finish puzzle**, including in Solo.

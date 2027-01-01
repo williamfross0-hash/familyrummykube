@@ -14,13 +14,10 @@
 }
 .mj-roster {grid-area:roster;display:grid;gap:.2rem}
 .mj-seat {
-  border:1px solid #d5c59d55;border-radius:.4rem;padding:.2rem .35rem;min-width:0;
-  background:#142426e8;display:grid;justify-items:center;line-height:1.25;
+  border:1px solid transparent;border-radius:.4rem;padding:.2rem .35rem;min-width:0;
+  background:transparent;display:grid;justify-items:center;line-height:1.25;
 }
 .mj-seat strong {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mj-seat[aria-current=true] {border-color:#ffd475;background:#3b422e}
-.mj-seat[aria-current=true] strong {animation:mj-active 2.4s ease-in-out infinite}
-@keyframes mj-active {50% {color:#f9cd72}}
 .mj-center {grid-area:center;text-align:center;align-self:start;padding:.25rem;background:#142426c9;border-radius:.35rem}
 .mj-wall {display:flex;gap:2px;justify-content:center;margin:.2rem auto}
 .mj-wall i {width:clamp(5px,1.7vw,20px);height:.7rem;background:linear-gradient(#1b6e59 65%,#dfc498 66%);border-radius:2px;box-shadow:0 1px 1px #111}
@@ -154,7 +151,7 @@
   .mj-actions {padding-top:.2rem}
 }
 @media(prefers-reduced-motion:reduce) {
-  .mj-motion i,.mj-seat[aria-current=true] strong {animation:none!important}
+  .mj-motion i {animation:none!important}
   .mj-motion[data-mj-motion=fan] i {rotate:var(--fan-angle)}
 }
 html[data-mj-background] .mj-motion i {animation-play-state:paused!important}

@@ -55,7 +55,7 @@
 }
 #screen-game#screen-game #tabletop-area #table-seats {--opponent-outline:none!important}
 /* Current-turn information remains visible in text, never as a frame. */
-#screen-game :is(.fg-table-seat[aria-current="true"],.table-seat.active,
+#screen-game:not([data-fg-turn-ready]) :is(.fg-table-seat[aria-current="true"],.table-seat.active,
   .table-seat[aria-current="true"],.skipbo-seat.active,.castle-panel.active,
   .castle-panel.current-seat,.hearts-seat.active,.hearts-seat[aria-current="true"],
   .hearts-seat:has(> strong[aria-current="true"]),.uno-seat.active,
@@ -63,7 +63,7 @@
   .special-seat:has(> strong[aria-current="true"]),.poker-seat.active,
   .extra-seat[aria-current="true"],.cp-seat.cp-current)
   :is(.table-seat-name,.fg-seat-name,.castle-seat-header,h3,strong[aria-current="true"]),
-#screen-game :is(.skipbo-seat.active,.hearts-seat.active,.uno-seat.active,.special-seat.active,
+#screen-game:not([data-fg-turn-ready]) :is(.skipbo-seat.active,.hearts-seat.active,.uno-seat.active,.special-seat.active,
   .poker-seat.active,.extra-seat[aria-current="true"],.cp-seat.cp-current) > strong {
   color:#fff33c!important;
   text-shadow:0 1px 2px #000,0 0 3px #000!important;
@@ -90,7 +90,7 @@
 
 /* Uniform turn-name emphasis; no rectangular highlight. Retain the printed
    scorecard and its ordinary grid, using high-contrast text on paper. */
-#screen-game#screen-game :is(.fg-table-seat[aria-current="true"],.table-seat.active,
+#screen-game#screen-game:not([data-fg-turn-ready]) :is(.fg-table-seat[aria-current="true"],.table-seat.active,
   .table-seat[aria-current="true"],.skipbo-seat.active,.castle-panel.active,
   .castle-panel.current-seat,.hearts-seat.active,.hearts-seat[aria-current="true"],
   .hearts-seat:has(> strong[aria-current="true"]),.uno-seat.active,
@@ -99,7 +99,7 @@
   .extra-seat[aria-current="true"],.cp-seat.cp-current,.y-seat[aria-current="true"])
   :is(.table-seat-name,.table-seat-name strong,.fg-seat-name,.fg-seat-name strong,
   .castle-seat-header h3,h3,strong[aria-current="true"]),
-#screen-game#screen-game :is(.fg-table-seat[aria-current="true"],.table-seat.active,
+#screen-game#screen-game:not([data-fg-turn-ready]) :is(.fg-table-seat[aria-current="true"],.table-seat.active,
   .table-seat[aria-current="true"],.skipbo-seat.active,.hearts-seat.active,
   .hearts-seat[aria-current="true"],.uno-seat.active,.special-seat.active,
   .special-seat[aria-current="true"],.poker-seat.active,.extra-seat[aria-current="true"],
@@ -148,9 +148,9 @@
 #screen-game#screen-game .at-codenames .at-agent-count[data-team="blue"] {color:#cce7ff!important}
 /* All adopted strategy/word rows already receive aria-current on the outer
    shared seat; emphasize their actual name instead of restoring a frame. */
-#screen-game#screen-game .fg-table-seat[aria-current="true"] >
+#screen-game#screen-game:not([data-fg-turn-ready]) .fg-table-seat[aria-current="true"] >
   :is(.at-seat-status,.disc-player,.word-seat-summary,.candy-seat,.extra-seat) > strong,
-#screen-game#screen-game .at-seats > [data-fg-status-current] > .at-seat-name {
+#screen-game#screen-game:not([data-fg-turn-ready]) .at-seats > [data-fg-status-current] > .at-seat-name {
   color:#fff33c!important;font-weight:700!important;
   text-shadow:0 1px 2px #000,0 0 3px #000!important;
 }
@@ -184,7 +184,7 @@
   text-shadow:0 1px 2px #000,0 0 3px #000;
 }
 #screen-game#screen-game .special-seat-status > strong {align-self:center}
-#screen-game#screen-game .special-seat-status > strong[aria-current="true"] {
+#screen-game#screen-game:not([data-fg-turn-ready]) .special-seat-status > strong[aria-current="true"] {
   color:#fff33c!important;font-weight:700!important;
   text-shadow:0 1px 2px #000,0 0 3px #000!important;
 }

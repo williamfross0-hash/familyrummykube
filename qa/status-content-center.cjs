@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'), fs=require('node:fs'),path=require('
 const root=process.env.FG_STATUS_FIXTURE_ROOT||path.resolve(__dirname,'..');
 const read=n=>fs.readFileSync(path.join(root,n),'utf8');
 const loader=read('unlock.js'),index=read('index.html');
-assert.match(loader,/<link rel="stylesheet" href="status-content-center\.css\?v=5-uno-portrait1"><script src="status-drag\.js\?v=9-native-zoom-reset1-menu-null1"><\/script>/,'load internal centering before drag/fit scripts');
+assert.match(loader,/<link rel="stylesheet" href="status-content-center\.css\?v=5-uno-portrait1"><script src="status-drag\.js\?v=9-native-zoom-reset1-menu-null1-seat-turn2"><\/script>/,'load internal centering before drag/fit scripts');
 assert.match(index,/unlock\.js\?v=[^"]*-status-content-center1-status-turn-hotfix1-status-active-visible1-status-board-group1-turn-heading1-status-board-compact1-status-cash-compact1-status-uno-portrait1-status-native-zoom1-cash-status-compact9-sheet5"/,'cache-bust unlocking script');
 const css=read('status-content-center.css'),board=read('board-left-layout.css'),table=read('table-games.css'),studio=read('shop-studio.js');
 assert.match(board,/"name cash" minmax\(0,1fr\) "bills bills" minmax\(0,1fr\) "detail detail" minmax\(0,1fr\)\/minmax\(0,1fr\) minmax\(0,1fr\)!important/);
@@ -231,7 +231,7 @@ assert(Math.abs(observedUno.x+startUno+(observedUno.header[2]+40+1)/2-(observedU
 console.log('PASS UNO portrait exact source guard and measured 320x568 eight-seat baseline model: grouped physical horizontal span 133.47px vs old distant spread; actual candidate outer height/first-paint/drag/other resolutions remain HOLD.');
 
 // Rig185 compact runtime loader and size-preservation source guards; native acceptance separate.
-assert.match(loader, /<script src="status-drag\.js\?v=9-native-zoom-reset1-menu-null1"><\/script><link rel="stylesheet" href="cash-status-compact\.css\?v=9">/);
+assert.match(loader, /<script src="status-drag\.js\?v=9-native-zoom-reset1-menu-null1-seat-turn2"><\/script><link rel="stylesheet" href="cash-status-compact\.css\?v=9">/);
 const cashCompactPort=read("cash-status-compact.css");
 assert.match(cashCompactPort, /grid-template:"name pet" auto "cash pet" auto "detail pet" auto\/minmax\(0,max-content\) var\(--fg-cash-roomy-pet\)!important/);
 // Retain the global physical status-size guard; V4 adds exactly three

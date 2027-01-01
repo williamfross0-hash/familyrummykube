@@ -52,7 +52,7 @@
       tile.tabIndex=0;
       tile.setAttribute('role','button');
       tile.setAttribute('aria-pressed',String(tile.classList.contains('selected')));
-      const color=['black','blue','red','orange'].find(c=>tile.querySelector('.tile-'+c)||tile.classList.contains('tile-'+c));
+      const color=tile.dataset.tileInk||['black','blue','red','orange'].find(c=>tile.querySelector('.tile-'+c)||tile.classList.contains('tile-'+c));
       const value=tile.firstElementChild?.textContent?.trim();
       tile.setAttribute('aria-label',tile.title || [color,value,'tile'].filter(Boolean).join(' '));
     }

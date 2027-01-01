@@ -1,0 +1,28 @@
+# Documentation change log
+
+## Family Games DEV documentation refresh
+
+Feature baseline `db59d4d53d95e7962ff12062d9ee5c0bd3a59dc0` and design record GameRev v793.
+
+- Refreshed the Features, Controls, Jigsaw rules, Help downloads and Finder descriptions.
+- Added quick start and FAQ. Updated drag controls and the QA release checklist.
+- Retained the useful illustrated game chapters and Lantern pages. Updated the PDF’s DEV cover, feature pages, visit instructions and index. Added Jigsaw, animated cards and a complete selector index.
+- Documented the actual 81 selector entries, 13 Peek choices and 13 Poke effects, game-specific coin rules, device policy, and browser-local photo rotation.
+- Documented the exact Finish puzzle step for the Jigsaw host, including Solo.
+- Separated current DEV wandering-face behavior from production 7.0 Final.
+
+## Wandering face-card correction
+
+Traveling characters match their original portrait size for their set. Any other face-up card in the same set can receive them, even if its own artwork stays still.
+
+## Rummy Kube tile placement
+
+Updated the drag guide, in-game Help and PDF pages 8 and 88–90 for manual rack order, stable tabletop positions, group insertion, temporary tile holding and counting legal sets at End Turn.
+
+## Open felt and yellow tile guidance
+
+Explained the rack-slot grab during dealing, placement on open felt beside the seats and the yellow tile color.
+
+## Full-length tile rack
+
+Explained placing tiles in empty space anywhere along the rack, including gaps and the far end.

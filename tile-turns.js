@@ -4,7 +4,7 @@
   const modes = new Set(['classic','twist','tournament','megawrap']);
   const tileTurn = () => gameState && modes.has(gameState.mode);
   function legalMove(player, cfg) {
-    if (!gameState.turnPlacedTileIds?.length) return false;
+    if (!gameState.turnPlacedTileIds?.length || window.FGTileLayout?.heldPieces(turnSnapshot,player.rack).length) return false;
     if (!gameState.board.every(set => validateSet(set.tiles,gameState.mode).valid)) return false;
     return player.hasMelded || computeCurrentMeldPoints(player) >= cfg.initialMeld;
   }
@@ -32,8 +32,8 @@
       return owners;
     });
     const rejected=new Set(currentBoard.map((set,i)=>validateSet(set.tiles,gameState.mode).valid?-1:i).filter(i=>i>=0));
-    if (!rejected.size) return false;
-    const restored=new Set();
+    const restored=new Set(player.rack.filter(t=>originalOwners.has(t.id)).map(t=>originalOwners.get(t.id)));
+    if (!rejected.size&&!restored.size) return false;
     let changed=true;
     while(changed) {
       changed=false;
@@ -85,7 +85,8 @@
           gameState.turnIndex !== seat) return true;
       // Defensive fallback: do not leave the table stuck if a commit fails.
     }
-    const incomplete = gameState.board.some(set => !validateSet(set.tiles,gameState.mode).valid);
+    const incomplete = gameState.board.some(set => !validateSet(set.tiles,gameState.mode).valid) ||
+      !!window.FGTileLayout?.heldPieces(turnSnapshot,player.rack).length;
     const belowMeld = !player.hasMelded && gameState.turnPlacedTileIds?.length &&
       computeCurrentMeldPoints(player) < cfg.initialMeld;
     restoreTurnSnapshot();

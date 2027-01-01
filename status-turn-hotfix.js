@@ -1,29 +1,43 @@
-/* Display only. Existing active seat markers indicate the visible actor,
-   including board roll/motion actors. Do not infer ownership from the generic
-   scheduling cursor during simultaneous picks/peeks or piece selection. */
+/* Match the canonical actor to the visible, owner-keyed name in each roster. */
 (() => {
   'use strict';
   const SCREEN='#screen-game', MARK='data-fg-hotfix-active-name';
-  const SEAT='.fg-table-seat,.table-seat,.skipbo-seat,.castle-seat-header,.castle-panel[data-back-owner],.hearts-seat,.uno-seat,.special-seat,.poker-seat,.extra-seat,.cp-seat,.disc-player,.candy-seat,.y-seat,.at-seat-status,.word-seat-summary';
+  const SEAT='.fg-table-seat,.table-seat,.skipbo-seat,.castle-seat-header,.castle-panel[data-back-owner],.hearts-seat,.uno-seat,.special-seat,.poker-seat,.extra-seat,.cp-seat,.disc-player,.candy-seat,.y-seat,.at-seat-status,.word-seat-summary,.mj-seat,.estate-player';
   const ACTIVE='.fg-board-table .fg-table-seat[aria-current="true"],.table-seat.active,.table-seat[aria-current="true"],.skipbo-seat.active,.castle-panel.active,.castle-panel.current-seat,.hearts-seat.active,.hearts-seat[aria-current="true"],.hearts-seat:has(>strong[aria-current="true"]),.uno-seat.active,.uno-seat[aria-current="true"],.special-seat.active,.special-seat[aria-current="true"],.special-seat:has(.special-seat-status>strong[aria-current="true"]),.special-seat:has(>strong[aria-current="true"]),.poker-seat.active,.extra-seat[aria-current="true"],.cp-seat.cp-current,.y-seat[aria-current="true"],.disc-player[aria-current="true"],.candy-seat[aria-current="true"],.at-seat-status[data-fg-status-current],.word-seat-summary[aria-current="true"]';
-  const LABEL='.table-seat-name,.fg-seat-name>strong,.at-seat-name,.nn-name,.player-status-header>strong,.castle-seat-header>h3,.special-seat-status>strong,.disc-player>strong,.word-seat-summary>strong,.candy-seat>strong,.hearts-seat>strong,.extra-seat>strong,.skipbo-seat>strong,.cp-seat>strong,.y-seat>strong,.uno-seat>strong,.poker-seat>strong,.castle-panel[data-back-owner]>h3';
+  const LABEL='.table-seat-name,.fg-seat-name>strong,.at-seat-name,.nn-name,.player-status-header>strong,.castle-seat-header>h3,.special-seat-status>strong,.disc-player>strong,.word-seat-summary>strong,.candy-seat>strong,.hearts-seat>strong,.extra-seat>strong,.mj-seat>strong,.estate-player>strong,.skipbo-seat>strong,.cp-seat>strong,.y-seat>strong,.uno-seat>strong,.poker-seat>strong,.castle-panel[data-back-owner]>h3';
   const ownerAttr='[data-back-owner],[data-fg-seat-owner],[data-player-id]';
-  const excluded=mode=>typeof mode!=='string'||!mode||mode.toLowerCase().startsWith('lantern');
+  const excluded=mode=>typeof mode!=='string'||!mode||/^(lantern|wordverse-)|^(jigsaw|solitaire)$/i.test(mode);
+  const setupPhases={life:'Choose a vehicle',monopoly:'Choose your piece',chutes:'Choose a piece',candyland:'Choose a pawn'};
+  const presentationActors=new Set(['life','monopoly','chutes','catan','bridge']);
   const cleanText=s=>String(s||'').trim().replace(/^[▸◆◀\s]+/,'').trim();
   const begins=(text,name)=>{const s=cleanText(text);return !!name&&(s===name||s.startsWith(name+' ')||s.startsWith(name+'·')||s.startsWith(name+'('));};
-  function actorFor(state,owners,hostDisconnected=false){
+  const nameText=(label,name)=>[...label.childNodes].find(node=>node.nodeType===3&&begins(node.textContent,name));
+  const taggedName=(label,name)=>[...label.children].find(n=>n.hasAttribute('data-fg-hotfix-name-fragment')&&n.textContent===name);
+  const matchesName=(label,name)=>begins(label.textContent,name)||Boolean(nameText(label,name)||taggedName(label,name));
+  function actorFor(state,owners=[],hostDisconnected=false){
     if(!state||state.status!=='playing'||excluded(state.mode)||hostDisconnected)return null;
-    if(state.mode==='sushigo'||(state.mode==='hearts'&&state.hearts?.passing))return null;
-    // Take 5 normally chooses simultaneously, but its compulsory row choice
-    // has a verified unique actor. Host raw phase and guest prompt differ.
-    if(state.mode==='takefive'){
-      const phase=state.family?.phase;
-      return typeof phase==='string'&&(phase==='Choose a row'||phase.startsWith('Choose a row for '))?state.players?.[state.turnIndex]||null:null;
+    const {mode,players=[],family,turnIndex}=state,phase=family?.phase;
+    const at=index=>Number.isInteger(index)?players[index]:null;
+    const eligible=p=>p&&(p.connected!==false||p.isBot)?p:null;
+    if(mode==='sushigo'||(mode==='hearts'&&state.hearts?.passing)||(phase&&setupPhases[mode]===phase))return null;
+    if(mode==='takefive'&&!(typeof phase==='string'&&(phase==='Choose a row'||phase.startsWith('Choose a row for '))))return null;
+    if(mode==='ratatatcat'){
+      const ready=family?.table?.ready??family?.public?.ready;
+      if(ready?.some(p=>!p)||['Opening peek','Remember your outside cards','Waiting for peeks'].includes(phase))return null;
     }
-    if(state.mode==='ratatatcat'&&(state.family?.phase==='Opening peek'||state.family?.phase==='Remember your outside cards'||state.family?.phase==='Waiting for peeks'))return null;
-    const ids=[...new Set(owners.map(String))];
-    if(ids.length!==1)return null;
-    return state.players?.find(p=>String(p.id)===ids[0])||null;
+    if(mode==='mahjong'){
+      const hand=family?.table??family?.public;
+      return hand&&!hand.result?eligible(at(hand.actor)):null;
+    }
+    // Animated board turns can deliberately keep the moving player visible
+    // after the scheduler has advanced. The shared board renderer publishes
+    // that presentation actor on its owner-keyed seat.
+    if(presentationActors.has(mode)){
+      const ids=[...new Set(owners.map(String))];
+      if(ids.length===1)return eligible(players.find(p=>String(p.id)===ids[0]));
+      if(ids.length>1)return null;
+    }
+    return eligible(at(turnIndex));
   }
   function localText(text,name){
     const s=String(text||'').trim();
@@ -44,23 +58,29 @@
   if(typeof module!=='undefined'&&module.exports){module.exports={actorFor,localText,opponentText,begins};return;}
   const screen=document.querySelector(SCREEN);
   if(!screen||typeof renderGameTable!=='function')return;
+  screen.setAttribute('data-fg-turn-ready','');
   const previous=renderGameTable;
   let marked=new Set(), lastStatus=null, originalText='', renderedText='';
   function participant(node,players){
-    const owner=node.closest(ownerAttr)||node.querySelector(':scope > '+ownerAttr.split(',').join(',:scope > '));
-    const id=owner?.dataset.backOwner??owner?.dataset.fgSeatOwner??owner?.dataset.playerId;
-    if(id!=null){const p=players.find(p=>String(p.id)===String(id));if(p)return p;}
+    const idOf=el=>el.dataset.backOwner??el.dataset.fgSeatOwner??el.dataset.playerId;
+    const owner=node.closest(ownerAttr);
+    if(owner)return players.find(p=>String(p.id)===String(idOf(owner)))||null;
+    const descendants=[...new Set([...node.querySelectorAll(ownerAttr)].map(idOf))];
+    if(descendants.length===1)return players.find(p=>String(p.id)===String(descendants[0]))||null;
+    if(descendants.length>1)return null;
     // Legacy status headings may omit owner attributes. Only an unambiguous
     // name among actual players is acceptable, never a positional guess.
     const candidates=[...node.querySelectorAll(LABEL)];
     if(node.matches(LABEL))candidates.unshift(node);
-    const people=players.filter(p=>candidates.some(n=>begins(n.textContent,p.name)));
-    return people.length===1?people[0]:null;
+    const people=players.filter(p=>candidates.some(n=>matchesName(n,p.name)));
+    const longest=Math.max(0,...people.map(p=>p.name.length));
+    const matched=people.filter(p=>p.name.length===longest);
+    return matched.length===1?matched[0]:null;
   }
   function nameNode(node,p){
     const candidates=[...node.querySelectorAll(LABEL)];
     if(node.matches(LABEL))candidates.unshift(node);
-    return candidates.find(n=>begins(n.textContent,p.name)&&!n.querySelector('button,input,select,.status-deck,.counted-deck,.studio-pet'))||null;
+    return candidates.find(n=>visible(n)&&matchesName(n,p.name)&&!n.querySelector('button,input,select,.status-deck,.counted-deck,.studio-pet'))||null;
   }
   function markName(label,who,out){
     if(!label)return;
@@ -68,14 +88,19 @@
     // single strong. Split only its direct text into an inline name span;
     // preserve the exact full text, existing strong and drag/event owner.
     // Disc drag relies on leaf children, so do not split those labels.
-    const prior=[...label.children].find(c=>c.hasAttribute('data-fg-hotfix-name-fragment')&&c.textContent===who.name);
+    const prior=taggedName(label,who.name);
     if(prior){out.add(prior);return;}
-    if(!(label.closest('.disc-player')||label.closest('[data-fg-status-overlay]'))&&label.childElementCount===0&&label.childNodes.length===1&&label.firstChild?.nodeType===3){
-      const text=label.textContent,at=text.indexOf(who.name);
-      if(at>=0&&text!==who.name&&begins(text,who.name)){
-        const fragment=document.createElement('span');fragment.setAttribute('data-fg-hotfix-name-fragment','');fragment.textContent=who.name;
-        label.replaceChildren(document.createTextNode(text.slice(0,at)),fragment,document.createTextNode(text.slice(at+who.name.length)));
-        out.add(fragment);return;
+    if(!(label.closest('.disc-player')||label.closest('[data-fg-status-overlay]'))){
+      const part=nameText(label,who.name);
+      // Keep existing nodes, including Skip-Bo’s Playing/Out badge, in place.
+      if(part&&(label.childElementCount||part.textContent!==who.name)){
+        const text=part.textContent,at=text.indexOf(who.name);
+        if(at>=0){
+          const fragment=document.createElement('span');fragment.setAttribute('data-fg-hotfix-name-fragment','');fragment.textContent=who.name;
+          label.replaceChildren(...[...label.childNodes].flatMap(node=>node===part?
+            [document.createTextNode(text.slice(0,at)),fragment,document.createTextNode(text.slice(at+who.name.length))]:[node]));
+          out.add(fragment);return;
+        }
       }
     }
     out.add(label);
@@ -136,27 +161,26 @@
     const local=typeof myPlayerId==='undefined'?null:myPlayerId;
     const disconnected=typeof isHostDisconnected!=='undefined'&&isHostDisconnected;
     const live=state?.status==='playing'&&!screen.hidden&&!screen.classList.contains('hidden')&&!excluded(state.mode);
-    const players=state?.players||[],seats=live?[...screen.querySelectorAll(ACTIVE)].filter(visible):[];
-    const pairs=seats.map(node=>({node,p:participant(node,players)})).filter(x=>x.p);
-    const actor=live?actorFor(state,pairs.map(x=>x.p.id),disconnected):null;
+    const players=state?.players||[];
+    const moving=live&&presentationActors.has(state.mode)?[...screen.querySelectorAll(ACTIVE)].filter(visible):[];
+    const owners=moving.map(node=>participant(node,players)?.id).filter(id=>id!=null);
+    const actor=live?actorFor(state,owners,disconnected):null;
     const next=new Set();
     if(actor){
-      const matching=pairs.filter(x=>String(x.p.id)===String(actor.id)).map(x=>x.node);
-      // Take 5 compulsory row-choice has no active marker by renderer design.
-      if(!matching.length&&state.mode==='takefive')matching.push(...[...screen.querySelectorAll('.special-seat[data-back-owner]')].filter(n=>n.dataset.backOwner===String(actor.id)));
-      for(const seat of matching){
-        const box=seat.closest(SEAT)||seat;markName(nameNode(box,actor),actor,next);
+      for(const seat of screen.querySelectorAll(SEAT)){
+        if(!visible(seat)||participant(seat,players)!==actor)continue;
+        markName(nameNode(seat,actor),actor,next);
       }
       // Desktop drag portals copy computed text styles and strip data attrs.
       // Match the active actor's existing owner-keyed clone without changing
       // portal position, hit targets, or drag lifecycle.
       for(const overlay of document.querySelectorAll('[data-fg-status-overlay]')){
-        if(!overlay.getAttribute('data-fg-status-overlay').endsWith('/'+String(actor.id)))continue;
+        if(!visible(overlay)||!overlay.getAttribute('data-fg-status-overlay').endsWith('/'+String(actor.id)))continue;
         for(const ghost of overlay.querySelectorAll('[data-fg-status-ghost]')){
           const visual=ghost.firstElementChild;
-          if(!visual||!begins(visual.textContent,actor.name))continue;
+          if(!visual)continue;
           const exact=[...visual.querySelectorAll('span')].find(n=>n.textContent===actor.name);
-          if(exact)next.add(exact);else markName(visual,actor,next);
+          if(exact)next.add(exact);else if(matchesName(visual,actor.name))markName(visual,actor,next);
         }
       }
     }

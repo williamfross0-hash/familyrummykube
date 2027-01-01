@@ -558,7 +558,7 @@ function refreshVisibility(){
   t.pendingInsert=false;
   // IntersectionObserver can report a zero-area target as intersecting.
   // A collapsed layout is not visible artwork, even if it touches the viewport.
-  let visible=!!(t.intersects&&!document.hidden&&!el.closest?.('[hidden],[inert]')&&(!modal||modal.contains(el)));
+  let visible=!!(t.intersects&&!document.hidden&&!el.closest?.('[hidden],[inert],.fg-wander-muted')&&!el.querySelector?.(':scope > .fg-wander-muted')&&(!modal||modal.contains(el)));
   if(visible){const rect=el.getBoundingClientRect?.();visible=!rect||(rect.width>0&&rect.height>0);}
   if(t.visible!==visible){t.visible=visible;el.dataset.motionVisible=String(visible);t.callback(visible);}
  }

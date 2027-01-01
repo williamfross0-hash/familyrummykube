@@ -1,19 +1,20 @@
 /* Name-only gentle turn flash. The active seat outline and dimensions stay
    independent of this presentation signal. No opacity, strobe or scale. */
 @keyframes fg-turn-name-glow {
-  0%,100% {text-shadow:0 0 1px #ffed9b;}
-  50% {text-shadow:0 0 2px #fff6c2,0 0 6px #ffc94e;}
+  0%,100% {filter:drop-shadow(0 0 1px #ffed9b80);}
+  50% {filter:drop-shadow(0 0 5px #ffc94e);}
 }
 #screen-game:not([data-piece-type^="lantern"]) [data-fg-hotfix-active-name],
 [data-fg-status-overlay] [data-fg-hotfix-active-name] {
   animation:fg-turn-name-glow 1.6s ease-in-out infinite!important;
-  text-decoration-color:currentColor;
+  color:#fff39b!important;
+  font-weight:700!important;
 }
 @media(prefers-reduced-motion:reduce),(forced-colors:active) {
   #screen-game:not([data-piece-type^="lantern"]) [data-fg-hotfix-active-name],
   [data-fg-status-overlay] [data-fg-hotfix-active-name] {
     animation:none!important;
-    text-shadow:none!important;
+    filter:none!important;
     text-decoration:underline;
   }
 }

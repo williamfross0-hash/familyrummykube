@@ -19,7 +19,7 @@
     #screen-game :is(#meld-progress-pill,#turn-status-text,.tile-turn-label,.action-prompt){
       text-shadow:0 1px 2px #000,0 0 3px #000;
     }
-    #screen-game#screen-game .at-seats > [data-fg-status-current]{
+    #screen-game#screen-game:not([data-fg-turn-ready]) .at-seats > [data-fg-status-current]{
       color:#fff33c!important;font-weight:700!important;text-shadow:0 1px 2px #000,0 0 3px #000!important;
     }
     @media(min-width:1024px) and (pointer:fine) {

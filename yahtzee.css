@@ -31,7 +31,7 @@
 #screen-game .y-game .y-seat[data-y-local] {float:left}
 #screen-game .y-game .y-seat > strong {min-width:0;overflow-wrap:anywhere;white-space:normal}
 #screen-game .y-game .y-seat > small {white-space:nowrap}
-#screen-game .y-game .y-seat[aria-current="true"] > strong {color:#fff33c!important;font-weight:700}
+#screen-game:not([data-fg-turn-ready]) .y-game .y-seat[aria-current="true"] > strong {color:#fff33c!important;font-weight:700}
 #screen-game .y-game .y-seat.studio-seat:has(> .studio-pet) {
   --seat-pet-size:1.25rem;padding-block-start:.05rem;
 }

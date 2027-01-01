@@ -1,0 +1,17 @@
+# Family Games quick start
+
+This guide follows **Version 6.0 Development** on Family Games DEV.
+
+1. Open [Family Games DEV](https://williamfross0-hash.github.io/familygamesadv/) and enter the family access code. Use the same profile address on each device to load saved coins, purchases and settings.
+2. Choose a game from the selector or use **Find a game** to filter by group size, playing time and learning curve. Choose **Show me how** for an isolated practice table. Practice uses a separate wallet.
+3. To play together, choose **Host Online Room (Family)** and share the private invite or room code with your group. If someone else hosts, use **Join Room**. To play locally, choose **Play Solo vs. AI Bots (Offline)**. The game selector shows the allowed seat counts. The five Wordverse modes are solo only.
+4. Open **Help** from the menu or in play. Use **Rules topic** to switch games, **Full rules** for setup and scoring, and **Illustrated Player Guide (PDF)** for the longer guide.
+5. Use **Shop** to preview or equip table themes, cards and pieces. Choose **Try on table** where offered. Use **Shop → Coins → Coin statement** to review awards, purchases and your resulting balance.
+
+## Three useful first choices
+
+- **Jigsaw Puzzles** supports one to eight people. Build a scenic photo from 250 pieces. Use **Fit**, **Pan** and **Reference**. The host clicks **Finish puzzle** after all pieces join, including in Solo.
+- **Mahjong** uses four seats. Add bots to fill empty seats. See the Family rules in Help for claims, flowers, winds and scoring.
+- **Choose a card game** such as Go Fish. In **Shop → Card backs**, preview 13 animated Visual Illusion backs. Some animated face decks let characters move at their original portrait size onto any face-up card in the same set, including cards with still artwork.
+
+For screen layouts, use desktop or a modern phone viewport at least **390 × 720** in portrait or **720 × 390** in landscape. See the [FAQ](FAQ.md) and [illustrated guide](Family-Games-Illustrated-Player-Guide.pdf).
