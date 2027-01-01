@@ -18,7 +18,7 @@ For screen layouts, use desktop or a modern phone viewport at least **390 × 720
 
 ## At the table
 
-Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. End Turn keeps legal sets in place and returns unfinished tiles from your rack. Use the gold arrows or scrollbar to reach extra rack rows. The rack shrinks and the scrollbar disappears as those rows empty. If the tabletop fills up, scroll it or use its arrows to reach other sets. Drag a player’s name or rack count to move the pair.
+Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. End Turn keeps legal sets in place and returns unfinished tiles from your rack. The tabletop stays fixed. The rack can grow over empty table space for extra rows, then returns to its starting size. The gold arrows only appear when the rack cannot grow farther. If the tabletop fills up, scroll it or use its arrows to reach other sets. Drag a player’s name or rack count to move the pair.
 
 The active player’s name lights up on each player’s table, including when a bot takes its turn. Games and phases with no single active player, such as Jigsaw Puzzles, have no turn highlight.
 

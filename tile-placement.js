@@ -25,6 +25,20 @@
   const tabletop=$('tabletop-area'),board=$('board-sets-container'),rack=$('player-rack'),
     rackArea=$('rack-area'),screen=$('screen-game');
   if(!tabletop||!board||!rack)return;
+  const rackLayers=document.createElement('style');
+  rackLayers.textContent=`
+    #screen-game[data-fg-rummy-layout] #rack-area[data-rack-expanded] {
+      z-index:80;
+    }
+    @media (max-width:1023px) and (max-height:500px) and (orientation:landscape) {
+      #screen-game#screen-game[data-piece-type="tile"][data-fg-rummy-two-seats]
+      #tabletop-area #table-seats:not([hidden]) {
+        --fg-rummy-columns:2;
+        grid-template-rows:max-content!important;
+      }
+    }
+  `;
+  document.head.append(rackLayers);
   const rackGuide=document.createElement('p');
   rackGuide.id='tile-rack-gesture-guide';
   rackGuide.hidden=true;
@@ -1031,17 +1045,39 @@
       const top=placement?geometry.rows[placement.row]:tile.y;
       return Math.max(bottom,top+tile.height);
     },0)+inset:0;
-    const content=Math.max(firstRow,measure);
-    const height=Math.min(sizing.rack,Math.ceil(content));
-    const trayHeight=sizing.area+(height-sizing.rack)*rackZoom/trayZoom;
+    const content=Math.ceil(Math.max(firstRow,measure));
+    const needed=Math.max(0,content-Math.ceil(sizing.rack));
+    let growth=0;
+    if(needed&&rowStep){
+      const bounds=tabletop.getBoundingClientRect();
+      const tileHeight=(geometry?.tiles[0]?.height||rowStep)*rackZoom;
+      const clearTable=Math.min(bounds.height,Math.max(52,tileHeight*1.75+8));
+      const obstacles=[...board.querySelectorAll('.rummy-tile[data-piece]'),
+        ...tabletop.querySelectorAll('.player-status-header')];
+      const boardBottom=obstacles.reduce((bottom,tile)=>{
+        const rect=tile.getBoundingClientRect();
+        return rect.top>=bounds.bottom||rect.bottom<=bounds.top?bottom:Math.max(bottom,rect.bottom);
+      },bounds.top);
+      // The tray may extend over empty felt. Keep the base table in the same
+      // place and leave played tiles and an open work area accessible.
+      const clearEdge=Math.max(0,Math.min(bounds.height-clearTable,bounds.bottom-boardBottom-8));
+      const fullRows=Math.floor((clearEdge/rackZoom+.5)/rowStep);
+      growth=Math.min(needed,fullRows*rowStep);
+    }
+    const height=sizing.rack+growth;
+    const trayGrowth=growth*rackZoom/trayZoom;
+    openingRackLift=growth*rackZoom;
+    rackArea.toggleAttribute('data-rack-expanded',growth>0);
     const setMetric=(name,pixels)=>{
       const value=pixels+'px';
       if(rackArea.style.getPropertyValue(name)!==value)rackArea.style.setProperty(name,value);
     };
-    setMetric('--tray-height',trayHeight);
+    setMetric('--tray-height',sizing.area+trayGrowth);
     setMetric('--row-window',height);
     setMetric('--rail-height',height*rackZoom/trayZoom);
-    rackScrollMax=Math.max(0,Math.ceil(content)-height);
+    const margin=trayGrowth?(sizing.margin-trayGrowth)+'px':sizing.inlineMargin;
+    if(rackArea.style.marginBlockStart!==margin)rackArea.style.marginBlockStart=margin;
+    rackScrollMax=needed>growth?Math.max(0,Math.ceil(content-height)):0;
     const overflowing=rackScrollMax>1;
     if(!overflowing)rackScrollMax=0;
     const overflow=overflowing?'auto':'hidden';
@@ -1055,12 +1091,15 @@
   // intentional browser resize or display magnification change starts a new fit.
   const hdDesktop=matchMedia('(min-width:1800px) and (min-height:900px) and (pointer:fine)');
   const fitBeforePositioning=fitTabletopCards;
-  let viewLayout=null,viewRoom='';
+  let viewLayout=null,viewRoom='',openingRackMargin=rackArea.style.marginBlockStart,openingRackLift=0;
   const viewports=new Map();
   function releaseViewLayout(){
     if(!viewLayout)return;
     viewLayout=null;
     screen.removeAttribute('data-fg-rummy-layout');
+    screen.removeAttribute('data-fg-rummy-two-seats');
+    rackArea.removeAttribute('data-rack-expanded');
+    openingRackLift=0;
     for(const key of ['--fg-rummy-card-scale','--fg-rummy-layout-zoom','--fg-rummy-header-height'])
       screen.style.removeProperty(key);
     delete rackArea.dataset.rows;
@@ -1070,9 +1109,11 @@
     rail.hidden=true;
     rackScrollMax=0;
     rack.style.removeProperty('overflow-y');
+    rackArea.style.marginBlockStart=openingRackMargin;
     tableRail.hidden=true;
   }
   function establishViewLayout(key){
+    screen.toggleAttribute('data-fg-rummy-two-seats',roster?.querySelectorAll('.table-seat').length===2);
     let sizing=viewports.get(key);
     if(!sizing){
       const sample=rack.querySelector('.rummy-tile');
@@ -1097,6 +1138,8 @@
       sizing.area=rackArea.getBoundingClientRect().height/(rackArea.currentCSSZoom||1);
       sizing.rack=rack.getBoundingClientRect().height/(rack.currentCSSZoom||1);
       sizing.rail=rack.getBoundingClientRect().height/(rackArea.currentCSSZoom||1);
+      sizing.inlineMargin=rackArea.style.marginBlockStart;
+      sizing.margin=parseFloat(getComputedStyle(rackArea).marginBlockStart)||0;
       if(viewports.size>=5)viewports.delete(viewports.keys().next().value);
       viewports.set(key,sizing);
     }
@@ -1105,6 +1148,7 @@
     rackArea.style.setProperty('--row-window',sizing.rack+'px');
     rackArea.style.setProperty('--rail-height',sizing.rail+'px');
     rackArea.dataset.rows='fixed';
+    openingRackMargin=sizing.inlineMargin;
     viewLayout=key;
   }
   fitTabletopCards=function(...args){
@@ -1129,8 +1173,8 @@
     }
     const tile=rack.querySelector('.rummy-tile');
     if(tile&&!rowStep)rowStep=tile.getBoundingClientRect().height/(rack.currentCSSZoom||1)+2;
-    applyRackPositions(false,oldTop);
     locateSets();
+    applyRackPositions(false,oldTop);
   };
   let resizeFrame=0;
   window.addEventListener('resize',()=>{
@@ -1273,7 +1317,9 @@
     const bottom=seat.getBoundingClientRect().bottom;
     // Compact layouts keep every seat in the normal grid above the board.
     if (!matchMedia('(min-width: 1024px) and (min-height: 650px)').matches) return;
-    const available=rackArea.getBoundingClientRect().top-bottom-4;
+    const rackTile=rack.querySelector('.rummy-tile');
+    const reserved=(rackTile?.getBoundingClientRect().height||0)+4;
+    const available=rackArea.getBoundingClientRect().top+openingRackLift-bottom-reserved-4;
     // Table zoom scales CSS offsets while DOM rectangles use viewport pixels.
     seat.style.top='100px';
     const scale=(seat.getBoundingClientRect().bottom-bottom)/100;
@@ -1328,6 +1374,7 @@
     const savedRackScroll=rack.scrollTop;
     const result=render.apply(this,args);
     layoutSortedRack();
+    locateSets();
     if(currentRack){
       // Wait for every returned tile to be present in the rendered rack.
       const nodes=rackView(),ids=new Set(nodes.map(node=>node.dataset.piece));
@@ -1354,7 +1401,6 @@
       previousRack=null;
       maintainUndoRackOrder();
     }
-    locateSets();
     updateTurnLabel();
     dockLocalSeat();
     board.tabIndex=active()?0:-1;

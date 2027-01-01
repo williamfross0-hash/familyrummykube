@@ -196,7 +196,7 @@ window.addEventListener('DOMContentLoaded', () => {
       cardElement(intro,'h4','What the tile panel says');
       cardElement(intro,'p',"Short-click any tile to select or deselect it. Hold and drag a selected tile to move the selection. Hold an unselected tile to pick up its consecutive run or group, or just that tile. End Turn counts your valid sets.");
       cardElement(intro,'h4','Making room on the rack');
-      cardElement(intro,'p','Use the gold arrows or scrollbar to reach extra rack rows. The rack shrinks and the scrollbar disappears as those rows empty. If the tabletop fills up, scroll it or use its arrows to reach other sets. The table and tile size stay fixed during play. The rack and table use the same tile size. HD and larger desktop screens use the same size in CSS pixels. The layout fits again when you resize or rotate the screen.');
+      cardElement(intro,'p','The tabletop stays fixed. The rack can grow over empty table space for extra rows, then returns to its starting size. The gold arrows only appear when the rack cannot grow farther. If the tabletop fills up, scroll it or use its arrows to reach other sets. The table and tile size stay fixed during play. The rack and table use the same tile size. HD and larger desktop screens use the same size in CSS pixels. The layout fits again when you resize or rotate the screen.');
       cardElement(intro,'h4','Move player status in Rummy Kube');
       cardElement(intro,'p',"Drag a player’s name or rack-count icon to move both together. This works for your own status and opponents. Double-click either part to reset its position. Your placements are visible only on your screen.");
       cardElement(intro,'h4','The Lantern Chronicles');

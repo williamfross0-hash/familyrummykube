@@ -54,3 +54,7 @@ Updated named game, Help, Shop and recipient choices, Shop filters, and illustra
 ## Rummy Kube free drafting
 
 Updated the tile controls and illustrated guide for individual toggles, held sets and position-only snapping.
+
+## Fixed Rummy Kube tabletop
+
+The tabletop stays fixed while the rack grows into clear space, then returns to its starting height. Tile size stays constant.
