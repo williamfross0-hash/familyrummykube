@@ -98,6 +98,7 @@ require('./stable-controls.cjs');
 
 require('./tile-undo-order.cjs');
 require('./tile-layout.cjs');
+require('./tile-end-cleanup.cjs');
 
 require('./board-roll-pause.cjs');
 

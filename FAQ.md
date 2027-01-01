@@ -20,7 +20,7 @@ There are 13 Peek choices and 13 Poke effects. Rocket Launcher requires compatib
 
 ## How do I arrange tiles and see whose turn it is?
 
-Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. Valid runs and groups stay put and count at End Turn. The active player’s name lights up on each player’s table, including when a bot takes its turn. Games and phases with no single active player, such as Jigsaw Puzzles, have no turn highlight.
+Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. End Turn keeps legal sets in place and returns unfinished tiles from your rack. Extra rack rows use the gold arrows or scrollbar on the right. The rack and playing area stay in place. If the tabletop fills up, scroll it or use its arrows to reach other sets. The table and tile size stay fixed during play. The rack and table use the same tile size. HD and larger desktop screens use the same size in CSS pixels. The layout fits again when you resize or rotate the screen. Drag a player’s name or rack-count icon to move both together. This works for your own status and opponents. Double-click either part to reset its position. Your placements are visible only on your screen. The active player’s name lights up on each player’s table, including when a bot takes its turn. Games and phases with no single active player, such as Jigsaw Puzzles, have no turn highlight.
 
 ## Why are figures moving between cards?
 
@@ -39,3 +39,5 @@ Family Coins buy optional in-game items. New profiles begin with 500,000 and can
 Choose **How to Play & Modes** or **Help** in play, then choose **Illustrated Player Guide (PDF)**. Open, download or preview the guide and download the complete documentation ZIP from the same tab.
 
 [Quick start](QUICK-START.md) · [Illustrated guide](Family-Games-Illustrated-Player-Guide.pdf)
+
+Drop compatible tiles close together to link them, even before a run or group is complete. Short-click a linked tile to move it on its own. Drop it back in a compatible spot to relink it. A second long press in place deselects the group. Tiles you placed stay put. New draws and returned draft tiles fill the leftmost available gaps.

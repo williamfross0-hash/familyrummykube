@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const {rearrange,heldPieces,finitePoint}=require('../tile-layout.js');
+const {rearrange,heldPieces,finitePoint,canLink,retainSetPositions}=require('../tile-layout.js');
 const tile=id=>({id});
 const rows=ids=>[...ids].map(tile);
 const names=tiles=>tiles.map(t=>t.id).join('');
@@ -64,6 +64,32 @@ for(const invalid of [
 assert(!finitePoint({x:NaN,y:0}));
 assert(!finitePoint({x:'0',y:0}));
 
+// Detach a leading tile without pulling the remaining set toward its old anchor.
+const restPoint={x:.41,y:.22};
+const detached=transaction(setup(),{source:'board',sourceSetUids:[1],tileIds:['a'],
+  kind:'table',point,memberships:{1:{id:'b',point:restPoint}}});
+assert.deepEqual(detached.board[0].tilePosition,restPoint);
+const relinked=transaction(detached,{source:'board',sourceSetUids:[3],tileIds:['a'],
+  kind:'set',targetUid:1,beforeId:'b',point:{x:.31,y:.22}});
+assert.equal(names(relinked.board[0].tiles),'abcd');
+assert.deepEqual(relinked.board[0].tilePosition,{x:.31,y:.22});
+
+const numbered=(number,color)=>({number,color});
+const valid=tiles=>({valid:tiles.length===3&&(tiles.every(t=>t.color===tiles[0].color&&t.number===tiles[0].number+tiles.indexOf(t))
+  ||tiles.every(t=>t.number===tiles[0].number)&&new Set(tiles.map(t=>t.color)).size===3)});
+assert(canLink([numbered(4,'red'),numbered(6,'red')],valid),'one missing position in a run');
+assert(canLink([numbered(4,'red'),numbered(4,'blue')],valid),'possible equal-number group');
+assert(!canLink([numbered(4,'red'),numbered(7,'red')],valid),'unrelated in a three-tile run');
+assert(!canLink([numbered(4,'red'),numbered(5,'blue')],valid),'incompatible colors and numbers');
+
+// A position-only move survives the ordinary draw restoration.
+const arrangement=setup();
+const next=arrangement.board.map(set=>({...set,tilePosition:point}));
+next[1].tiles=rows('efx');
+retainSetPositions(arrangement.board,next);
+assert.deepEqual(arrangement.board[0].tilePosition,point);
+assert.deepEqual(arrangement.board[1].tilePosition,{x:.64,y:.48});
+
 // Use the actual timeout rollback dependency code with a controlled validator.
 const source=fs.readFileSync(path.join(__dirname,'..','tile-turns.js'),'utf8');
 const a=source.indexOf('  function recoverIndependentSets');
@@ -71,7 +97,7 @@ const b=source.indexOf('  window.resolveExpiredTileTurn',a);
 const original=setup();
 let incomplete=transaction(original,{source:'board',sourceSetUids:[1],tileIds:['b'],kind:'rack',beforeId:null});
 incomplete=transaction(incomplete,{source:'rack',tileIds:['i','j','k'],kind:'table',point});
-const context=vm.createContext({turnSnapshot:original.before,gameState:{mode:'classic',board:incomplete.board,turnPlacedTileIds:[]},
+const context=vm.createContext({window:{},turnSnapshot:original.before,gameState:{mode:'classic',board:incomplete.board,turnPlacedTileIds:[]},
   validateSet:tiles=>({valid:tiles.length>=3,points:30})});
 vm.runInContext(source.slice(a,b)+'\nthis.recover=recoverIndependentSets;',context);
 const player={rack:incomplete.rack,hasMelded:true};

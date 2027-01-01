@@ -11,18 +11,26 @@
   // An invalid set can depend on other sets through rearranged board tiles.
   // Roll back that entire connected component, but never discard an unrelated
   // legal play. All original tile IDs must be present exactly once.
-  function recoverIndependentSets(player) {
+  function recoverIndependentSets(player, manual = false) {
     const before = turnSnapshot;
     if (!before || !Array.isArray(before.board) || !Array.isArray(before.rack)) return false;
-    const originalBoard = before.board, currentBoard = gameState.board;
+    const originalBoard = before.board;
     const originalRack = new Map(before.rack.map(t=>[t.id,t]));
     const originalOwners = new Map();
     const originalByUid = new Map(originalBoard.map((s,i)=>[s.uid,i]));
     originalBoard.forEach((s,i)=>s.tiles.forEach(t=>originalOwners.set(t.id,i)));
     const allBefore = [...originalBoard.flatMap(s=>s.tiles),...before.rack].map(t=>t.id);
-    const allNow = [...currentBoard.flatMap(s=>s.tiles),...player.rack].map(t=>t.id);
+    const allNow = [...gameState.board.flatMap(s=>s.tiles),...player.rack].map(t=>t.id);
     if (new Set(allBefore).size!==allBefore.length || new Set(allNow).size!==allNow.length ||
         allBefore.length!==allNow.length || allNow.some(id=>!originalRack.has(id)&&!originalOwners.has(id))) return false;
+    const isValid=set=>validateSet(set.tiles,gameState.mode).valid;
+    // If an unfinished addition alone broke a legal public set, put back the
+    // draft tiles and keep the public set's current arrangement and position.
+    const currentBoard=manual?gameState.board.map(set=>{
+      if(isValid(set))return set;
+      const publicTiles=set.tiles.filter(tile=>originalOwners.has(tile.id));
+      return isValid({tiles:publicTiles})?{...set,tiles:publicTiles}:set;
+    }):gameState.board;
     // Associate current sets with the original board groups whose tiles or
     // identifiers they contain. These are rollback dependency edges.
     const links=currentBoard.map(set=>{
@@ -33,7 +41,8 @@
     });
     const rejected=new Set(currentBoard.map((set,i)=>validateSet(set.tiles,gameState.mode).valid?-1:i).filter(i=>i>=0));
     const restored=new Set(player.rack.filter(t=>originalOwners.has(t.id)).map(t=>originalOwners.get(t.id)));
-    if (!rejected.size&&!restored.size) return false;
+    const trimmed=manual&&currentBoard.some((set,i)=>set!==gameState.board[i]);
+    if (!rejected.size&&!restored.size&&!trimmed) return false;
     let changed=true;
     while(changed) {
       changed=false;
@@ -46,26 +55,58 @@
     }
     const board=currentBoard.filter((_,i)=>!rejected.has(i))
       .concat(originalBoard.filter((_,i)=>restored.has(i)));
+    const uids=new Set(board.map(set=>set.uid));
+    let nextUid=gameState.nextSetUid;
+    if(manual){
+      // A rejected component can still contain a valid rack-only set. When
+      // removing its public tiles leaves a legal set, keep that play as a
+      // separate group at its attempted position.
+      for(const i of rejected){
+        const previous=currentBoard[i];
+        if(!isValid(previous))continue;
+        const tiles=previous.tiles.filter(tile=>originalRack.has(tile.id));
+        if(!isValid({tiles}))continue;
+        let uid=previous.uid;
+        if(uids.has(uid)){
+          while(uids.has(nextUid))nextUid++;
+          uid=nextUid++;
+        }
+        uids.add(uid);
+        board.push({...previous,uid,tiles});
+      }
+    }
     const boardIds=new Set(board.flatMap(s=>s.tiles.map(t=>t.id)));
     const placed=[...boardIds].filter(id=>originalRack.has(id));
-    if (!placed.length || board.some(s=>!validateSet(s.tiles,gameState.mode).valid) ||
-        new Set(board.map(s=>s.uid)).size!==board.length ||
+    if ((!manual&&!placed.length) || board.some(set=>!isValid(set)) ||
+        uids.size!==board.length ||
         boardIds.size!==board.reduce((n,s)=>n+s.tiles.length,0) ||
         [...originalOwners.keys()].some(id=>!boardIds.has(id))) return false;
     const rack=player.rack.filter(t=>originalRack.has(t.id)&&!boardIds.has(t.id));
     const rackIds=new Set(rack.map(t=>t.id));
     for(const [id,tile] of originalRack) if(!boardIds.has(id)&&!rackIds.has(id)) rack.push(tile);
     if(boardIds.size+rack.length!==allBefore.length)return false;
-    // Opening meld points must be computed from only the retained rack tiles.
-    if(!player.hasMelded) {
+    // For an opening, only complete retained rack-origin sets count.
+    if(!player.hasMelded&&placed.length){
       const pts=board.reduce((n,set)=>n+(set.tiles.every(t=>originalRack.has(t.id))?validateSet(set.tiles,gameState.mode).points:0),0);
       if(pts<GAME_MODES[gameState.mode].initialMeld)return false;
     }
     gameState.board=board;
     player.rack=rack;
     gameState.turnPlacedTileIds=placed;
+    if(manual)gameState.nextSetUid=nextUid;
     return true;
   }
+
+  window.settleTileDraftsForEndTurn=function(player){
+    const incomplete=gameState.board.some(set=>!validateSet(set.tiles,gameState.mode).valid)||
+      !!window.FGTileLayout?.heldPieces(turnSnapshot,player.rack).length;
+    // A true result selects the normal draw path, which restores the
+    // snapshot once. A recovered legal play uses normal End Turn scoring.
+    if(incomplete)return !recoverIndependentSets(player,true);
+    return !player.hasMelded&&!!gameState.turnPlacedTileIds?.length&&
+      computeCurrentMeldPoints(player)<GAME_MODES[gameState.mode].initialMeld;
+  };
+
   window.resolveExpiredTileTurn = function() {
     if (!isHost || !tileTurn() || gameState.status !== 'playing' ||
         gameState.tableWait || gameState.turnSecondsLeft > 0) return false;

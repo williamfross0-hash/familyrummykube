@@ -1,45 +1,45 @@
 {
   "edition": "6.0 Development",
-  "verifiedFeatureBase": "1c6c72e04ba6e107a7badbb1fca8343ad2610b2d",
+  "verifiedFeatureBase": "699e6b53f168b659995b2c6ea4cca633a9e9aeb1",
   "gameRev": 803,
   "selectorEntries": 81,
   "pdfPages": 97,
   "files": {
     "Family-Games-Illustrated-Player-Guide.pdf": {
-      "bytes": 5890745,
-      "sha256": "d4f3aef8aa264d1ad1d662175943fc9a26a25d2a88984af63787d8d756fbf069"
+      "bytes": 6684020,
+      "sha256": "8bc11dedfa114c7c56a97caf0a92c83ec877f124c34d1d97ab3d79adf5d81b51"
     },
     "README.md": {
       "bytes": 1238,
       "sha256": "d081a6b1eeb0ace7967d468c9c82460c1581a06828faf08c9ff0e6b55455902e"
     },
     "QUICK-START.md": {
-      "bytes": 2859,
-      "sha256": "c5f72fe78c56e39770ab93fe8adf7d9ac41c03fb16474d39342b97163022d8e1"
+      "bytes": 3454,
+      "sha256": "fe86385308db119fa81aac7f874a511da510d8305249e5bcad1d60770811c159"
     },
     "FAQ.md": {
-      "bytes": 4146,
-      "sha256": "4d87b0e726186e95b608418f6f934808ae2fba2af16292d0f95bde642a052a13"
+      "bytes": 5108,
+      "sha256": "b9d5170a1f9b78bc571c0d579976e9dd6a84d9fcde5cff899bafd442a705bb45"
     },
     "GAME-SELECTOR.md": {
       "bytes": 2580,
       "sha256": "026016e4e9c4bfa76a31d553a0108593f3cb2964b95e07fca961f0e184218882"
     },
     "DOCUMENTATION-CHANGELOG.md": {
-      "bytes": 2136,
-      "sha256": "6004e75eff0091568669ec98729a2248f0585632d34666f66ce21f221af875ad"
+      "bytes": 2580,
+      "sha256": "aaafd7feb52b5e6c706a3b02a6403cdd9e28818fa356c23e52d8821463aabe0e"
     },
     "DRAG-CONTROLS.md": {
-      "bytes": 8734,
-      "sha256": "269e7e76cb206ee19aca6f773a95ffe16ce93ead93e2160b26d39b3ca08b57e3"
+      "bytes": 9732,
+      "sha256": "ea8b361a2cf8d2d2250cb9cecd0efe1dca203b5417bcaeef241cf2fc3e7dd6e2"
     },
     "qa/release.md": {
       "bytes": 9257,
       "sha256": "ba226fe7af9bfbdcb9a0b3544d683efaf52c6cc781e7160ad5707be95d5c27e2"
     },
     "game-help.js": {
-      "bytes": 37255,
-      "sha256": "370a9fb455de2113836065da251c6a860ceec9aca3309a1bf18df14a20d93544"
+      "bytes": 38634,
+      "sha256": "35dd500c7064b56fe433dc0b61fd180385404c1a7ce7469835da3353a6dc352d"
     },
     "family-tools.js": {
       "bytes": 29437,
@@ -50,12 +50,12 @@
       "sha256": "233947df5b125564554ee87e34387ca0dc2acbc205a1f6fa62a4178f3f89e4d7"
     },
     "unlock.js": {
-      "bytes": 29494,
-      "sha256": "1b81910599cf4a0373361f80cfffa14c33e549ec209f93ea334246ee43267e8b"
+      "bytes": 29994,
+      "sha256": "c50982c26594387704c3f97e9f9995f244b06b5b0cde5368845dee4b15f82ba0"
     },
     "index.html": {
-      "bytes": 3123,
-      "sha256": "2700e6609a1fca14003812fe7b4c4529fb3cf5b8a31f270c3dc14c614e788cac"
+      "bytes": 3149,
+      "sha256": "2cf3d058b6b98945ffa786b92bc9969e627ccd54c2592a63308e5119cec53d54"
     },
     "wander-face.js": {
       "bytes": 17883,
@@ -70,20 +70,20 @@
       "sha256": "3a5337351505982e962d968ca26136c88a6b71300b6188f7c02f8a3e921cdd20"
     },
     "tile-placement.js": {
-      "bytes": 54049,
-      "sha256": "2d726cc0a9645b426bdef4696279b70f01cefef4179f60fc54d597b9470532c4"
+      "bytes": 64638,
+      "sha256": "476e70448cdc95319aa51f8d4a4b833a67fe464fed24fd9d637865bb0dd75f22"
     },
     "tile-layout.js": {
-      "bytes": 4234,
-      "sha256": "6250b6eb203b2f30d5c8af96545ddf5efa4f495ee64aa1d6066245f4dfc5ecbd"
+      "bytes": 6268,
+      "sha256": "dc97b149102d39485857924a2427bd6aff4b033cea8053ca6b90ee37d5b7281a"
     },
     "tile-turns.js": {
-      "bytes": 18359,
-      "sha256": "38046754e3f4ec48d629da5337dc50d0b75b1058465b3b2200c4250110a92d01"
+      "bytes": 20274,
+      "sha256": "321292394cb70dfe33168260bbe85574091cfd4eefa6ca4b741093121961d12c"
     },
     "oak-rack.css": {
-      "bytes": 25669,
-      "sha256": "9fee8ba3e02c8b09d0090a2269a39270aaea34a099e0de3fe49ec7e50cfb99c2"
+      "bytes": 28443,
+      "sha256": "c32a2b3d4e4bde998993738a7b1901878438c235907bdf3d7e8fa25804cfe05c"
     },
     "table-motion.js": {
       "bytes": 11761,
@@ -104,6 +104,10 @@
     "table-social.js": {
       "bytes": 11906,
       "sha256": "cf18921d91df60465a414df4a694dd6452c2af261b7f0790675a8e5051feac9f"
+    },
+    "status-drag.js": {
+      "bytes": 27348,
+      "sha256": "f6913c4e522165dfdb24ee0c6b835317d043e9eefd48a3bad2cf62ea286bed39"
     }
   }
 }

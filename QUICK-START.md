@@ -18,8 +18,10 @@ For screen layouts, use desktop or a modern phone viewport at least **390 × 720
 
 ## At the table
 
-Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. Valid runs and groups stay put and count at End Turn.
+Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. End Turn keeps legal sets in place and returns unfinished tiles from your rack. Extra rack rows use the gold arrows or scrollbar on the right. The rack and playing area stay in place. If the tabletop fills up, scroll it or use its arrows to reach other sets. Drag a player’s name or rack count to move the pair.
 
 The active player’s name lights up on each player’s table, including when a bot takes its turn. Games and phases with no single active player, such as Jigsaw Puzzles, have no turn highlight.
 
 To control incoming mascot activity, press **Mascots**. Green allows all; yellow allows only Peeks and Pokes; red blocks all incoming mascot activity. Press again to return to green. Your setting is saved. You can still send visits and use player chat.
+
+Drop compatible tiles close together to link them, even before a run or group is complete. Short-click a linked tile to move it on its own. Drop it back in a compatible spot to relink it. A second long press in place deselects the group. Tiles you placed stay put. New draws and returned draft tiles fill the leftmost available gaps.

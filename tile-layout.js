@@ -11,7 +11,7 @@
   };
   function rearrange(state,action){
     const {board,rack,before,nextSetUid,hasMelded}=state;
-    const {tileIds:ids,source,sourceSetUids,kind,targetUid,beforeId,point,rackOrder}=action;
+    const {tileIds:ids,source,sourceSetUids,kind,targetUid,beforeId,point,rackOrder,memberships}=action;
     if(!before||!Array.isArray(ids)||!ids.length||ids.length>128||
         ids.some(id=>typeof id!=='string')||new Set(ids).size!==ids.length||
         !['rack','board'].includes(source)||!['rack','table','set'].includes(kind))
@@ -42,7 +42,14 @@
         rackOrder.some(id=>!racks.has(id)))return invalid('Your rack changed. Select the tiles again.');
       rackSource=rackOrder.map(id=>racks.get(id));
     }
-    const nextBoard=board.map(set=>source==='rack'?set:{...set,tiles:set.tiles.filter(t=>!moved.has(t.id))});
+    const nextBoard=board.map(set=>{
+      if(source==='rack'||!set.tiles.some(tile=>moved.has(tile.id)))return set;
+      const tiles=set.tiles.filter(tile=>!moved.has(tile.id));
+      const anchor=memberships?.[set.uid];
+      const keep=tiles.length&&tiles[0].id!==set.tiles[0].id&&
+        anchor?.id===tiles[0].id&&finitePoint(anchor.point);
+      return {...set,tiles,...(keep?{tilePosition:anchor.point}:{})};
+    });
     let nextRack=source==='rack'?rackSource.filter(t=>!moved.has(t.id)):rackSource.slice();
     let nextUid=nextSetUid;
     if(kind==='rack'){
@@ -53,7 +60,8 @@
       const i=nextBoard.findIndex(set=>set.uid===targetUid), target=nextBoard[i];
       const index=beforeId==null?target.tiles.length:target.tiles.findIndex(t=>t.id===beforeId);
       if(index<0)return invalid('That group changed. Select the tiles again.');
-      nextBoard[i]={...target,tiles:insert(target.tiles,tiles,index)};
+      nextBoard[i]={...target,tiles:insert(target.tiles,tiles,index),
+        ...(index===0&&finitePoint(point)?{tilePosition:point}:{})};
     }else{
       const value={uid:oldSet?.uid??nextUid++,tiles,tilePosition:{x:point.x,y:point.y}};
       if(oldSet)nextBoard[nextBoard.findIndex(set=>set.uid===oldSet.uid)]=value;
@@ -63,7 +71,43 @@
     return {board:settled,rack:nextRack,nextSetUid:nextUid,
       placed:[...new Set(settled.flatMap(set=>set.tiles).map(t=>t.id).filter(id=>initialRack.has(id)))]};
   }
-  const api={rearrange,heldPieces,finitePoint};
+  // Linking is a drafting convenience. Only the game's validator can score a meld.
+  function canLink(tiles, validate){
+    if(tiles.length<2||tiles.some(tile=>!tile))return false;
+    if(validate(tiles).valid)return true;
+    const colors=['red','blue','black','orange'];
+    const ordinary=tiles.filter(tile=>!tile.jokerType);
+    if(!ordinary.length)return false;
+    const first=ordinary[0];
+    // For a run, fill a missing position or extend a boundary. For a group,
+    // only the same number in another color can complete the draft.
+    for(let index=0;index<=tiles.length;index++){
+      const original=tiles.indexOf(first);
+      const offset=index-original-(index<=original?1:0);
+      const numbers=new Set([first.number,first.number+offset]);
+      for(const number of numbers){
+        if(number<1||number>13)continue;
+        for(const color of colors){
+          const tile={id:'link-probe',number,color};
+          if(validate(insert(tiles,[tile],index)).valid)return true;
+        }
+      }
+    }
+    return false;
+  }
+  // The normal draw restores the turn snapshot. Keep purely spatial edits
+  // while leaving its original tile memberships in charge of the rollback.
+  function retainSetPositions(original, current){
+    if(!original)return;
+    const byUid=new Map(current.map(set=>[set.uid,set]));
+    for(const set of original){
+      const visible=byUid.get(set.uid);
+      if(visible?.tiles.length===set.tiles.length&&
+          visible.tiles.every((tile,i)=>tile.id===set.tiles[i].id)&&finitePoint(visible.tilePosition))
+        set.tilePosition={...visible.tilePosition};
+    }
+  }
+  const api={rearrange,heldPieces,finitePoint,canLink,retainSetPositions};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.FGTileLayout=api;
 })(globalThis);
