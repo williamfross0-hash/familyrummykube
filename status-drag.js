@@ -1,4 +1,4 @@
-// Local presentation only. Drag the status display by its text; never send a
+// Local presentation only. Drag the status display without sending a
 // game action or change the seat/turn order. Positions survive ordinary renders.
 (() => {
   const screen=document.getElementById('screen-game');
@@ -9,6 +9,13 @@
   const positions=new Map(),floating=new Map();
   let scope='',gesture=null,frame=0,blocked=null;
   const desktop=()=>innerWidth>=1024&&matchMedia('(pointer:fine)').matches;
+  const rummyModes=new Set(['classic','twist','tournament','megawrap']);
+  const rummyView=()=>screen.dataset?.pieceType==='tile'&&rummyModes.has(gameState?.mode);
+  const tileSeat=node=>node.matches('.table-seat')&&rummyView();
+  const tileHeader=node=>tileSeat(node)?node.querySelector(':scope > .player-status-header:has(.table-seat-name):has(.status-deck.tile-deck)'):null;
+  const canDrag=()=>desktop()||rummyView();
+  const tileHandle=target=>rummyView()&&screen.contains(target)&&
+    target.closest('[data-fg-rummy-status] :is(.table-seat-name,.status-deck.tile-deck)');
   const alive=()=>!screen.hidden&&!screen.classList.contains('hidden')&&screen.getBoundingClientRect().width>0&&typeof gameState!=='undefined'&&!!gameState&&gameState.status==='playing';
   const style=document.createElement('style');
   style.textContent=`
@@ -21,6 +28,21 @@
     }
     #screen-game#screen-game:not([data-fg-turn-ready]) .at-seats > [data-fg-status-current]{
       color:#fff33c!important;font-weight:700!important;text-shadow:0 1px 2px #000,0 0 3px #000!important;
+    }
+    #screen-game [data-fg-rummy-status]>:is(.table-seat-name,.status-deck.tile-deck),
+    #screen-game [data-fg-rummy-status] .status-deck.tile-deck *{
+      cursor:grab;user-select:none;touch-action:none;pointer-events:auto;
+    }
+    #screen-game#screen-game [data-fg-rummy-status][data-fg-status-free]{
+      position:relative!important;
+      translate:var(--fg-status-x,0px) var(--fg-status-y,0px)!important;
+      z-index:65;overflow:visible;pointer-events:none;
+    }
+    #screen-game#screen-game[data-piece-type="tile"] #table-seats[data-fg-status-path]{
+      overflow:visible;
+    }
+    #screen-game #table-seats .table-seat:has([data-fg-rummy-status][data-fg-status-free]){
+      z-index:65;
     }
     @media(min-width:1024px) and (pointer:fine) {
       #screen-game [data-fg-status-handle]{cursor:grab;user-select:none;touch-action:none}
@@ -87,7 +109,7 @@
     return kind+'/ordinal/'+seats().filter(n=>n.matches(kind)).indexOf(node);
   }
   function bounds(){
-    const r=screen.getBoundingClientRect();
+    const r=(rummyView()?screen.querySelector('#tabletop-area'):screen).getBoundingClientRect();
     return {left:Math.max(0,r.left),top:Math.max(0,r.top),right:Math.min(innerWidth,r.right),bottom:Math.min(innerHeight,r.bottom)};
   }
   function clamp(v,min,max){return Math.max(min,Math.min(Math.max(min,max),v))}
@@ -183,6 +205,7 @@
     entry.layer.style.transform='translate('+x+'px,'+y+'px)';
   }
   function movingParts(node){
+    const header=tileHeader(node);if(header)return [header];
     const portal=portalParts(node);if(portal)return portal;
     if(node.matches('.hearts-seat'))return heartsParts(node);
     if(node.matches('.disc-player'))return discParts(node);
@@ -257,7 +280,7 @@
     if(!r)return;
     const x=b.left+point.x*Math.max(0,b.right-b.left-r.width);
     const y=b.top+point.y*Math.max(0,b.bottom-b.top-r.height);
-    if(portalParts(node)){placeFloating(node,parts,r,x,y);return;}
+    if(!tileHeader(node)&&portalParts(node)){placeFloating(node,parts,r,x,y);return;}
     for(const part of parts){
       const box=part.getBoundingClientRect();
       if(!box.width||!box.height)continue;
@@ -274,6 +297,9 @@
     }
   }
   function handle(node){
+    const header=tileHeader(node);
+    if(header){header.setAttribute('data-fg-rummy-status','');return;}
+    if(!desktop())return;
     // Atelier's renderer puts a compact label into a full-height shared board
     // slot. Move only the text/score/role row, not its invisible seat rectangle.
     if(node.matches('.at-seat-status')){
@@ -305,7 +331,7 @@
   }
   function restore(){
     frame=0;
-    const inGame=refreshScope(),active=inGame&&desktop(),b=bounds();
+    const inGame=refreshScope(),active=inGame&&canDrag(),b=bounds();
     for(const id of [...floating.keys()])removeFloating(id);
     for(const source of screen.querySelectorAll('[data-fg-status-source]'))source.removeAttribute('data-fg-status-source');
     for(const node of seats()){
@@ -316,7 +342,7 @@
         const current=who&&(actor?actor===who.name||actor.startsWith(who.name+' ·'):gameState.players[gameState.turnIndex]===who);
         if(current)node.setAttribute('data-fg-status-current','');else node.removeAttribute('data-fg-status-current');
       }
-      const point=active?positions.get(key(node)):null;
+      const point=active&&(desktop()||tileHeader(node))?positions.get(key(node)):null;
       if(point)apply(node,point,b);else clearPosition(node);
     }
     paths();
@@ -324,15 +350,18 @@
   function schedule(){if(!frame)frame=requestAnimationFrame(restore)}
   new MutationObserver(schedule).observe(screen,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','aria-current']});
   window.addEventListener('resize',schedule);
+  screen.querySelector?.('#tabletop-area')?.addEventListener('scroll',()=>{if(rummyView())schedule();},{passive:true});
   if(typeof ResizeObserver!=='undefined'){
     const resize=new ResizeObserver(schedule);
     for(const node of [screen,document.getElementById('table-seats'),document.getElementById('rack-area'),document.getElementById('tabletop-area')])if(node)resize.observe(node);
   }
   document.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||!desktop()||!refreshScope()||e.target.closest(inactiveSelector))return;
+    if(!e.isPrimary||e.button!==0||!canDrag()||!refreshScope())return;
+    const tile=tileHandle(e.target);
+    if(!tile&&(!desktop()||e.target.closest(inactiveSelector)))return;
     const ghost=e.target.closest('[data-fg-status-ghost]');
     const overlay=ghost?.closest('[data-fg-status-overlay]');
-    const text=e.target.closest('[data-fg-status-handle]');
+    const text=tile||e.target.closest('[data-fg-status-handle]');
     if(!text&&!overlay)return;
     const node=seats().find(n=>overlay?key(n)===overlay.getAttribute('data-fg-status-overlay'):n.contains(text));
     if(!node)return;
@@ -369,10 +398,12 @@
   // Reset only the deliberately moved text group; do not move the seat,
   // mascot or physical artwork, or dispatch a gameplay action.
   document.addEventListener('dblclick',e=>{
-    if(!e.isTrusted||!desktop()||!refreshScope()||e.target.closest(inactiveSelector))return;
+    if(!e.isTrusted||!canDrag()||!refreshScope())return;
+    const tile=tileHandle(e.target);
+    if(!tile&&(!desktop()||e.target.closest(inactiveSelector)))return;
     const ghost=e.target.closest('[data-fg-status-ghost]');
     const overlay=ghost?.closest('[data-fg-status-overlay]');
-    const text=e.target.closest('[data-fg-status-handle]');
+    const text=tile||e.target.closest('[data-fg-status-handle]');
     if(!overlay&&!text)return;
     const node=seats().find(n=>overlay?key(n)===overlay.getAttribute('data-fg-status-overlay'):n.contains(text));
     if(!node||!positions.has(key(node)))return;

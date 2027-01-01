@@ -38,3 +38,11 @@ Documented the saved All, Visits and Blocked modes, their colors, and their effe
 ## Current Help and guide audit
 
 Checked all 81 game entries and Help panels against the current menu and game guides. Refreshed the selector labels, Rummy Kube gestures, turn highlights, saved mascot controls, Quick Start, FAQ, guide illustrations, and version references. Retained game-specific chapters and links.
+
+## Fixed Rummy Kube layout
+
+Updated Controls, Features, Quick Start, FAQ and pages 8 and 90 for equal-size tiles, a fixed rack and tabletop, the overflow rail and moving player names with their rack counts.
+
+## Rummy Kube draft cleanup and linking
+
+Updated in-game Help, Quick Start, FAQ, drag controls and illustrated guide pages 8, 88, 89 and 90 for automatic draft returns, nearby linking, single-tile detaching and long-press deselection.

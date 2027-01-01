@@ -23,14 +23,13 @@
   const active=()=>tileGame()&&gameState.status==='playing'&&!gameState.tableWait&&
     !isHostDisconnected&&gameState.players[gameState.turnIndex]?.id===myPlayerId;
   const tabletop=$('tabletop-area'),board=$('board-sets-container'),rack=$('player-rack'),
-    rackArea=$('rack-area');
+    rackArea=$('rack-area'),screen=$('screen-game');
   if(!tabletop||!board||!rack)return;
   const rackGuide=document.createElement('p');
   rackGuide.id='tile-rack-gesture-guide';
   rackGuide.hidden=true;
   rackGuide.textContent='A short click selects a single tile. Multiple single tiles can be selected allowing them to be dragged as a group, whether a valid set or not, by long clicking a selected tile. Groups and runs can be dragged by long clicking on one of the sets tiles.';
   rack.before(rackGuide);
-  const desktopRack=matchMedia('(min-width:1024px) and (min-height:768px)');
   function updateGuideRoom(){
     const style=getComputedStyle(rackGuide);
     const height=rackGuide.hidden?0:rackGuide.offsetHeight+
@@ -38,7 +37,6 @@
     const room=height+'px';
     if(rackArea.style.getPropertyValue('--rack-guide-room')===room)return;
     rackArea.style.setProperty('--rack-guide-room',room);
-    if(desktopRack.matches&&tileGame()&&gameState.status==='playing')fitTabletopCards();
   }
   new ResizeObserver(updateGuideRoom).observe(rackGuide);
   // A token protects a delayed group message from applying in a later turn.
@@ -50,6 +48,8 @@
     const state=sanitize.apply(this,args);
     if(tileGame()){
       state.tilePlacementToken=gameState.tilePlacementToken;
+      // Guests use the public round identity to keep their private rack layout scoped.
+      state.tileRoundId=gameState.tileRoundId;
       state.turnPlacedTileIds=[...(gameState.turnPlacedTileIds||[])];
       // Explicitly carry the public layout even when the core serializer
       // only copies known set fields.
@@ -98,8 +98,13 @@
     if(isHost&&tileGame()&&gameState.status==='playing'&&
        gameState.players[gameState.turnIndex]?.id===playerId){
       const player=gameState.players[gameState.turnIndex];
-      if(action?.type==='end_turn'&&FGTileLayout.heldPieces(turnSnapshot,player.rack).length)
-        return sendToastToPlayer(playerId,'Return the original tabletop tiles before ending your turn.','warn');
+      if(action?.type==='end_turn'&&!gameState.tableWait){
+        const draftsRequireDraw=window.settleTileDraftsForEndTurn(player);
+        if(draftsRequireDraw||!gameState.turnPlacedTileIds?.length){
+          FGTileLayout.retainSetPositions(turnSnapshot?.board,gameState.board);
+          if(draftsRequireDraw)return apply.call(this,playerId,{type:'draw_tile'});
+        }
+      }
       if(action?.type==='edit_tile_layout'){
         if(gameState.tableWait||!gameState.tilePlacementToken||action.turnToken!==gameState.tilePlacementToken)
           return sendToastToPlayer(playerId,'The turn changed. Select your tiles again.','warn');
@@ -183,8 +188,8 @@
   let chosen=[], key=null, drag=null, gesture=null, blocked=null, blockUntil=0;
   const turnKey=()=>active() ? [gameState.code,gameState.tileRoundId,gameState.tilePlacementToken,gameState.turnIndex].join('|') : null;
   const rackKey=()=>canArrangeRack()?JSON.stringify([gameState.code,gameState.tileRoundId,gameState.mode,myPlayerId]):null;
-  let selectionRackKey=null;
-  function clearSelection(){chosen=[];selectedTile=null;}
+  let selectionRackKey=null, longSelection=null;
+  function clearSelection(){chosen=[];selectedTile=null;longSelection=null;}
   function reconcile(){
     const scope=rackKey(),now=turnKey();
     if(!scope||scope!==selectionRackKey){clearSelection();selectionRackKey=scope;}
@@ -225,25 +230,36 @@
   let pendingRackTurn=null, previousRack=null;
   const pendingDrawIds=new Set();
   const spatialKey='family-games-rack-layout';
+  const rackRowOrigins=new Map();
+  let rackLinks=[], rackDetached=new Set();
   function syncRackScope(){
     const scope=rackKey();
     if(!scope||!gameState.tileRoundId)return false;
     if(scope!==spatialScope){
       spatialScope=scope;
+      rackRowOrigins.clear();
+      rackLinks=[];rackDetached=new Set();
       rackPositions=new Map();
       pendingRackDrop=null;
       previousRack=null;pendingDrawIds.clear();
       sortKind=null;sortRequested=false;sortedSets.clear();
       try{
         const saved=JSON.parse(sessionStorage.getItem(spatialKey));
-        if(saved?.scope===scope)rackPositions=new Map(saved.positions);
+        if(saved?.scope===scope&&Array.isArray(saved.positions)){
+          // Older saves had a coordinate per tile with no ownership flag.
+          // Keep their positions until an explicit sort or move changes them.
+          rackLinks=Array.isArray(saved.links)?saved.links.filter(Array.isArray):[];
+          rackDetached=new Set(Array.isArray(saved.detached)?saved.detached:[]);
+          rackPositions=new Map(saved.positions.map(([id,point])=>[id,
+            {...point,manual:saved.version===2?point.manual===true:true}]));
+        }
       }catch{}
     }
     return true;
   }
   function persistRackPositions(){
     try{
-      sessionStorage.setItem(spatialKey,JSON.stringify({scope:spatialScope,positions:[...rackPositions]}));
+      sessionStorage.setItem(spatialKey,JSON.stringify({version:2,scope:spatialScope,positions:[...rackPositions],links:rackLinks,detached:[...rackDetached]}));
     }catch{}
   }
   function clearRackOffsets(){
@@ -259,17 +275,33 @@
     const style=getComputedStyle(rack);
     const left=rack.clientLeft+parseFloat(style.paddingLeft);
     const right=rack.clientLeft+rack.clientWidth-parseFloat(style.paddingRight);
-    const tiles=nodes.map(node=>{
-      const rect=node.getBoundingClientRect();
-      return {node,id:node.dataset.piece,x:(rect.left-bounds.left)/zoom,
-        y:(rect.top-bounds.top)/zoom+rack.scrollTop,width:rect.width/zoom,height:rect.height/zoom,
-        scale:node.currentCSSZoom||rect.width/node.offsetWidth||zoom};
-    }).filter(tile=>tile.width&&tile.height);
-    const rows=[];
+    const scroll=rack.scrollTop;
+    // Selected/lifted faces still occupy their original rack slot.
+    rack.setAttribute('data-rack-measure','');
+    let tiles;
+    try{
+      tiles=nodes.map(node=>{
+        const rect=node.getBoundingClientRect();
+        return {node,id:node.dataset.piece,x:(rect.left-bounds.left)/zoom,
+          y:(rect.top-bounds.top)/zoom+scroll,width:rect.width/zoom,height:rect.height/zoom,
+          scale:node.currentCSSZoom||rect.width/node.offsetWidth||zoom};
+      }).filter(tile=>tile.width&&tile.height);
+    }finally{rack.removeAttribute('data-rack-measure');}
+    if(!tiles.length)return null;
+    const ys=[];
     for(const y of tiles.map(tile=>tile.y).sort((a,b)=>a-b)){
-      if(!rows.length||y-rows.at(-1)>4)rows.push(y);
+      if(!ys.length||y-ys.at(-1)>tiles[0].height/2)ys.push(y);
     }
-    return {bounds,zoom,left,right,tiles,rows};
+    const measuredStep=ys.length>1?ys[1]-ys[0]:tiles[0].height+(parseFloat(style.rowGap)||2);
+    const view=typeof viewLayout==='string'?viewLayout:innerWidth+'x'+innerHeight;
+    let origin=rackRowOrigins.get(view);
+    if(!origin){
+      if(rackRowOrigins.size>=5)rackRowOrigins.delete(rackRowOrigins.keys().next().value);
+      origin={first:ys[0],step:measuredStep};
+      rackRowOrigins.set(view,origin);
+    }
+    const rows=ys.map((_,i)=>origin.first+i*origin.step);
+    return {bounds,zoom,left,right,tiles,rows,step:origin.step};
   }
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   function rackCoordinate(x,row,width,{left,right}){
@@ -280,30 +312,41 @@
     const g=rackGeometry(rackView());
     if(!g)return;
     for(const tile of g.tiles){
-      const rect=tile.node.getBoundingClientRect();
-      const x=(rect.left-g.bounds.left)/g.zoom;
-      const y=(rect.top-g.bounds.top)/g.zoom+rack.scrollTop;
-      const row=g.rows.reduce((best,value,i)=>Math.abs(value-y)<Math.abs(g.rows[best]-y)?i:best,0);
-      if(!rackPositions.has(tile.id))rackPositions.set(tile.id,rackCoordinate(x,row,tile.width,g));
+      const row=g.rows.reduce((best,value,i)=>Math.abs(value-tile.y)<Math.abs(g.rows[best]-tile.y)?i:best,0);
+      if(!rackPositions.has(tile.id))rackPositions.set(tile.id,{...rackCoordinate(tile.x,row,tile.width,g),manual:false});
     }
   }
-  function applyRackPositions(record=false){
+  function applyRackPositions(record=false,oldScroll=rack.scrollTop){
     clearRackOffsets();
     if(!tileGame()||(!rackPositions.size&&!pendingRackDrop&&!pendingDrawIds.size))return;
     const g=rackGeometry(rackView());
     if(!g?.rows.length)return;
-    const priority=new Set(pendingRackDrop?.keys()||[]);
-    const tiles=[...g.tiles].sort((a,b)=>
-      (priority.has(b.id)?2:rackPositions.has(b.id)?1:0)-(priority.has(a.id)?2:rackPositions.has(a.id)?1:0));
+    const pending=pendingRackDrop;
+    // Reserve other manually placed tiles before applying the current drag.
+    // System tiles then fill available spaces from left to right, row by row.
+    const rank=id=>pending?.has(id)?1:rackPositions.get(id)?.manual?0:2;
+    const compact=g.tiles.some(tile=>rank(tile.id)<2);
+    const tiles=[...g.tiles].sort((a,b)=>rank(a.id)-rank(b.id)||
+      Number(pendingDrawIds.has(a.id))-Number(pendingDrawIds.has(b.id)));
     const occupied=g.rows.map(()=>[]);
     const placements=new Map();
-    let extraRow=false;
+    const step=g.step;
+    function extendRows(row){
+      while(g.rows.length<=row){
+        g.rows.push(g.rows.at(-1)+step);
+        occupied.push([]);
+      }
+    }
     for(const tile of tiles){
+      const intent=pending?.get(tile.id);
+      const manual=!!intent||rackPositions.get(tile.id)?.manual===true;
       const drawn=pendingDrawIds.has(tile.id);
-      const preferred=pendingRackDrop?.get(tile.id)||(drawn?{x:0,row:0}:rackPositions.get(tile.id))||
-        rackCoordinate(tile.x,g.rows.findIndex(y=>Math.abs(y-tile.y)<5),tile.width,g);
-      const desired=g.left+preferred.x*Math.max(0,g.right-g.left-tile.width);
-      const desiredRow=clamp(preferred.row,0,g.rows.length-1);
+      const preferred=intent||(drawn?{x:0,row:0}:rackPositions.get(tile.id))||
+        rackCoordinate(tile.x,g.rows.reduce((best,y,i)=>Math.abs(y-tile.y)<Math.abs(g.rows[best]-tile.y)?i:best,0),tile.width,g);
+      const firstFree=!manual&&(compact||drawn);
+      const desired=g.left+(firstFree?0:preferred.x)*Math.max(0,g.right-g.left-tile.width);
+      const desiredRow=firstFree?0:clamp(preferred.row,0,g.tiles.length);
+      extendRows(desiredRow);
       let best=null;
       occupied.forEach((intervals,row)=>{
         let start=g.left;
@@ -319,40 +362,69 @@
       });
       if(!best){
         if(tile.width>g.right-g.left+0.05)return;
-        // Preserve pinned tiles when the remaining spaces are too narrow.
-        // The same rack rail can expose a row beyond the natural flex wrap.
-        const step=g.rows.length>1?g.rows[1]-g.rows[0]:tile.height+2;
         best={x:g.left,row:g.rows.length};
-        g.rows.push(g.rows.at(-1)+step);
-        occupied.push([]);
-        extraRow=true;
+        extendRows(best.row);
       }
       const intervals=occupied[best.row];
       intervals.push({left:best.x,right:best.x+tile.width});
       intervals.sort((a,b)=>a.left-b.left);
-      placements.set(tile,best);
+      placements.set(tile,{...best,manual});
     }
     let changed=false;
-    for(const [tile,{x,row}] of placements){
+    for(const [tile,{x,row,manual}] of placements){
       const scale=g.zoom/tile.scale;
       tile.node.style.setProperty('--rack-shift-x',(x-tile.x)*scale+'px');
       tile.node.style.setProperty('--rack-shift-y',(g.rows[row]-tile.y)*scale+'px');
-      if(record&&(!rackPositions.has(tile.id)||pendingRackDrop||pendingDrawIds.has(tile.id))){
-        rackPositions.set(tile.id,rackCoordinate(x,row,tile.width,g));
+      if(record){
+        const point={...rackCoordinate(x,row,tile.width,g),manual};
+        const saved=rackPositions.get(tile.id);
+        if(!saved||saved.x!==point.x||saved.row!==point.row||saved.manual!==point.manual){
+          rackPositions.set(tile.id,point);
+          changed=true;
+        }
         pendingDrawIds.delete(tile.id);
-        changed=true;
       }
     }
-    if(extraRow&&rack.scrollHeight>rack.clientHeight+1){
-      const area=rackArea.getBoundingClientRect(),scale=rackArea.currentCSSZoom||1;
-      rackArea.style.setProperty('--tray-height',area.height/scale+'px');
-      rackArea.style.setProperty('--row-window',g.bounds.height/g.zoom+'px');
-      rackArea.dataset.rows='scroll';
-      showRackRail(rack.scrollTop);
-    }
+    if(viewLayout)refreshRackRail(oldScroll);
     if(changed)persistRackPositions();
   }
-  function arrangeRackDrop(ids,point){
+  const compatible=tiles=>window.FGTileLayout.canLink(tiles,candidate=>validateSet(candidate,gameState.mode));
+  function removeRackLinks(ids){
+    const moved=new Set(ids);
+    const own=new Map((ownRack()||[]).map(tile=>[tile.id,tile]));
+    rackLinks=rackLinks.map(group=>group.filter(id=>!moved.has(id)&&own.has(id)))
+      .filter(group=>compatible(group.map(id=>own.get(id))));
+  }
+  function rackSnap(ids,g,start,row,width){
+    if(!g||!(width>0))return null;
+    const moved=new Set(ids);
+    const own=new Map((ownRack()||[]).map(tile=>[tile.id,tile]));
+    const neighbors=g.tiles.filter(tile=>!moved.has(tile.id)&&Math.abs(tile.y-g.rows[row])<tile.height/3);
+    const byId=new Map(neighbors.map(tile=>[tile.id,tile]));
+    const linked=rackLinks.map(group=>group.map(id=>byId.get(id)).filter(Boolean))
+      .filter(group=>group.length>1);
+    const occupied=new Set(linked.flatMap(group=>group.map(tile=>tile.id)));
+    const groups=[...linked,...neighbors.filter(tile=>!occupied.has(tile.id)).map(tile=>[tile])];
+    const span=ids.length*width;
+    let best=null;
+    for(const group of groups){
+      const line=[...group].sort((a,b)=>a.x-b.x);
+      for(let index=0;index<=line.length;index++){
+        const left=line[index-1],right=line[index];
+        const x=left?left.x+left.width:right.x-span;
+        const distance=Math.abs(start-x);
+        if(distance>width*.55||best&&distance>=best.distance||
+            x<g.left-.05||x+span>g.right+.05||right&&x+span>right.x+.05)continue;
+        if(neighbors.some(tile=>!line.includes(tile)&&rackPositions.get(tile.id)?.manual&&
+          x<tile.x+tile.width-.05&&x+span>tile.x+.05))continue;
+        const existing=line.map(tile=>tile.id);
+        const combined=[...existing.slice(0,index),...ids,...existing.slice(index)];
+        if(compatible(combined.map(id=>own.get(id))))best={x,distance,line,combined};
+      }
+    }
+    return best;
+  }
+  function arrangeRackDrop(ids,point,link=false){
     if(!syncRackScope()||!point)return;
     if(!rackPositions.size)rememberRackPositions();
     const sample=rackView()[0]||board.querySelector('.rummy-tile');
@@ -365,7 +437,22 @@
     const area=g||{left:rack.clientLeft+parseFloat(style.paddingLeft),
       right:rack.clientLeft+rack.clientWidth-parseFloat(style.paddingRight)};
     const width=(sample?.getBoundingClientRect().width||0)/zoom;
-    const start=clamp((point.x-rect.left)/zoom,area.left,Math.max(area.left,area.right-ids.length*width));
+    const proposed=clamp((point.x-rect.left)/zoom,area.left,Math.max(area.left,area.right-ids.length*width));
+    const snap=link?rackSnap(ids,g,proposed,row,width):null;
+    if(link){
+      removeRackLinks(ids);
+      const own=new Map((ownRack()||[]).map(tile=>[tile.id,tile]));
+      const combined=snap?.combined||ids;
+      if(compatible(combined.map(id=>own.get(id)))){
+        rackLinks.push(combined);
+        for(const id of combined)rackDetached.delete(id);
+      }
+      for(const tile of snap?.line||[]){
+        rackPositions.set(tile.id,{...rackCoordinate(tile.x,row,tile.width,area),manual:true});
+      }
+      persistRackPositions();
+    }
+    const start=snap?.x??proposed;
     pendingRackTurn=turnKey();
     pendingRackDrop=new Map(ids.map((id,i)=>[id,rackCoordinate(start+i*width,row,width,area)]));
     // Returning tiles may be acknowledged asynchronously by the host.
@@ -373,7 +460,7 @@
   function spatiallyOrderedRack(){
     if(!rackPositions.size)return rackView();
     return rackView().map(node=>({node,rect:node.getBoundingClientRect()}))
-      .sort((a,b)=>Math.abs(a.rect.top-b.rect.top)>4?a.rect.top-b.rect.top:a.rect.left-b.rect.left)
+      .sort((a,b)=>Math.abs(a.rect.top-b.rect.top)>Math.min(a.rect.height,b.rect.height)/2?a.rect.top-b.rect.top:a.rect.left-b.rect.left)
       .map(({node})=>node);
   }
   function saveRackOrder(nodes){
@@ -387,6 +474,7 @@
     if(byId.size!==nodes.length||snapshot.order.some(({id})=>!byId.has(id)))return false;
     sortKind=snapshot.kind;
     rackPositions=new Map(snapshot.positions);
+    pendingDrawIds.clear();
     persistRackPositions();
     sortedSets.clear();
     for(const [id,ids] of snapshot.sets)sortedSets.set(id,[...ids]);
@@ -419,6 +507,7 @@
   }
   for(const [id,kind] of [['btn-sort-runs','run'],['btn-sort-groups','group']]){
     $(id)?.addEventListener('click',()=>{
+      rackLinks=[];rackDetached.clear();
       sortKind=kind;sortRequested=true;
       rackPositions.clear();
       pendingRackDrop=null;
@@ -528,7 +617,8 @@
   function holdSet(p){
     if(p.source==='rack'){
       const visible=new Set((ownRack()||[]).map(tile=>tile.id));
-      const sorted=sortedSets.get(p.tileId);
+      if(rackDetached.has(p.tileId))return null;
+      const sorted=rackLinks.find(group=>group.includes(p.tileId))||sortedSets.get(p.tileId);
       return sorted?.every(id=>visible.has(id))?sorted:adjacentRackSet(p.tileId);
     }
     const ids=gameState.board.find(s=>s.uid===p.setUid)?.tiles.map(t=>t.id)||[];
@@ -543,8 +633,15 @@
   }
   function select(p){
     if(!p||(p.source==='rack'?!canArrangeRack():!active()))return;
-    reconcile();
+    reconcile();longSelection=null;
     if(p.source==='rack'){
+      if(!chosen.includes(p.tileId)&&holdSet(p)){
+        const group=holdSet(p);
+        if(!rackLinks.some(link=>link.includes(p.tileId)))rackLinks.push(group);
+        removeRackLinks([p.tileId]);
+        rackDetached.add(p.tileId);
+        persistRackPositions();
+      }
       chosen=chosen.includes(p.tileId)?chosen.filter(id=>id!==p.tileId):[...chosen,p.tileId];
       selectedTile=active()&&chosen.length?{source:'rack',tileId:chosen[0]}:null;
     }else{
@@ -582,7 +679,7 @@
     return {x:clamp((x-(anchor?.x||0)+(anchor?.halfWidth||0))/innerWidth),
       y:clamp((y-(anchor?.y||0)+(anchor?.halfHeight||0))/innerHeight)};
   }
-  function destination(el,x,y,p,anchor=null,allowedTurn=turnKey()){
+  function destination(el,x,y,p,anchor=null,allowedTurn=turnKey(),dropping=false){
     if(!el||!p)return null;
     if(rack.contains(el)||rackArea?.contains(el)){
       if(p.source!=='rack'&&(!allowedTurn||allowedTurn!==turnKey()))return null;
@@ -591,6 +688,35 @@
         rackPoint:{x:x-(anchor?.x||0),y:y-(anchor?.y||0)}};
     }
     if(!allowedTurn||allowedTurn!==turnKey()||!tabletop.contains(el)||$('table-seats')?.contains(el)||$('castle-table')?.contains(el))return null;
+    const point=pointAt(x,y,anchor);
+    if(dropping){
+      const moving=new Set(p.tileIds||[p.tileId]);
+      const byId=new Map((p.source==='rack'?ownRack():gameState.board.flatMap(set=>set.tiles)).map(tile=>[tile.id,tile]));
+      const dragged=[...moving].map(id=>byId.get(id));
+      let snap=null;
+      for(const box of board.querySelectorAll('#board-sets-container > div')){
+        const nodes=[...box.querySelectorAll('.rummy-tile[data-piece]')];
+        const owner=payloadFrom(nodes[0]);
+        const set=gameState.board.find(value=>value.uid===owner?.setUid);
+        if(!set)continue;
+        const remain=set.tiles.filter(tile=>!moving.has(tile.id));
+        if(!remain.length)continue;
+        for(let index=0;index<=remain.length;index++){
+          const before=remain[index],after=remain[index-1];
+          const node=nodes.find(item=>payloadFrom(item)?.tileId===(before||after).id);
+          const r=node?.getBoundingClientRect();
+          if(!r?.width||y<r.top-r.height*.12||y>r.bottom+r.height*.12)continue;
+          const edge=before?r.left:r.right;
+          const distance=Math.abs(x-edge);
+          if(distance>r.width*.7||snap&&distance>=snap.distance)continue;
+          if(compatible([...remain.slice(0,index),...dragged,...remain.slice(index)]))
+            snap={type:'move_to_set',targetSetUid:set.uid,beforeId:before?.id??null,distance,
+              point:index===0?pointAt(r.left-(dragged.length-.5)*(r.width+4),r.top+r.height/2):undefined};
+        }
+      }
+      if(snap)return snap;
+      return {type:'new_set',point};
+    }
     if(board.contains(el)){
       const box=el.closest('#board-sets-container > div');
       const tiles=[...box?.querySelectorAll('.rummy-tile[data-piece]')||[]];
@@ -618,7 +744,7 @@
       if(!canArrangeRack()||!ids.every(id=>ownRack().some(tile=>tile.id===id)))return;
       sortKind=null;sortedSets.clear();
       if(rackUndo)rackUndo.pinned=null;
-      arrangeRackDrop(ids,target.rackPoint);
+      arrangeRackDrop(ids,target.rackPoint,true);
       if(pendingRackDrop)applyRackPositions(true);
       pendingRackDrop=null;
       clearSelection();
@@ -634,10 +760,23 @@
       sortKind=null;sortedSets.clear();if(rackUndo)rackUndo.pinned=null;
       arrangeRackDrop(ids,target.rackPoint);
     }
+    const memberships={};
+    if(p.source==='board'){
+      const moved=new Set(ids);
+      for(const uid of new Set(p.sourceSetUids||[p.setUid])){
+        const set=gameState.board.find(value=>value.uid===uid);
+        const first=set?.tiles.find(tile=>!moved.has(tile.id));
+        if(!first||first.id===set.tiles[0].id)continue;
+        const node=[...board.querySelectorAll('.rummy-tile[data-piece]')]
+          .find(tile=>tile.dataset.piece===uid+'/'+first.id);
+        const r=node?.getBoundingClientRect();
+        if(r?.width)memberships[uid]={id:first.id,point:pointAt(r.left+r.width/2,r.top+r.height/2)};
+      }
+    }
     clearSelection();
     sendAction({type:'edit_tile_layout',source:p.source,tileIds:ids,
       sourceSetUids:p.sourceSetUids||ids.map(()=>p.setUid),kind,targetUid:target.targetSetUid,
-      beforeId:target.beforeId,point:target.point,rackOrder,turnToken:gameState.tilePlacementToken});
+      beforeId:target.beforeId,point:target.point,rackOrder,memberships,turnToken:gameState.tilePlacementToken});
     paintSelection();
   }
   function clearHighlight(){
@@ -678,7 +817,7 @@
     const tile=e.target.closest('.rummy-tile[data-piece]'),p=payloadFrom(tile);
     if(!p||p.source==='board'&&!active())return;
     if (gesture) { e.preventDefault(); return; }
-    const payload=gesture?.held ? gesture.payload : selectionPayload(p);
+    const payload=selectionPayload(p);
     cleanTouch();cleanDrag();
     drag={payload,scope:rackKey(),turn:turnKey(),ghost:null,anchor:anchorFor(tile,payload,e)};
     e.dataTransfer.setData('text/plain','tile-layout');e.dataTransfer.effectAllowed='move';
@@ -695,7 +834,7 @@
   },true);
   document.addEventListener('drop',e=>{
     if(!drag)return;
-    const d=canContinue(drag)?destination(e.target,e.clientX,e.clientY,drag.payload,drag.anchor,drag.turn):null,p=drag.payload;
+    const d=canContinue(drag)?destination(e.target,e.clientX,e.clientY,drag.payload,drag.anchor,drag.turn,true):null,p=drag.payload;
     e.preventDefault();e.stopImmediatePropagation();cleanDrag();if(d)place(p,d);
   },true);
   document.addEventListener('dragend',cleanDrag,true);
@@ -703,7 +842,8 @@
     const tile=e.target.closest('.rummy-tile[data-piece]'),p=payloadFrom(tile);
     if(p&&(p.source==='rack'||active())){
       e.preventDefault();e.stopImmediatePropagation();
-      if(performance.now()<blockUntil&&blocked===tile.dataset.piece)return;
+      if(e.detail&&performance.now()<blockUntil&&(blocked?.id===tile.dataset.piece||
+        Math.hypot(e.clientX-blocked?.x,e.clientY-blocked?.y)<12))return;
       select(p);return;
     }
     if(!active()||!selectedTile)return;
@@ -793,7 +933,38 @@
       positions.push([box,(x/zoom)+'px '+(y/zoom)+'px']);
     }
     for(const [box,translate] of positions)box.style.translate=translate;
+    refreshTableRail();
   }
+  const tableRail=document.createElement('div');
+  tableRail.className='rummy-table-scroll';
+  tableRail.hidden=true;
+  for(const [sign,label,symbol] of [[-1,'Scroll tabletop up','▲'],[1,'Scroll tabletop down','▼']]){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=symbol;
+    button.setAttribute('aria-label',label);
+    button.setAttribute('aria-controls',tabletop.id);
+    button.onclick=()=>tabletop.scrollBy(0,sign*Math.max(32,tabletop.clientHeight*.65));
+    tableRail.append(button);
+  }
+  screen.append(tableRail);
+  function refreshTableRail(){
+    const max=tabletop.scrollHeight-tabletop.clientHeight;
+    tableRail.hidden=!viewLayout||max<=2;
+    if(tableRail.hidden)return;
+    const r=tabletop.getBoundingClientRect(),viewport=screen.getBoundingClientRect();
+    tableRail.style.top=((r.top+r.height/2-viewport.top)/(screen.currentCSSZoom||1))+'px';
+    tableRail.firstElementChild.disabled=tabletop.scrollTop<=1;
+    tableRail.lastElementChild.disabled=tabletop.scrollTop>=max-1;
+  }
+  let tableScrollFrame=0;
+  tabletop.addEventListener('scroll',()=>{
+    if(!viewLayout||tableScrollFrame)return;
+    tableScrollFrame=requestAnimationFrame(()=>{
+      tableScrollFrame=0;
+      locateSets();
+    });
+  },{passive:true});
   // Keep a persistent thumb even on platforms that auto-hide native scrollbars.
   const rail = document.createElement('div');
   rail.className = 'rack-scroll';
@@ -808,67 +979,102 @@
   let rowStep = 0;
   rail.firstElementChild.onclick = () => rack.scrollBy(0,-rowStep);
   rail.lastElementChild.onclick = () => rack.scrollBy(0,rowStep);
-  function showRackRail(oldTop){
-    const height=rack.getBoundingClientRect().height;
-    rackArea.style.setProperty('--rail-height',height/(rackArea.currentCSSZoom||1)+'px');
-    rail.hidden=false;
-    thumb.max=rack.scrollHeight-rack.clientHeight;
-    rack.scrollTop=oldTop;
+  function refreshRackRail(oldTop){
+    const max=Math.max(0,rack.scrollHeight-rack.clientHeight);
+    rail.hidden=max<=1;
+    thumb.max=max;
+    rack.scrollTop=Math.min(oldTop,max);
     thumb.value=rack.scrollTop;
   }
 
-  function arrangeRack(oldTop) {
-    const tile = rack.querySelector('.rummy-tile');
-    if (!tile || !rack.clientWidth) return;
-    const bounds = el => el.getBoundingClientRect();
-    const base = bounds(rackArea).height;
-    const windowHeight = bounds(rack).height;
-    const zoom = rack.currentCSSZoom || bounds(rack).width / rack.offsetWidth;
-    const scale = rackArea.currentCSSZoom || bounds(rackArea).width / rackArea.offsetWidth;
-    const tileHeight = parseFloat(getComputedStyle(tile).height) *
-      (tile.currentCSSZoom || bounds(tile).width / parseFloat(getComputedStyle(tile).width));
-    rowStep = tileHeight / zoom + 2;
-    const size = extra => {
-      rackArea.style.setProperty('--tray-height', (base + extra) / scale + 'px');
-      rackArea.style.setProperty('--row-window', (windowHeight + extra) / zoom + 'px');
-    };
-    size(0);
-    rackArea.dataset.rows = 'fit';
-    if (rack.scrollHeight <= rack.clientHeight + 1) {
-      if (rack.lastElementChild.offsetTop === tile.offsetTop)
-        delete rackArea.dataset.rows;
-      return;
-    }
-    const extra = Math.ceil(rowStep * zoom);
-    const floor = bounds(board).bottom - extra - 4;
-    const space = bounds(board).height > extra + tileHeight + 8 &&
-      [...board.children].every(box => !box.querySelector('.rummy-tile') || bounds(box).bottom <= floor);
-    if (space) {
-      size(extra);
-      alignLocalSeat();
-      if (tabletop.scrollHeight > tabletop.clientHeight + 1 || board.scrollHeight > board.clientHeight + 1 ||
-          [...board.children].some(box => bounds(box).bottom > bounds(board).bottom + 1))
-        size(0);
-    }
-    if (rack.scrollHeight > rack.clientHeight + 1) {
-      rackArea.dataset.rows = 'scroll';
-      showRackRail(oldTop);
-    }
-  }
-  const fitBeforePositioning = fitTabletopCards;
-  fitTabletopCards = function() {
-    clearRackOffsets();
-    const top = rack.scrollTop;
-    rail.hidden = true;
+  // Fit once for the viewport, then leave the physical surfaces alone. An
+  // intentional browser resize or display magnification change starts a new fit.
+  const hdDesktop=matchMedia('(min-width:1800px) and (min-height:900px) and (pointer:fine)');
+  const fitBeforePositioning=fitTabletopCards;
+  let viewLayout=null,viewRoom='';
+  const viewports=new Map();
+  function releaseViewLayout(){
+    if(!viewLayout)return;
+    viewLayout=null;
+    screen.removeAttribute('data-fg-rummy-layout');
+    for(const key of ['--fg-rummy-card-scale','--fg-rummy-layout-zoom','--fg-rummy-header-height'])
+      screen.style.removeProperty(key);
     delete rackArea.dataset.rows;
-    if(tileGame())rack.style.setProperty('--normal-rack-end',getComputedStyle(rack).paddingRight);
-    if (tileGame() && rack.childElementCount > 14) rack.dataset.measuring = '';
-    fitBeforePositioning();
-    delete rack.dataset.measuring;
-    if (tileGame() && rack.childElementCount > 14) { locateSets(); arrangeRack(top); alignLocalSeat(); }
+    rackArea.style.removeProperty('--tray-height');
+    rackArea.style.removeProperty('--row-window');
+    rackArea.style.removeProperty('--rail-height');
+    rail.hidden=true;
+    tableRail.hidden=true;
+  }
+  function establishViewLayout(key){
+    let sizing=viewports.get(key);
+    if(!sizing){
+      const sample=rack.querySelector('.rummy-tile');
+      if(!sample||!rack.clientWidth||!rack.clientHeight)return;
+      const fixed=hdDesktop.matches&&!screen.hasAttribute('data-fg-display-fit');
+      const scale=Number(screen.style.getPropertyValue('--table-card-scale'))||1;
+      const layout=Number(screen.style.getPropertyValue('--layout-zoom'))||1;
+      const shared=Math.min(Number(rack.style.getPropertyValue('--rack-fit'))||1,
+        Number(board.style.getPropertyValue('--set-fit'))||1);
+      // The existing 1920×1080 opening size is 2 × 1.014 tile zoom.
+      sizing={scale:fixed?1.014/(screen.currentCSSZoom||1):scale,
+        layout:fixed?1:layout,fit:fixed?1:shared};
+    }
+    screen.style.setProperty('--fg-rummy-card-scale',sizing.scale);
+    screen.style.setProperty('--fg-rummy-layout-zoom',sizing.layout);
+    screen.setAttribute('data-fg-rummy-layout',innerWidth+'x'+innerHeight);
+    rack.style.setProperty('--rack-fit',sizing.fit);
+    board.style.setProperty('--set-fit',sizing.fit);
+    if(!viewports.has(key)){
+      const header=screen.querySelector(':scope > header');
+      sizing.header=header?header.getBoundingClientRect().height/(header.currentCSSZoom||1):0;
+      sizing.area=rackArea.getBoundingClientRect().height/(rackArea.currentCSSZoom||1);
+      sizing.rack=rack.getBoundingClientRect().height/(rack.currentCSSZoom||1);
+      sizing.rail=rack.getBoundingClientRect().height/(rackArea.currentCSSZoom||1);
+      if(viewports.size>=5)viewports.delete(viewports.keys().next().value);
+      viewports.set(key,sizing);
+    }
+    if(sizing.header)screen.style.setProperty('--fg-rummy-header-height',sizing.header+'px');
+    rackArea.style.setProperty('--tray-height',sizing.area+'px');
+    rackArea.style.setProperty('--row-window',sizing.rack+'px');
+    rackArea.style.setProperty('--rail-height',sizing.rail+'px');
+    rackArea.dataset.rows='fixed';
+    viewLayout=key;
+  }
+  fitTabletopCards=function(...args){
+    if(!tileGame()||!['playing','round_end'].includes(gameState.status)||
+      screen.dataset.pieceType!=='tile'||!tabletop.clientWidth){
+      releaseViewLayout();
+      viewports.clear();
+      viewRoom='';
+      return fitBeforePositioning.apply(this,args);
+    }
+    const room=gameState.code+'/'+gameState.mode;
+    if(viewRoom!==room){viewports.clear();viewRoom=room;}
+    const key=[room,innerWidth,innerHeight,
+      devicePixelRatio,screen.currentCSSZoom||1].join('/');
+    const oldTop=rack.scrollTop;
+    clearRackOffsets();
+    if(viewLayout!==key){
+      releaseViewLayout();
+      updateGuideRoom();
+      if(!viewports.has(key))fitBeforePositioning.apply(this,args);
+      establishViewLayout(key);
+    }
+    const tile=rack.querySelector('.rummy-tile');
+    if(tile)rowStep=tile.getBoundingClientRect().height/(rack.currentCSSZoom||1)+2;
     locateSets();
-    applyRackPositions();
+    applyRackPositions(false,oldTop);
+    if(viewLayout)refreshRackRail(oldTop);
   };
+  let resizeFrame=0;
+  window.addEventListener('resize',()=>{
+    if(!viewLayout||resizeFrame)return;
+    resizeFrame=requestAnimationFrame(()=>{
+      resizeFrame=0;
+      fitTabletopCards();
+    });
+  },{passive:true});
   new ResizeObserver(locateSets).observe(board);
   function anchorFor(tile,p,e){
     const rect=tile.getBoundingClientRect();
@@ -904,17 +1110,20 @@
     const press=gesture;
     press.holdTimer=setTimeout(()=>{
       if(gesture!==press||!canContinue(press))return;
+      press.held=true;
       // Explicit multi-selection takes priority, including a draft that
-      // is not a legal meld. One selected tile still finds its natural set.
-      const set=selected.tileIds?.length>1?selected.tileIds:holdSet(p);
+      // is not a legal meld. A single explicit selection stays single:
+      // do not pull the deselected tiles back into its drag.
+      const set=manual?(selected.tileIds||[p.tileId]):
+        selected.tileIds?.length>1?selected.tileIds:holdSet(p);
       if(!set||set.length<2)return;
       chosen=p.source==='rack'?[...set]:[];
       selectedTile=p.source==='rack'?(active()?p:null):{...p,tileIds:[...set],sourceSetUids:selected.tileIds?.length>1?
         selected.sourceSetUids:set.map(()=>p.setUid)};
+      press.longKey=JSON.stringify([press.scope,p.source,press.turn,[...set].sort()]);
       press.payload=selectionPayload(p);
       press.payload.whole=!!group&&group.length===set.length&&group.every((id,i)=>id===set[i]);
       press.anchor=anchorFor(tile,press.payload,e);
-      press.held=true;
       paintSelection();
     },500);
     e.preventDefault();
@@ -944,12 +1153,16 @@
   },{capture:true,passive:false});
   document.addEventListener('pointerup',e=>{
     if(!gesture||gesture.id!==e.pointerId)return;
-    const {ghost,payload,tile,single,held,anchor,turn}=gesture;
+    const {ghost,payload,tile,single,held,anchor,turn,longKey}=gesture;
     const el=document.elementFromPoint(e.clientX,e.clientY);
-    const valid=canContinue(gesture),d=ghost&&valid?destination(el,e.clientX,e.clientY,payload,anchor,turn):null;
-    cleanTouch();blocked=tile.dataset.piece;blockUntil=performance.now()+350;e.preventDefault();
+    const valid=canContinue(gesture),d=ghost&&valid?destination(el,e.clientX,e.clientY,payload,anchor,turn,true):null;
+    cleanTouch();blocked={id:tile.dataset.piece,x:e.clientX,y:e.clientY};blockUntil=performance.now()+350;e.preventDefault();
     if(ghost){if(d)place(payload,d);}
     else if(valid&&!held)select(single);
+    else if(valid&&longKey){
+      if(longSelection===longKey){clearSelection();paintSelection();}
+      else longSelection=longKey;
+    }
   },true);
   document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)cleanTouch();},true);
   window.addEventListener('blur',cleanTouch);
@@ -1033,26 +1246,33 @@
     if(!rackArea)return;
     rackArea.toggleAttribute('data-tile-turn-label',!!tileGame());
     const mine=!!active();
-    turnLabel.hidden=!mine;
-    turnLabel.textContent=mine?'It’s your turn!':'';
+    turnLabel.hidden=!tileGame();
+    turnLabel.style.visibility=mine?'':'hidden';
+    if(tileGame())turnLabel.textContent='It’s your turn!';
   }
   const render=renderGameTable;
   renderGameTable=function(...args){
-    rackGuide.hidden=!tileGame()||gameState.status!=='playing';
+    rackGuide.hidden=!tileGame()||!['playing','round_end'].includes(gameState.status);
+    if(rackGuide.hidden)releaseViewLayout();
     reconcile();
     const currentRack=syncRackScope();
     const currentIds=new Set((ownRack()||[]).map(tile=>tile.id));
     const newDraws=new Set();
     if(currentRack&&previousRack){
       for(const id of currentIds){
-        if(!previousRack.ids.has(id)&&!previousRack.board.has(id)&&!pendingRackDrop?.has(id))
-          newDraws.add(id);
+        if(!previousRack.ids.has(id)&&!pendingRackDrop?.has(id))newDraws.add(id);
       }
       if(newDraws.size&&!rackPositions.size)rememberRackPositions();
+      for(const id of previousRack.ids)if(!currentIds.has(id))rackPositions.delete(id);
       for(const id of newDraws)pendingDrawIds.add(id);
       for(const id of pendingDrawIds)if(!currentIds.has(id))pendingDrawIds.delete(id);
     }
+    const savedRackScroll=rack.scrollTop;
     const result=render.apply(this,args);
+    if(currentRack&&previousRack&&rackLinks.some(group=>group.some(id=>!currentIds.has(id)))){
+      removeRackLinks([]);
+      for(const id of rackDetached)if(!currentIds.has(id))rackDetached.delete(id);
+    }
     layoutSortedRack();
     locateSets();
     if(currentRack){
@@ -1074,9 +1294,9 @@
         sortRequested=false;
       }
       maintainUndoRackOrder();
-      applyRackPositions(true);
+      applyRackPositions(true,savedRackScroll);
       pendingRackDrop=drop&&!pendingRackDrop?drop:null;
-      previousRack={ids:currentIds,board:new Set(gameState.board.flatMap(set=>set.tiles.map(tile=>tile.id)))};
+      previousRack={ids:currentIds};
     }else{
       previousRack=null;
       maintainUndoRackOrder();

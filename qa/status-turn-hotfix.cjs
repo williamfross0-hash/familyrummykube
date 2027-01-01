@@ -44,7 +44,7 @@ assert.match(read('life.js'),/mine,picking\?-1:actor/);
 assert.match(read('monopoly.js'),/mine,v\.phase==='Choose your piece'\?-1:actor/);
 assert.match(read('chutes.js'),/mine,picking\?-1:actor/);
 assert.match(read('candyland.js'),/picking\?-1:gameState\.turnIndex/);
-assert.match(read('tile-placement.js'),/const mine=!!active\(\);\s*turnLabel\.hidden=!mine;\s*turnLabel\.textContent=mine\?'It’s your turn!':''/);
+assert.match(read('tile-placement.js'),/const mine=!!active\(\);\s*turnLabel\.hidden=!tileGame\(\);\s*turnLabel\.style\.visibility=mine\?'':'hidden';\s*if\(tileGame\(\)\)turnLabel\.textContent='It’s your turn!'/);
 assert.match(read('tile-placement.js'),/status\.lastChild\?\.nodeType===Node\.TEXT_NODE/);
 
 const me={id:'me',name:'Nora'},bot={id:'bot',name:'Fin'},third={id:'3',name:'Lee'};

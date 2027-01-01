@@ -506,8 +506,6 @@
   #screen-game[data-piece-type="tile"] #tabletop-area #board-sets-container {grid-area:sets;min-width:0;min-height:0}
 }
 
-/* Measure the opening hand before laying out extra rows. */
-#screen-game[data-piece-type="tile"] #player-rack[data-measuring] > :nth-child(n+15) { display:none }
 #screen-game[data-piece-type="tile"] #rack-area[data-rows] {
   position:relative;
   box-sizing:border-box;
@@ -528,12 +526,10 @@
   overflow:hidden auto;
   overscroll-behavior:contain;
   scrollbar-width:none;
-  scroll-snap-type:y proximity;
+  overflow-anchor:none;
   scroll-padding-top:4px;
 }
 #screen-game[data-piece-type="tile"] #rack-area[data-rows] #player-rack::-webkit-scrollbar {display:none}
-#screen-game[data-piece-type="tile"] #rack-area[data-rows] #player-rack > .rummy-tile {scroll-snap-align:start}
-#screen-game[data-piece-type="tile"] #rack-area[data-rows="scroll"] #player-rack {padding-right:var(--normal-rack-end, 4px)}
 #rack-area .rack-scroll {
   position:absolute;right:5px;bottom:5px;z-index:3;
   box-sizing:border-box;width:27px;height:var(--rail-height);
@@ -598,4 +594,91 @@
   #screen-game[data-piece-type="tile"] #rack-area:not([data-rows]) {
     height:calc(16% + var(--rack-selection-room, 0px) + var(--rack-guide-room, 0px));
   }
+}
+
+/* Protect the opening geometry while hand/board counts change. The rail has
+   its own gutter, so appearing or disappearing never repacks the rack. */
+#screen-game[data-piece-type="tile"][data-fg-rummy-layout]{
+  --table-card-scale:var(--fg-rummy-card-scale)!important;
+  --layout-zoom:var(--fg-rummy-layout-zoom)!important;
+}
+#screen-game[data-piece-type="tile"][data-fg-rummy-layout] > header{
+  block-size:var(--fg-rummy-header-height);
+  flex:none;
+}
+#screen-game[data-piece-type="tile"] #player-rack{
+  margin-inline-end:29px;
+}
+
+#screen-game#screen-game[data-piece-type="tile"][data-fg-rummy-layout] #tabletop-area{
+  overflow:hidden auto!important;
+  overflow-anchor:none;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+}
+#screen-game .rummy-table-scroll{
+  position:absolute;
+  right:5px;
+  transform:translateY(-50%);
+  z-index:66;
+  display:grid;
+  border:1px solid #e7c780;
+  border-radius:6px;
+  background:#193c32;
+  overflow:hidden;
+}
+#screen-game .rummy-table-scroll[hidden]{display:none}
+#screen-game .rummy-table-scroll button{
+  min-width:26px;
+  min-height:26px;
+  color:#fff4cd;
+  background:transparent;
+  line-height:1;
+  touch-action:manipulation;
+}
+#screen-game .rummy-table-scroll button:disabled{opacity:.35}
+
+/* Reserve actual name/count columns on short landscape screens. A min-content
+   roster track can collapse to just one letter even when eight seats exist. */
+@media (max-width:1023px) and (max-height:500px) and (orientation:landscape){
+  #screen-game#screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not([hidden]){
+    --seat-side:50px;
+    --fg-rummy-columns:1;
+    box-sizing:content-box;
+    width:calc(var(--fg-rummy-columns)*var(--seat-side) + (var(--fg-rummy-columns) - 1)*3px)!important;
+    max-width:none!important;
+    display:grid!important;
+    grid-template-columns:repeat(var(--fg-rummy-columns),var(--seat-side))!important;
+    grid-template-rows:repeat(2,max-content)!important;
+    grid-auto-flow:row;
+    gap:3px;
+  }
+  #screen-game#screen-game[data-piece-type="tile"] #tabletop-area #table-seats:has(.table-seat:nth-child(3)){
+    --fg-rummy-columns:2;
+  }
+  #screen-game#screen-game[data-piece-type="tile"] #tabletop-area #table-seats:has(.table-seat:nth-child(5)){
+    --fg-rummy-columns:3;
+  }
+  #screen-game#screen-game[data-piece-type="tile"] #tabletop-area #table-seats:has(.table-seat:nth-child(7)){
+    --fg-rummy-columns:4;
+  }
+  #screen-game#screen-game[data-piece-type="tile"] #tabletop-area #table-seats:not([hidden]) > .table-seat{
+    width:var(--seat-side)!important;
+    inline-size:var(--seat-side)!important;
+    max-width:var(--seat-side)!important;
+    max-inline-size:var(--seat-side)!important;
+  }
+  #screen-game#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .player-status-header{
+    inline-size:100%!important;
+  }
+  #screen-game#screen-game[data-piece-type="tile"] #tabletop-area #table-seats .table-seat[data-local-seat]{
+    grid-column:auto!important;
+    grid-row:auto!important;
+    align-self:start;
+  }
+}
+
+#screen-game[data-piece-type="tile"] #player-rack[data-rack-measure] > .rummy-tile{
+  transform:none!important;
+  transition:none!important;
 }
