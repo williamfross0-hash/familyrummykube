@@ -2,7 +2,7 @@
 
 ## Which version does this cover?
 
-The guide follows the DEV menu labeled **6.0 Development**. Production **7.0 Final** also has Mahjong, Jigsaw Puzzles, the animated Visual Illusion backs and mirrored Peek/Poke. Wandering face cards are a DEV feature at this revision.
+The menu labels are **6.0 Development** on DEV and **7.0 Final** on production. This guide covers the current shared game features. Open Help in the build you are playing for current controls and rules.
 
 ## Can I play by myself?
 
@@ -14,9 +14,13 @@ The browser that selects the photo draws randomly from 50 scenic pictures, witho
 
 ## What happens when I send a Peek or Poke?
 
-Pick one human opponent or All. One chosen sender mascot vanishes from its original spot in smoke before the visit. The sender and recipient see the interaction using the recipient mascot’s location and corresponding entry edge. The sender mascot returns to its original spot at the end. Other equipped mascots stay put. Human recipients can block incoming Peeks or Pokes separately in **Block Popups**. Compact chat reactions are separate.
+Pick one human opponent or All. One chosen sender mascot vanishes from its original spot in smoke before the visit. The sender and recipient see the interaction using the recipient mascot’s location and corresponding entry edge. The sender mascot returns to its original spot at the end. Other equipped mascots stay put. The **Mascots** button cycles through green All (visits and mascot comments), yellow Visits (Peeks and Pokes only), and red Blocked (no incoming mascot activity). The setting is saved and outgoing visits and player chat still work. Some compact layouts are send-only for mascot visits.
 
 There are 13 Peek choices and 13 Poke effects. Rocket Launcher requires compatible recipients. For You!!! delivers a drink and HUG delivers flowers. The timing varies by effect.
+
+## How do I arrange tiles and see whose turn it is?
+
+Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. Valid runs and groups stay put and count at End Turn. The active player’s name lights up on each player’s table, including when a bot takes its turn. Games and phases with no single active player, such as Jigsaw Puzzles, have no turn highlight.
 
 ## Why are figures moving between cards?
 

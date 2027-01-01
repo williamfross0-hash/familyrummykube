@@ -1,8 +1,8 @@
 # Family Games quick start
 
-This guide follows **Version 6.0 Development** on Family Games DEV.
+Family Games shows **6.0 Development** on DEV and **7.0 Final** on production.
 
-1. Open [Family Games DEV](https://williamfross0-hash.github.io/familygamesadv/) and enter the family access code. Use the same profile address on each device to load saved coins, purchases and settings.
+1. Open [Family Games DEV](https://williamfross0-hash.github.io/familygamesadv/) or [Family Games 7.0 Final](https://williamfross0-hash.github.io/familyrummykube/) and enter the family access code. Use the same profile address on each device to load saved coins, purchases and settings.
 2. Choose a game from the selector or use **Find a game** to filter by group size, playing time and learning curve. Choose **Show me how** for an isolated practice table. Practice uses a separate wallet.
 3. To play together, choose **Host Online Room (Family)** and share the private invite or room code with your group. If someone else hosts, use **Join Room**. To play locally, choose **Play Solo vs. AI Bots (Offline)**. The game selector shows the allowed seat counts. The five Wordverse modes are solo only.
 4. Open **Help** from the menu or in play. Use **Rules topic** to switch games, **Full rules** for setup and scoring, and **Illustrated Player Guide (PDF)** for the longer guide.
@@ -15,3 +15,11 @@ This guide follows **Version 6.0 Development** on Family Games DEV.
 - **Choose a card game** such as Go Fish. In **Shop → Card backs**, preview 13 animated Visual Illusion backs. Some animated face decks let characters move at their original portrait size onto any face-up card in the same set, including cards with still artwork.
 
 For screen layouts, use desktop or a modern phone viewport at least **390 × 720** in portrait or **720 × 390** in landscape. See the [FAQ](FAQ.md) and [illustrated guide](Family-Games-Illustrated-Player-Guide.pdf).
+
+## At the table
+
+Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. Valid runs and groups stay put and count at End Turn.
+
+The active player’s name lights up on each player’s table, including when a bot takes its turn. Games and phases with no single active player, such as Jigsaw Puzzles, have no turn highlight.
+
+To control incoming mascot activity, press **Mascots**. Green allows all; yellow allows only Peeks and Pokes; red blocks all incoming mascot activity. Press again to return to green. Your setting is saved. You can still send visits and use player chat.

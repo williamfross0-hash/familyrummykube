@@ -1,9 +1,9 @@
-# Family Games DEV selector
+# Family Games game selector
 
-81 entries. In the game, use Help → Rules topic for the current rules.
+81 entries in menu order. In the game, use Help → Rules topic for the full rules. The five Wordverse entries are solo only.
 
 - AstroCross (1 players)
-- Azul
+- Azul · Family edition (2–4 players)
 - Battleship (2 players)
 - Bergen (2–4 players)
 - Blackjack (1–6 Players)
@@ -14,13 +14,13 @@
 - Candy Land (2–4 players)
 - Carcassonne (2–5 players)
 - Castle (Cards • 2–5 Players)
-- Catan
+- Catan · Family edition (3–4 players)
 - Checkers (2 players)
 - Chess (2 players)
 - Chicken Foot (2–8 players)
 - Chutes and Ladders (2–8 players)
 - Classic (106 Tiles • 30pt Meld)
-- Clue
+- Clue · Family edition (3–6 players)
 - Codenames (4–8 players)
 - Concentration (2–8 players)
 - Connect Four (2 players)
@@ -41,11 +41,11 @@
 - Jigsaw Puzzles (1–8 players)
 - Kings in the Corners (2–4 players)
 - Knock-Out Whist (2–7 players)
-- Labyrinth
+- Labyrinth · Family edition (2–4 players)
 - Letter Compass (1 players)
 - Letter Foundry (1 players)
 - Life (2–8 players)
-- Mahjong
+- Mahjong · Family edition (4 players)
 - Mega Wrap (160 Tiles • 12-13-1-2 Runs)
 - Mexican Train Dominoes (2–8 players)
 - Monopoly (2–8 players)
@@ -68,7 +68,7 @@
 - Slapjack (2–6 Players)
 - Sleeping Queens (2–5 players)
 - Solitaire (1 Player)
-- Sorry!
+- Sorry! · Family edition (2–4 players)
 - Sushi Go! (2–5 players)
 - Take 5 (2–8 players)
 - Texas Hold’em (2–8 Players)

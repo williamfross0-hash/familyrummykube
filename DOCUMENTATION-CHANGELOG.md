@@ -30,3 +30,11 @@ Explained placing tiles in empty space anywhere along the rack, including gaps a
 ## Rack placement at any time
 
 Explained private rack arrangement between turns and how newly drawn tiles fill the leftmost space.
+
+## Incoming mascot controls
+
+Documented the saved All, Visits and Blocked modes, their colors, and their effects on comments and visits.
+
+## Current Help and guide audit
+
+Checked all 81 game entries and Help panels against the current menu and game guides. Refreshed the selector labels, Rummy Kube gestures, turn highlights, saved mascot controls, Quick Start, FAQ, guide illustrations, and version references. Retained game-specific chapters and links.

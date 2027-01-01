@@ -5,8 +5,9 @@ const vm=require('node:vm');
 const studio=fs.readFileSync(path.join(__dirname,'..','shop-studio.js'),'utf8');
 const section=studio.slice(studio.indexOf('  const mirrorPending='),studio.indexOf('  function sendPoke('));
 let now=10000;
-const players=['host','sender','target','other','bot','compact'].map(id=>({id,studio:{mirrorV1:1,winnerV1:1},isBot:id==='bot'}));
+const players=['host','sender','target','other','bot','compact','blocked'].map(id=>({id,studio:{mirrorV1:1,winnerV1:1},isBot:id==='bot'}));
 players.find(p=>p.id==='compact').studio.compactNoReceive=true;
+players.find(p=>p.id==='blocked').studio.visitBlockV1=1;
 const guestConns=Object.fromEntries(players.slice(1).map(p=>[p.id,{id:p.id,open:true}]));
 const messages=[],timers=new Map();
 let timer=0;
@@ -21,14 +22,15 @@ const ctx=vm.createContext({
   rocketVisit:{id:'rocket-launcher'},pokeChoice:()=>effect,
   window:{addEventListener(){}},document:{addEventListener(){}}
 });
-vm.runInContext(section,ctx);
+const recipientPolicy=studio.slice(studio.indexOf('  function recipientAcceptsVisits('),studio.indexOf('  function myStudio(){'));
+vm.runInContext(recipientPolicy+section,ctx);
 const run=(expr,vars)=>vm.runInContext(expr,Object.assign(ctx,vars));
 const id='0097bcf5-019b-4a41-a3e3-20557e86a677';
 const sample={room:room.code,round:2,id};
 const call=(from,packet)=>run('handleMirrorRequest(from,packet)',{from,packet:{...sample,...packet}});
 call('sender',{step:'request',type:'poke',effect:'unknown',pet:'poke-smiley',ids:['target']});
 assert.equal(messages.length,0);
-call('sender',{step:'request',type:'poke',effect:'bump',pet:'poke-smiley',ids:['target','other','target','bot','compact']});
+call('sender',{step:'request',type:'poke',effect:'bump',pet:'poke-smiley',ids:['target','other','target','bot','compact','blocked']});
 assert.deepEqual(messages.map(m=>m[0]),['sender','target','other']);
 assert(messages.every(([,m])=>m.packet.step==='prepare'));
 const geometry={width:390,height:720,x:221.5,y:383.75,pet:'poke-smiley',size:40,still:false};
@@ -51,6 +53,20 @@ assert.equal(run('validMirrorTarget({...geometry,x:1},player)',{geometry,player:
 assert.equal(run('validMirrorTarget({...geometry,pet:"fox"},player)',{geometry,player:players[2]}),null);
 assert.deepEqual(Array.from(run('Array.from({length:12},mirrorRandom(sample))',{sample:id})),
   Array.from(run('Array.from({length:12},mirrorRandom(sample))',{sample:id})));
+messages.length=0;
+const nextId='0097bcf5-019b-4a41-a3e3-20557e86a678';
+now+=1200;
+call('sender',{id:nextId,step:'request',type:'poke',effect:'bump',pet:'poke-smiley',ids:['blocked']});
+assert.equal(messages.length,0);
+call('sender',{id:nextId,step:'request',type:'poke',effect:'bump',pet:'poke-smiley',ids:['target','other']});
+assert.equal(messages.length,3);
+now+=100;
+call('sender',{id:nextId,step:'ready',at:now});
+call('target',{id:nextId,step:'ready',at:now,geometry});
+players.find(p=>p.id==='target').studio.visitBlockV1=1;
+call('other',{id:nextId,step:'ready',at:now,geometry});
+assert.deepEqual(messages.slice(3).map(x=>x[0]),['other','sender']);
+assert.deepEqual(Array.from(messages.at(-1)[1].packet.scenes,s=>s.to),['other']);
 console.log('Mirrored visit fanout, per-client clock alignment, validated geometry, rate/ready deduplication and seeded routing passed');
 
 const loader=fs.readFileSync(path.join(__dirname,'..','unlock.js'),'utf8');

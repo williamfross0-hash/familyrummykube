@@ -8,9 +8,9 @@ function fitsMultiplayerTable(id,n){
 function socialOpponents(sender){
   return (gameState?.players||[]).filter(p=>p.id!==sender&&p.connected&&!p.isBot);
 }
-// The receiver's advertised device policy applies only to Peek recipients.
+// Respect a receiver's room preference and any device-only receive restriction.
 function peekOpponents(sender){
-  return socialOpponents(sender).filter(p=>p.studio?.compactNoReceive!==true);
+  return socialOpponents(sender).filter(p=>window.mascotVisits?.recipientAcceptsVisits(p)??p.studio?.compactNoReceive!==true);
 }
 // Host-owned ballots use room snapshots. Reactions are transient room messages.
 (() => {

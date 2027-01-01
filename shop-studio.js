@@ -77,16 +77,37 @@
     items.forEach(item=>catalogItem(group,item,key));
   mascotIds.forEach(id=>catalogItem('Mascot',{id,name:mascotName(id),cost:200000},'ownedMascots'));
   function owned(item){return wallet[item.key]?.includes(item.id);}
+  const incomingKey='fg_incoming_mascots_v1';
+  const incomingModes=['all','visits','none'];
+  const incomingProfile=window.familyProfile?.id?window.familyProfile:null;
+  function readIncomingMode(){
+    let saved;
+    try{saved=incomingProfile?incomingProfile.read(incomingKey):localStorage.getItem(incomingKey);}
+    catch{}
+    if(incomingModes.includes(saved))return saved;
+    return wallet.blockPopups===true||wallet.receivePokes===false||wallet.receiveReactions===false?'none':'all';
+  }
+  let incomingMode=readIncomingMode();
+  function incomingVisitsAllowed(){
+    return incomingMode!=='none'&&!compactMascotsOff;
+  }
+  function recipientAcceptsVisits(player){
+    if(!player)return false;
+    return player.id===myPlayerId?incomingVisitsAllowed():
+      player.studio?.visitBlockV1!==1&&player.studio?.compactNoReceive!==true;
+  }
   function myStudio(){
     const pets=myPets();
     return {design:design(wallet.monogram),pets,pet:pets[0]||'',still:!!wallet.stillMascot,mirrorV1:1,peekSizeV1:1,rocketV1:1,winnerV1:1,
       ...(compactMascotsOff?{compactNoReceive:true}:{}),
+      ...(incomingMode==='none'?{visitBlockV1:1}:{}),
       owned:Array.from(catalog).filter(([,item])=>owned(item)).map(([key])=>key)};
   }
   function clean(s){
     const pets=withDefault(seatPets(s?.pets,s?.pet));
     return {design:design(s?.design),pets,pet:pets[0]||'',still:!!s?.still,...(s?.mirrorV1===1?{mirrorV1:1}:{}),...(s?.winnerV1===1?{winnerV1:1}:{}),...(s?.rocketV1===1?{rocketV1:1}:{}),...(s?.peekSizeV1===1?{peekSizeV1:1}:{}),
       ...(s?.compactNoReceive===true?{compactNoReceive:true}:{}),
+      ...(s?.visitBlockV1===1?{visitBlockV1:1}:{}),
       owned:Array.from(new Set(Array.isArray(s?.owned)?s.owned.filter(k=>catalog.has(k)):[])).sort()};
   }
   function sync(){
@@ -104,7 +125,7 @@
   function seat(id){return gameState?.players.find(p=>p.id===id && p.connected && !p.isBot);}
   function route(from,to,packet){
     if(!seat(from)||!seat(to)||from===to)return;
-    if((packet?.kind==='poke'||packet?.kind==='peek')&&(to===myPlayerId?compactMascotsOff:seat(to).studio?.compactNoReceive===true))return;
+    if((packet?.kind==='poke'||packet?.kind==='peek')&&!recipientAcceptsVisits(seat(to)))return;
     if(to===myPlayerId)receive(from,packet);
     else if(isHost)sendPeerMessage(guestConns[to],{type:'studio_delivery',from,packet});
     else sendPeerMessage(hostConn,{type:'studio_send',to,packet});
@@ -287,7 +308,7 @@
     screen.toggleAttribute('data-compact-mascots-off',off);
     // Device-only policy: never persist or overwrite Block Popups.
     if(off){activePoke?.stop();clearReactions();clearMirrors();dismiss();}
-    queueMicrotask(()=>{sync();refreshPoke();});
+    queueMicrotask(()=>{sync();refreshPoke();refreshIncomingControl();});
   }
   function removeMascotBadges(screen){
     for(const seat of screen.querySelectorAll('.studio-seat')){
@@ -462,40 +483,48 @@
   function refreshRocket(){
     rocketOption.disabled=!supportsRocket(opponents().filter(p=>!target.value||target.value===p.id));
   }
-  target.addEventListener('change',refreshRocket);
+  target.addEventListener('change',refreshPoke);
   animation.value='bump';
   poke.disabled=animation.disabled=target.disabled=true;
   pokeTools.append(poke,animation,target);
   $('btn-toggle-chat').before(pokeTools);
   let rosterKey='',activePoke=null;
-  const incoming=node('div',null,'visit-preferences');
-  incoming.id='incoming-mascot-visits';
-  incoming.setAttribute('popover','auto');
-  incoming.setAttribute('role','group');
-  incoming.setAttribute('aria-label','Block Popups');
-  incoming.append(node('strong','Block Popups'));
-  const preferences=node('button','Block Popups','social-button');
+  const incomingLabels={
+    all:{text:'All',name:'Green. All incoming mascots allowed.'},
+    visits:{text:'Visits',name:'Yellow. Peeks and Pokes only.'},
+    none:{text:'Blocked',name:'Red. All incoming mascots blocked.'},
+  };
+  const preferences=node('button',null,'social-button fg-incoming-mascots');
   preferences.type='button';
-  preferences.setAttribute('popovertarget',incoming.id);
-  pokeTools.after(preferences);document.body.append(incoming);
-  for(const [key,title] of [['receivePokes','Block incoming Pokes'],['receiveReactions','Block incoming Peeks']]){
-    const label=node('label'),box=node('input');box.type='checkbox';
-    label.append(box,document.createTextNode(title));incoming.append(label);
-    incoming.addEventListener('beforetoggle',e=>{if(e.newState==='open'){box.disabled=compactMascotsOff;box.checked=compactMascotsOff||wallet[key]===false;}});
-    box.onchange=()=>{
-      if(compactMascotsOff)return;
-      wallet=loadWallet();wallet[key]=!box.checked;saveWallet();
-      if(!box.checked)return;
-      clearMirrors();
-      if(key==='receivePokes')activePoke?.stop();
-      else clearReactions();
-    };
+  preferences.id='incoming-mascot-visits';
+  preferences.append(node('span','Mascots'));
+  const incomingLabel=node('span',null,'fg-incoming-mascot-state');
+  preferences.append(incomingLabel);
+  pokeTools.after(preferences);
+  function refreshIncomingControl(){
+    const label=incomingLabels[incomingMode],next=incomingModes[(incomingModes.indexOf(incomingMode)+1)%3];
+    const compact=compactMascotsOff?' Compact table sends only.':'';
+    preferences.dataset.receiveMode=incomingMode;
+    incomingLabel.textContent=label.text;
+    const name='Incoming mascots. '+label.name+compact+' Next press: '+incomingLabels[next].name;
+    preferences.title=name;preferences.setAttribute('aria-label',name);
   }
-  const done=button('Done',()=>incoming.hidePopover());incoming.append(done);
+  preferences.onclick=()=>{
+    incomingMode=incomingModes[(incomingModes.indexOf(incomingMode)+1)%3];
+    try{
+      if(incomingProfile)incomingProfile.write(incomingKey,incomingMode);
+      else localStorage.setItem(incomingKey,incomingMode);
+    }catch{}
+    refreshIncomingControl();
+    if(incomingMode==='none'){activePoke?.stop();clearReactions();clearMirrors();}
+    scheduleCheer();
+    sync();
+  };
+  refreshIncomingControl();
 
   const reviewMode=window.practiceStore && new URLSearchParams(location.search).get('mascotReview');
   function opponents(){
-    return socialOpponents(myPlayerId).filter(p=>p.studio?.compactNoReceive!==true);
+    return socialOpponents(myPlayerId).filter(recipientAcceptsVisits);
   }
   function refreshPoke(){
     if(!gameState || gameState.status!=='playing'){
@@ -512,10 +541,15 @@
       const previous=rosterKey?target.value:'';
       target.replaceChildren(new Option('All human opponents',''));
       for(const p of players)target.add(new Option(p.name,p.id));
-      target.value=players.some(p=>p.id===previous)?previous:'';
+      if(previous&&!players.some(p=>p.id===previous)&&seat(previous)){
+        const unavailable=new Option(seat(previous).name+' (unavailable)',previous);
+        unavailable.disabled=true;target.add(unavailable);
+      }
+      target.value=[...target.options].some(p=>p.value===previous)?previous:'';
       rosterKey=key;
     }
-    poke.disabled=animation.disabled=target.disabled=!players.length || isHostDisconnected;
+    animation.disabled=target.disabled=!players.length||isHostDisconnected;
+    poke.disabled=target.disabled||!players.some(p=>!target.value||p.id===target.value);
     refreshRocket();
     poke.title='Send a mascot to another player';
   }
@@ -554,7 +588,7 @@
     return {x,y,pet,width,height,size,still,motion,obstacles};
   }
   function acceptsMirror(action){
-    return !compactMascotsOff&&!document.hidden&&wallet[action.type==='poke'?'receivePokes':'receiveReactions']!==false;
+    return incomingVisitsAllowed()&&!document.hidden;
   }
   function mirrorActionEffect(action){
     if(action.type==='poke'){
@@ -575,7 +609,7 @@
     const senderAnswer=entry.ready.get(entry.from);
     const scenes=entry.targets.flatMap(to=>{
       const answer=entry.ready.get(to);
-      return answer?.geometry&&seat(to)&&seat(to).studio?.compactNoReceive!==true?[{to,...answer.geometry}]:[];
+      return answer?.geometry&&recipientAcceptsVisits(seat(to))?[{to,...answer.geometry}]:[];
     });
     if(!senderAnswer||!scenes.length)return;
     const delay=Math.max(370,Math.min(1000,Math.max(...[...entry.ready.values()].map(r=>r.rtt))+220));
@@ -611,7 +645,7 @@
     const now=Date.now();
     if(now-(mirrorLast.get(from)??0)<900||[...mirrorPending.values()].some(e=>e.from===from))return;
     const targets=[...new Set(m.ids)].filter(id=>id!==from&&seat(id)?.studio?.mirrorV1===1&&
-       seat(id).studio?.compactNoReceive!==true&&(id===myPlayerId||guestConns[id]?.open)&&
+       recipientAcceptsVisits(seat(id))&&(id===myPlayerId||guestConns[id]?.open)&&
        (m.effect!==rocketVisit.id||seat(id).studio?.rocketV1===1));
     if(!targets.length)return;
     mirrorLast.set(from,now);
@@ -715,6 +749,10 @@
     const beginAt=performance.now()+Math.max(0,m.smoke-Date.now())+mirrorSmokeMs;
     timers.push(setTimeout(()=>{entry.started=true;syncMirrorBadges();},Math.max(0,beginAt-performance.now())));
     if(outgoing)timers.push(setTimeout(()=>{
+      // Settings can change between prepare and the scheduled departure.
+      m.scenes=m.scenes.filter(scene=>recipientAcceptsVisits(seat(scene.to)));
+      remaining=m.scenes.length;
+      if(!remaining){stop();return;}
       const original=localPortraits.get(m.pet);
       original?.classList.add('fg-mirror-departing');
       release.push(()=>original?.classList.remove('fg-mirror-departing'));
@@ -804,7 +842,8 @@
     for(const item of [...mirrorActive.values()]){
       const m=item.record;
       if(force||!mascotTable()||!mirrorRound(m)||!seat(m.sender)||m.scenes.some(s=>!seat(s.to))||
-         (m.sender!==myPlayerId&&!acceptsMirror(m)))item.stop();
+         (m.sender!==myPlayerId&&!acceptsMirror(m))||
+         (m.sender===myPlayerId&&!item.started&&!m.scenes.some(s=>recipientAcceptsVisits(seat(s.to)))))item.stop();
     }
     if(force){
       for(const e of mirrorPrepared.values())clearTimeout(e.expiry);
@@ -932,32 +971,32 @@
     // A capable target receives exactly one route; false means original seat_reaction.
     const sender=seat(from),target=seat(to);
     const qualified=validatePeekSender(sender,meta);
-    if(!isHost||gameState?.status!=='playing'||!sender||!target||from===to||to===myPlayerId||target.studio?.compactNoReceive===true||target.studio?.peekSizeV1!==1||!guestConns[to]?.open||!qualified||!Number.isInteger(index)||index<0||index>=13)return false;
+    if(!isHost||gameState?.status!=='playing'||!sender||!target||from===to||to===myPlayerId||!recipientAcceptsVisits(target)||target.studio?.peekSizeV1!==1||!guestConns[to]?.open||!qualified||!Number.isInteger(index)||index<0||index>=13)return false;
     route(from,to,{kind:'peek',id:crypto.randomUUID(),pet:qualified.pet,reaction:index,senderSize:qualified.senderSize,round:gameState.roundNumber,mode:gameState.mode});
     return true;
   }
   function forwardWinner(from,to,pet,senderSize){
     const sender=seat(from),target=seat(to);
     if(!isHost||gameState?.status!=='playing'||from===to||to===myPlayerId||!guestConns[to]?.open||
-       sender?.studio?.winnerV1!==1||target?.studio?.winnerV1!==1||target.studio.compactNoReceive===true||
+       sender?.studio?.winnerV1!==1||target?.studio?.winnerV1!==1||!recipientAcceptsVisits(target)||
        !equippedPets(sender).includes(pet)||(senderSize!==null&&validPeekSenderSize(pet,senderSize)===null))return;
     route(from,to,{kind:'peek',winnerV1:1,id:crypto.randomUUID(),pet,reaction:7,senderSize,round:gameState.roundNumber,mode:gameState.mode});
   }
   let reactions=[],reactionVisit=null,reactionRoom=null;
   function clearReactions(){reactions.length=0;reactionRoom=null;const old=reactionVisit;reactionVisit=null;old?.stop();}
   function nextReaction(){
-    if(compactMascotsOff){clearReactions();return;}
+    if(!incomingVisitsAllowed()){clearReactions();return;}
     const item=reactions.shift();if(!item)return;
     const target=onePet(myPets());
     reactionVisit=startMascotVisit({name:item.name,pet:item.pet,effect:item.phrase==='Winner'?winnerVisit:mascotPeeks.get(item.phrase),anchor:()=>localPortrait(target),paint:paintMascot,still:item.still||wallet.stillMascot,senderSize:validPeekSenderSize(item.pet,item.senderSize),onDone(){reactionVisit=null;if(reactions.length)nextReaction();}});
   }
   window.mascotVisits={
-    clearReactions,submitMirror,
+    clearReactions,submitMirror,recipientAcceptsVisits,
     pick(player){return onePet(equippedPets(player));},
     equipped(){return myPets();},
     localPeekSender,validatePeekSender,forwardSizedPeek,forwardWinner,
     react(player,phrase,selected,senderSize=null){
-      if(compactMascotsOff||document.hidden||gameState?.status!=='playing'||player.id===myPlayerId||wallet.receiveReactions===false)return;
+      if(!incomingVisitsAllowed()||document.hidden||gameState?.status!=='playing'||player.id===myPlayerId)return;
       if(reactionRoom!==gameState.code)clearReactions();reactionRoom=gameState.code;
       const pets=equippedPets(player),pet=pets.includes(selected)?selected:pets[0];if(!pet)return;
       reactions.push({name:player.name,pet,phrase,still:!!player.studio?.still,senderSize:pet===selected?validPeekSenderSize(pet,senderSize):null});
@@ -967,12 +1006,12 @@
   if(typeof window.showRoomReaction==='function'){
     const showRoomReaction=window.showRoomReaction;
     window.showRoomReaction=function(senderId,...args){
-      if(compactMascotsOff&&senderId!==myPlayerId)return;
+      if(!incomingVisitsAllowed()&&senderId!==myPlayerId)return;
       return showRoomReaction.call(this,senderId,...args);
     };
   }
   function showPoke(name,id,effectId,senderId,senderSize=null){
-    if(compactMascotsOff||wallet.receivePokes===false||document.hidden||gameState?.status!=='playing')return;
+    if(!incomingVisitsAllowed()||document.hidden||gameState?.status!=='playing')return;
     activePoke?.stop();
     incomingPokeFocus={target:onePet(myPets()),sender:senderId,visitor:id,room:gameState.code,round:gameState.roundNumber};
     const selected=incomingPokeFocus.target;decorate();
@@ -1057,7 +1096,7 @@
     return line;
   }
   function displayCheer(event){
-    if(compactMascotsOff)return;
+    if(incomingMode!=='all'||compactMascotsOff)return;
     const line=cheerLine(event);
     if(!line)return;
     dismiss();
@@ -1091,7 +1130,9 @@
     },9000);
   }
   function scheduleCheer(){
-    if(!playing()){
+    if(incomingMode!=='all'||compactMascotsOff){
+      clearTimeout(nextCheer);nextCheer=null;dismiss();
+    }else if(!playing()){
       clearTimeout(nextCheer);
       nextCheer=null;
       if(document.hidden || !popup?.dataset.settlement || gameState?.status!=='round_end')dismiss();

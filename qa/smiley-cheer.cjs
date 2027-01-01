@@ -7,7 +7,7 @@ assert(original.includes('function displayCheer'));
 const portraits=[],timers=[],speakers=[];
 let current=null;
 const context=vm.createContext({
- defaultPet:'poke-smiley',wallet:{stillMascot:false},popup:null,endCheer:null,
+ incomingMode:'all',defaultPet:'poke-smiley',wallet:{stillMascot:false},popup:null,endCheer:null,
  node(tag,text,cls){return {tag,text,cls,dataset:{},children:[],attrs:{},setAttribute(k,v){this.attrs[k]=v},append(...kids){this.children.push(...kids)}}},
  paintMascot(pet,id){portraits.push(id);pet.firstElementChild={src:id+'.webp'}},
  mascotName(id){assert.equal(id,'poke-smiley');return 'Smiley'},
@@ -26,6 +26,13 @@ assert.equal(current,null);
 assert.equal(timers.length,0);
 assert.equal(portraits.length,0);
 context.compactMascotsOff=false;
+for(const incomingMode of ['visits','none']){
+ context.incomingMode=incomingMode;
+ assert.equal(context.displayCheer(),undefined);
+ assert.equal(context.displayCheer('win'),undefined);
+ assert.equal(current,null);
+}
+context.incomingMode='all';
 for(const event of [undefined,'uno','tiles','win','emptyRack','qwirkle','ticket','carcassonne']){
  context.wallet.stillMascot=event==='tiles';
  const result=context.displayCheer(event);

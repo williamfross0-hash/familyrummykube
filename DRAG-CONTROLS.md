@@ -1,8 +1,8 @@
 # Family Games direct manipulation — development
 
-Direct drag is a gesture alternative to an existing legal action, not an override of the game rules. Invalid or out-of-turn drops do not commit moves. A committed trick, discard, chess/checkers move or domino placement cannot be taken back. Existing click/keyboard controls remain as accessible alternatives.
+Direct drag is a gesture alternative to an existing legal action, not an override of the game rules. Invalid tabletop drops and out-of-turn plays do not commit moves. Arranging your own rack is available between turns. A committed trick, discard, chess/checkers move or domino placement cannot be taken back. Existing click/keyboard controls remain as accessible alternatives.
 
-- In Rummy Kube, click or tap each tile to select it. Tap again to deselect. Drag any selected tile to move the selection in that order. Hold an unselected group tile for half a second to select the group. Drag an unselected table tile to move its whole group.
+- In Rummy Kube, short-click to toggle one tile. Long-click a selected tile to drag the selection, including a draft selection. Long-click a tile in a run or group to move that set.
 - Chess/checkers: drag one legal piece onto a legal square; pawn promotion still prompts for the promotion piece.
 - Solitaire: drag a legal card or ordered run to a column or foundation; undo remains available.
 - Go, Connect Four and Reversi: drag a stone/disc from your own supply to a legal intersection, column or square.
@@ -14,7 +14,7 @@ Direct drag is a gesture alternative to an existing legal action, not an overrid
 - Qwirkle: drag the selected legal tile into the grid; return the most recent uncommitted tile to the rack/side panel. Blokus and Carcassonne: drag the selected piece/orientation preview to a legal origin.
 - Automatic movement, hidden-card picking, bidding, dice, voting, memory matching, and adventure interactions retain their existing rule-specific controls.
 
-## Verification
+## Historical verification of direct drag
 Local Chromium fixture using current development extension scripts: actual successful drops in chess, checkers, UNO, Draw Dominoes, Hearts three-card pass, Scrabble multi-tile draft and return, Qwirkle placement and return, Blokus, Carcassonne, Go, Connect Four and Reversi. Phone-size synthetic touch checks passed in UNO, Qwirkle and Draw Dominoes on a repeat; an initial Draw Dominoes touch attempt failed. Solitaire source registration verified, but a full drag game was not tested. Other modes received launch/source checks or code inspection only. No WAN multiplayer or live deployment test is implied by these results.
 
 ## Direct destinations, second pass
@@ -53,3 +53,7 @@ When your tiles need another row, the rack rises into clear space. If a set bloc
 ## Jigsaw Puzzles
 
 Drag a single piece or connected group. Only pieces sharing an actual border snap, and the group stays aligned. Use **Fit** to see the whole table. Switch on **Pan** to move the view, and use **−** or **+** to zoom. Use **Reference** for a faint image of the completed puzzle. With the keyboard piece chooser, select a piece, move with the arrow keys, then press Enter to drop or Escape to cancel. When all 250 pieces join, the host selects **Finish puzzle**, including in Solo.
+
+### Bottom-panel wording
+
+> A short click selects a single tile. Multiple single tiles can be selected allowing them to be dragged as a group, whether a valid set or not, by long clicking a selected tile. Groups and runs can be dragged by long clicking on one of the sets tiles.
