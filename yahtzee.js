@@ -38,7 +38,7 @@
     label.textContent='Compare with';
     const select=cardElement(label,'select');
     for(const p of others)select.add(new Option(p.name,p.id));
-    select.value=comparisonPlayer;
+    select.value=comparisonPlayer;FGMenuOrder.select(select);
     function showColumns(){
       for(const row of table.rows){
         gameState.players.forEach((p,i)=>{

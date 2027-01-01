@@ -46,3 +46,7 @@ Updated Controls, Features, Quick Start, FAQ and pages 8 and 90 for equal-size t
 ## Rummy Kube draft cleanup and linking
 
 Updated in-game Help, Quick Start, FAQ, drag controls and illustrated guide pages 8, 88, 89 and 90 for automatic draft returns, nearby linking, single-tile detaching and long-press deselection.
+
+## Alphabetical menus
+
+Updated named game, Help, Shop and recipient choices, Shop filters, and illustrated guide pages 7 and 85.

@@ -88,28 +88,35 @@ function registerBoardShop({mode,title,themes,ownedKey,selectedKey,cost,skin,tok
   return currentTheme;
 }
 
-// Keep owned items first in each grid and apply the current visibility filter.
+// Sort named offers within each grid and apply the current visibility filter.
 (()=>{
  const shop=$('modal-shop'),content=$('shop-content');
  const guide=$('help-panel-howto');
- if(guide){const p=document.createElement('p');p.textContent='Family editions list their rule changes in the lobby. Choose Shop to visit the current game’s shop section. Each shop category shows items your profile owns first. Use Owned for all your sets or Equipped for the set currently in use. Select Try on table to see full-size artwork.';guide.append(p);}
+ if(guide){const p=document.createElement('p');p.textContent='Family editions list their rule changes in the lobby. Choose Shop to visit the current game’s shop section. Shop items are listed by name. Use Owned for all your sets or Equipped for the set currently in use. Select Try on table to see full-size artwork.';guide.append(p);}
  const picker=document.createElement('select');picker.setAttribute('aria-label','Filter shop items');
  for(const [value,label] of [['all','All items'],['owned','Owned'],['equipped','Equipped']])picker.add(new Option(label,value));
+ FGMenuOrder.select(picker);
  const label=document.createElement('label');label.className='family-tool-link';label.append('Show ',picker);content.before(label);
  const empty=document.createElement('p');empty.textContent='No matching items in this section.';content.after(empty);empty.hidden=true;
  function filter(){
   const section=shop.dataset.section,area=content.querySelector('[data-shop-section="'+CSS.escape(section||'')+'"]');
   const rows=area?[...area.querySelectorAll('.grid > div')]:[];
   label.hidden=!rows.length;let visible=0;
-  const firstUnowned=new Map();
+  const byGrid=new Map(), titles=new Map();
+  for(const row of rows){
+   const title=row.dataset.menuLabel||row.querySelector('strong,h3,h4,.font-semibold,.font-bold')?.textContent.trim();
+   if(!title)continue;
+   titles.set(row,title);
+   const items=byGrid.get(row.parentElement)||[];
+   items.push(row);byGrid.set(row.parentElement,items);
+  }
+  for(const [grid,items] of byGrid)FGMenuOrder.list(grid,items,
+    row=>titles.get(row));
   for(const row of rows){
    const action=row.querySelector('.shop-design-actions button,button');const text=action?.textContent.trim()||'';
    const badges=Array.from(row.querySelectorAll('small,.text-xs,[class~="text-[11px]"]'),el=>el.textContent.trim());
    const equipped=/^(active|equipped)/i.test(text)||badges.includes('Equipped');
    const owned=equipped||/^equip$/i.test(text)||badges.includes('Owned');
-   const grid=row.parentElement;
-   if(owned && firstUnowned.has(grid))grid.insertBefore(row,firstUnowned.get(grid));
-   if(!owned && !firstUnowned.has(grid))firstUnowned.set(grid,row);
    const show=picker.value==='all'||(picker.value==='owned'?owned:equipped);
    row.style.display=show?'':'none';if(show)visible++;
   }

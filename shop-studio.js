@@ -212,7 +212,7 @@
   }
   function field(label,control){const l=node('label',label);l.append(control);dlg.append(l);return control;}
   function select(entries){
-    const el=node('select');for(const [value,text] of entries)el.add(new Option(text,value));return el;
+    const el=node('select');for(const [value,text] of entries)el.add(new Option(text,value));FGMenuOrder.select(el);return el;
   }
   function studio(){
     panel('Personalized card back');
@@ -239,10 +239,12 @@
       dlg.append(node('p','Your first adopted mascot replaces Smiley automatically.'));
     }
     const ownsMascot=id=>!!owned(catalog.get('Mascot/'+id));
-    const sortedIds=[...mascotIds].sort((a,b)=>Number(ownsMascot(b))-Number(ownsMascot(a)));
+    const groupFor=id=>ownsMascot(id)?'Owned mascots':Object.hasOwn(dolls,id)?'Troll dolls':cartoonById.has(id)?'Cartoon characters':'Animals';
+    const sortedIds=[...mascotIds].sort((a,b)=>FGMenuOrder.compare(groupFor(a),groupFor(b)) ||
+      FGMenuOrder.compare(catalog.get('Mascot/'+a).name,catalog.get('Mascot/'+b).name));
     let lastGroup;
     for(const id of sortedIds){
-      const group=ownsMascot(id)?'Owned mascots':Object.hasOwn(dolls,id)?'Troll dolls':cartoonById.has(id)?'Cartoon characters':'Animals';
+      const group=groupFor(id);
       if(group!==lastGroup){dlg.append(node('h3',group));lastGroup=group;}
       const item=catalog.get('Mascot/'+id);
       const equipped=pets.includes(id);
@@ -484,7 +486,7 @@
     rocketOption.disabled=!supportsRocket(opponents().filter(p=>!target.value||target.value===p.id));
   }
   target.addEventListener('change',refreshPoke);
-  animation.value='bump';
+  animation.value='bump';FGMenuOrder.select(animation);
   poke.disabled=animation.disabled=target.disabled=true;
   pokeTools.append(poke,animation,target);
   $('btn-toggle-chat').before(pokeTools);
@@ -540,7 +542,7 @@
     if(key!==rosterKey){
       const previous=rosterKey?target.value:'';
       target.replaceChildren(new Option('All human opponents',''));
-      for(const p of players)target.add(new Option(p.name,p.id));
+      for(const p of FGMenuOrder.sorted(players,p=>p.name))target.add(new Option(p.name,p.id));
       if(previous&&!players.some(p=>p.id===previous)&&seat(previous)){
         const unavailable=new Option(seat(previous).name+' (unavailable)',previous);
         unavailable.disabled=true;target.add(unavailable);
@@ -1171,6 +1173,7 @@
       const recipient=seat(who.value);what.replaceChildren();
       for(const [key,item] of catalog)if(recipient&&!recipient.studio.owned.includes(key)&&!pending().some(o=>o.to===recipient.id&&o.key===key))
         what.add(new Option(item.name+' · '+item.cost.toLocaleString('en-US')+' coins',key));
+      FGMenuOrder.select(what);
       const item=catalog.get(what.value);send.disabled=!item||wallet.coins<item.cost;
       send.textContent=!item?'No items available':wallet.coins<item.cost?'More coins needed':'Send gift · '+item.cost.toLocaleString('en-US')+' coins';
     }

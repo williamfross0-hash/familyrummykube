@@ -83,3 +83,5 @@
 - Word Path (1 players)
 - Yahtzee (2–8 players)
 - Yaniv (2–5 Players)
+
+The picker and Finder list games by their visible names. Player counts and duration filters keep their normal order.

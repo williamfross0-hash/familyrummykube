@@ -446,6 +446,7 @@ Object.assign(tableGames.get(id),{
             sel = A.el(form, "select");
           sel.setAttribute("aria-label", v.phase);
           v.choices.forEach((c, i) => {if(!handled.has(i))sel.add(new Option(c.label, i));});
+          FGMenuOrder.select(sel,o=>!/^\p{L}/u.test(o.label));
           const btn = A.el(form, "button", "Play", "castle-action");
           btn.onclick = () =>
             sendAction({

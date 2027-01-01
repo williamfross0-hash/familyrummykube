@@ -89,7 +89,7 @@ const atelier = (() => {
 
         if(mode!=='qwirkle'&&groups.length>1){
           const label=el(controls,'label',cfg.pick||'Piece or orientation'),sel=el(label,'select');
-          groups.forEach(g=>sel.add(new Option(g,g)));sel.value=selection;
+          groups.forEach(g=>sel.add(new Option(g,g)));sel.value=selection;FGMenuOrder.select(sel);
           sel.onchange=()=>{selection=sel.value;renderGameTable();};
         }else if(mode!=='qwirkle'&&groups.length)text(controls,selection);
         const active=located.filter(c=>c.label===selection),map=new Map(active.map(c=>[c.target,c.i]));
@@ -116,7 +116,7 @@ const atelier = (() => {
 
         const ordinary=choices.filter(c=>typeof c.target!=='string'||!c.target.includes(','));
         const claims=ordinary.filter(c=>c.label.startsWith('Claim '));
-        if(claims.length){const label=el(controls,'label','Available routes'),select=el(label,'select');claims.forEach(c=>select.add(new Option(c.label.slice(6),c.i)));const b=el(controls,'button','Claim selected route','castle-action');b.disabled=isHostDisconnected;b.onclick=()=>move(Number(select.value));}
+        if(claims.length){const label=el(controls,'label','Available routes'),select=el(label,'select');claims.forEach(c=>select.add(new Option(c.label.slice(6),c.i)));FGMenuOrder.select(select);const b=el(controls,'button','Claim selected route','castle-action');b.disabled=isHostDisconnected;b.onclick=()=>move(Number(select.value));}
         for(const c of ordinary.filter(c=>!c.label.startsWith('Claim ')&&!(mode==='ticket'&&c.target?.kind==='draw'))){const b=el(controls,'button',c.label,'castle-action');b.type='button';b.disabled=isHostDisconnected;b.onclick=()=>move(c.i);}
         const board=stage.firstElementChild;
         if(board){

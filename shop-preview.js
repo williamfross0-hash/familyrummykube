@@ -107,6 +107,7 @@
       ['faces','shop-cardfaces-grid',SHOP_CARD_FACES]
     ]) {
       Array.from($(grid).children).forEach((row,i)=>{
+        row.dataset.menuLabel=items[i].name;
         const buy=row.lastElementChild, actions=document.createElement('div');
         actions.className='shop-design-actions';row.append(actions);actions.append(buy);
         const button=cardElement(actions,'button','Try on table','preview-button');

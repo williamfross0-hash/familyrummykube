@@ -249,6 +249,7 @@
    const opts=node(buttons,'cp-select','','select');opts.setAttribute('aria-label','Wager');
    for(const opt of bets)opts.add(new Option(opt.label,opt.type));
    if(draft.type&&bets.some(o=>o.type===draft.type))opts.value=draft.type;
+   FGMenuOrder.select(opts);
    if(bets.length===1)opts.hidden=true;
    const amount=node(buttons,'cp-amount','','input');amount.type='number';amount.inputMode='numeric';amount.setAttribute('aria-label','Family Coins');
    const opt=()=>bets.find(o=>o.type===opts.value);

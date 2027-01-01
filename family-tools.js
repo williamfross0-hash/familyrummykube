@@ -66,7 +66,7 @@
   const render=renderCurrentScreen;
   renderCurrentScreen=function(){render();if(modal.open&&refreshFinder){if(inLobby())refreshFinder();else modal.close();}};
   function pick(id,choices,initial){
-    const label=make('label',id),sel=make('select');for(const [value,text] of choices)sel.add(new Option(text,value));sel.value=initial;label.append(sel);modal.append(label);return sel;
+    const label=make('label',id),sel=make('select');for(const [value,text] of choices)sel.add(new Option(text,value));sel.value=initial;if(id==='Learning curve')FGMenuOrder.select(sel);label.append(sel);modal.append(label);return sel;
   }
   function finder(){
     open('Find a game');const room=inLobby();const seats=pick('Players',Array.from({length:8},(_,i)=>[i+1,i+1]),room?gameState.players.length:2);seats.disabled=room;
@@ -76,7 +76,7 @@
     const list=make('div');modal.append(list);
     function draw(){list.replaceChildren();if(room)seats.value=gameState.players.length;
       const votes=room?gameState.players.filter(p=>p.connected&&!p.isBot).map(p=>gameState.gameVotes?.[p.id]):[];
-      const games=Object.keys(GAME_MODES).filter(m=>(!room||m!=='solitaire')&&fits(m,+seats.value,room)).map(m=>({m,name:GAME_MODES[m].name,min:quick.has(m)?15:long.has(m)?90:40,level:simple.has(m)?'easy':advanced.has(m)?'advanced':'medium',count:votes.filter(v=>v===m).length})).filter(g=>(time.value==='all'||(time.value==='90'?g.min===90:g.min<=+time.value))&&(learning.value==='all'||g.level===learning.value)).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
+      const games=Object.keys(GAME_MODES).filter(m=>(!room||m!=='solitaire')&&fits(m,+seats.value,room)).map(m=>({m,name:GAME_MODES[m].name,min:quick.has(m)?15:long.has(m)?90:40,level:simple.has(m)?'easy':advanced.has(m)?'advanced':'medium',count:votes.filter(v=>v===m).length})).filter(g=>(time.value==='all'||(time.value==='90'?g.min===90:g.min<=+time.value))&&(learning.value==='all'||g.level===learning.value)).sort((a,b)=>FGMenuOrder.compare(a.name,b.name));
       if(!games.length)list.append(make('p','No games match. Try another time or learning curve.'));
       for(const g of games){const row=make('div');row.className='family-tool-row';const info=make('div');info.append(make('strong',g.name),make('small',(g.min===15?'Short':g.min===40?'Medium length':'Longer game')+' · '+({easy:'Easy to learn',medium:'Some practice',advanced:'More involved'}[g.level])));row.append(info);
         if(room){const b=button((gameState.gameVotes?.[myPlayerId]===g.m?'Voted':'Vote')+' · '+g.count,()=>isHost?vote(myPlayerId,g.m):sendPeerMessage(hostConn,{type:'finder_vote',mode:g.m}));row.append(b);}

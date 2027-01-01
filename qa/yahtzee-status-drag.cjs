@@ -34,7 +34,18 @@ class Node {
   createTBody(){return card(this,'tbody');}
   get rows(){return this.querySelectorAll('tr');}
   get cells(){return this.children;}
-  add(option){this.children.push(option);}
+  add(option){this.append(option);}
+  get label(){return this.textContent;}
+  get options(){return this.children.filter(child=>child.tagName==='OPTION');}
+  get selectedOptions(){return this.options.filter(option=>option.value===this.value);}
+  set selectedIndex(index){this.value=this.options[index]?.value||'';}
+  insertBefore(child,reference){
+    const index=this.children.indexOf(child);
+    if(index>=0)this.children.splice(index,1);
+    const position=this.children.indexOf(reference);
+    if(position<0)this.append(child);
+    else this.children.splice(position,0,child);
+  }
 }
 function card(parent,tag,text='',cls=''){const n=new Node(tag,text,cls);parent.append(n);return n;}
 const screen=new Node('section');screen.id='screen-game';screen.w=1280;screen.h=800;
@@ -49,10 +60,13 @@ const env={gameState,registerBoardShop:({themes})=>()=>themes[0],registerTable:(
   isHostDisconnected:false,sendAction:a=>actions.push(a),$:()=>prompt,console,innerWidth:1280,innerHeight:800,
   matchMedia:()=>({matches:true}),requestAnimationFrame:fn=>(raf.push(fn),raf.length),MutationObserver:class{observe(){}},performance:{now:()=>0},
 };env.window={addEventListener(){}};
-vm.createContext(env);vm.runInContext(src('yahtzee.js'),env);
-function build(n,viewer,turn,rolls=0,choices=[],lastDice){
+vm.createContext(env);
+vm.runInContext(src('menu-order.js'),env);
+env.FGMenuOrder=env.window.FGMenuOrder;
+vm.runInContext(src('yahtzee.js'),env);
+function build(n,viewer,turn,rolls=0,choices=[],lastDice,names){
   screen.replaceChildren();
-  gameState.players=Array.from({length:n},(_,i)=>({id:'p'+i,name:'Player '+i+' player',connected:true}));
+  gameState.players=Array.from({length:n},(_,i)=>({id:'p'+i,name:names?.[i]||'Player '+i+' player',connected:true}));
   gameState.turnIndex=turn;
   const sheets=gameState.players.map((p,i)=>({boxes:[i+1,10,60,...Array(10).fill(null)],bonus:100*i}));
   const v={id:'abc',turn:12,table:{dice:rolls?[1,2,3,4,5]:Array(5).fill(0),throwId:rolls||Number(!!lastDice),lastDice,held:Array(5).fill(false),rolls,sheets},choices};
@@ -79,6 +93,15 @@ for(let n=2;n<=8;n++)for(let viewer=0;viewer<n;viewer++)for(let turn=0;turn<n;tu
   build(n,viewer,turn,0,[],[1,2,3,4,5]);
   assert.equal(screen.querySelectorAll('.y-die').length,5);
 }
+build(4,0,0,0,[],undefined,['Viewer','Zulu','Ada','Maple']);
+const compare=screen.querySelector('select');
+assert.deepEqual(compare.options.map(option=>[option.label,option.value]),[['Ada','p2'],['Maple','p3'],['Zulu','p1']]);
+const kept=compare.value;
+compare.value='p2';compare.onchange();
+build(4,0,0,0,[],undefined,['Viewer','Zulu','Ada','Maple']);
+assert.equal(screen.querySelector('select').value,'p2');
+assert(['p1','p2','p3'].includes(kept));
+console.log('PASS alphabetical scorecard comparisons retain player IDs and the selected player after redraw');
 console.log('PASS 203 seat/viewer/turn combinations: independent name+score seats, correct active owner, fixed rule-index scorecard, exact totals, five dice');
 build(2,0,0,0,[{target:'roll',label:'Roll five dice'}]);const roll=screen.querySelectorAll('button').find(n=>n.textContent==='Roll five dice');assert(!roll.disabled);roll.onclick();assert.equal(actions.at(-1).type,'familyMove');assert.equal(actions.at(-1).choice,0);
 const seats=screen.querySelectorAll('.y-seat');seats[0].x=20;seats[0].y=70;seats[1].x=1100;seats[1].y=70;

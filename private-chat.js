@@ -32,7 +32,7 @@
   }
   function openPicker(){
     choices.querySelectorAll('label').forEach(el=>el.remove());
-    for(const p of gameState.players.filter(p=>p.id!==myPlayerId && !p.isBot && p.connected)){
+    for(const p of FGMenuOrder.sorted(gameState.players.filter(p=>p.id!==myPlayerId && !p.isBot && p.connected),p=>p.name)){
       const option=document.createElement('label'),box=document.createElement('input');
       box.type='checkbox';box.value=p.id;box.checked=!!target && recipients(target).includes(p.id);
       option.append(box,document.createTextNode(p.name));choices.append(option);
@@ -66,7 +66,8 @@
     }
     if(gameState.players.some(p=>p.connected && !p.isBot && p.id!==myPlayerId))options.push(new Option('Choose players…','pick-group'));
     if(target && !options.some(o=>o.value===target))options.push(new Option('Player left',target));
-    select.replaceChildren(...options);select.value=target;label.hidden=isOfflineMode;
+    select.replaceChildren(...options);select.value=target;
+    FGMenuOrder.select(select,o=>!o.value||o.value==='pick-group'||o.label==='Player left');label.hidden=isOfflineMode;
     audience.hidden=!groups.has(target);
     audience.textContent=groups.has(target)?'Private group · You, '+recipients(target).map(playerName).join(', '):'';
     $('chat-input').placeholder=target?'Private message…':'Say hello to the table...';

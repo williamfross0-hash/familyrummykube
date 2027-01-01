@@ -28,12 +28,16 @@ function peekOpponents(sender){
   let roster='',winnerButton=null;
   function refreshReact(){
     const people=gameState?.status==='playing'?peekOpponents(myPlayerId):[];
-    if(winnerButton)winnerButton.textContent=winnerRoom()?'Winner':phrases[7];
+    if(winnerButton){
+      const label=winnerRoom()?'Winner':phrases[7];
+      if(winnerButton.textContent!==label)winnerButton.textContent=label;
+      FGMenuOrder.list(menu,menu.querySelectorAll(':scope > button'),b=>b.textContent);
+    }
     const key=JSON.stringify(people.map(p=>[p.id,p.name]));
     if(key!==roster){
       const saved=recipients.value;
       recipients.replaceChildren(new Option('All human opponents',''));
-      for(const p of people)recipients.add(new Option(p.name,p.id));
+      for(const p of FGMenuOrder.sorted(people,p=>p.name))recipients.add(new Option(p.name,p.id));
       if(people.some(p=>p.id===saved))recipients.value=saved;
       else if(saved&&menu.matches(':popover-open'))menu.hidePopover();
       roster=key;
@@ -188,8 +192,8 @@ function peekOpponents(sender){
       const select=document.createElement('select');select.setAttribute('aria-label','Vote for the next game');
       select.add(new Option('Choose a game…',''));
       allowed.forEach(id=>select.add(new Option(GAME_MODES[id].name+' ('+valid.filter(v=>v.value===id).length+')',id)));
-      select.value=mine||'';select.onchange=()=>{if(select.value)cast(select.value);};panel.append(select);
-    }else allowed.forEach(key=>{
+      select.value=mine||'';FGMenuOrder.select(select);select.onchange=()=>{if(select.value)cast(select.value);};panel.append(select);
+    }else FGMenuOrder.sorted(allowed,key=>choices[key]).forEach(key=>{
       const b=button(panel,choices[key]+' ('+valid.filter(v=>v.value===key).length+')',()=>cast(key));
       b.setAttribute('aria-pressed',String(mine===key));
     });

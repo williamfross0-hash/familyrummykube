@@ -1,33 +1,33 @@
 {
   "edition": "6.0 Development",
-  "verifiedFeatureBase": "699e6b53f168b659995b2c6ea4cca633a9e9aeb1",
+  "verifiedFeatureBase": "dfe54f6f85500559ec6b71461278565c73d8aad8",
   "gameRev": 803,
   "selectorEntries": 81,
   "pdfPages": 97,
   "files": {
     "Family-Games-Illustrated-Player-Guide.pdf": {
-      "bytes": 6684020,
-      "sha256": "8bc11dedfa114c7c56a97caf0a92c83ec877f124c34d1d97ab3d79adf5d81b51"
+      "bytes": 6897345,
+      "sha256": "8e11841e4b94df399e2aa6fa05e70d745c8da7227a9ab211487c1651cca9d4c2"
     },
     "README.md": {
       "bytes": 1238,
       "sha256": "d081a6b1eeb0ace7967d468c9c82460c1581a06828faf08c9ff0e6b55455902e"
     },
     "QUICK-START.md": {
-      "bytes": 3454,
-      "sha256": "fe86385308db119fa81aac7f874a511da510d8305249e5bcad1d60770811c159"
+      "bytes": 3504,
+      "sha256": "5237316d2f76a826b4ef40651325ee210b0b4196d9701224df0623793c61cc7c"
     },
     "FAQ.md": {
-      "bytes": 5108,
-      "sha256": "b9d5170a1f9b78bc571c0d579976e9dd6a84d9fcde5cff899bafd442a705bb45"
+      "bytes": 5219,
+      "sha256": "161c35031dfbe085c12ad091627d4fe2cd6e3c3f747e28b6dfcfe60b20a924cd"
     },
     "GAME-SELECTOR.md": {
-      "bytes": 2580,
-      "sha256": "026016e4e9c4bfa76a31d553a0108593f3cb2964b95e07fca961f0e184218882"
+      "bytes": 2698,
+      "sha256": "5c4a371bd574473e9a27b1d33a3dd75db26b627875d0a6a59ed58d6b620909ec"
     },
     "DOCUMENTATION-CHANGELOG.md": {
-      "bytes": 2580,
-      "sha256": "aaafd7feb52b5e6c706a3b02a6403cdd9e28818fa356c23e52d8821463aabe0e"
+      "bytes": 2710,
+      "sha256": "3acce56d3550301f53e79aab918cc954ffc4bb3e68800dc67631a59ef942e910"
     },
     "DRAG-CONTROLS.md": {
       "bytes": 9732,
@@ -42,20 +42,20 @@
       "sha256": "35dd500c7064b56fe433dc0b61fd180385404c1a7ce7469835da3353a6dc352d"
     },
     "family-tools.js": {
-      "bytes": 29437,
-      "sha256": "3716fccab03256bbe0732addd9a861b669abf9c64f7e6dd10edb8ac7cf826126"
+      "bytes": 29475,
+      "sha256": "42f6dd0d18ca8ae8595624d2f98b7134b20fb04669e0b1c7474ac94e6b051547"
     },
     "jigsaw-family.js": {
       "bytes": 6963,
       "sha256": "233947df5b125564554ee87e34387ca0dc2acbc205a1f6fa62a4178f3f89e4d7"
     },
     "unlock.js": {
-      "bytes": 29994,
-      "sha256": "84f2a354bad6bfcbdcd00abcc2cbfa865ccfeb9bd676471c97ecc06e6686af15"
+      "bytes": 30192,
+      "sha256": "3a889b78f54c4f0faccff3b730ca88ec42f41bfc2240eaec9457a764a8d0ff2e"
     },
     "index.html": {
-      "bytes": 3149,
-      "sha256": "d38331a04b5755b05af40da66902891b91cc7fc27efaffd68d4de93e274c613e"
+      "bytes": 3163,
+      "sha256": "3e2450c44e0445ff7f51e94f02d8664c4c66800c0664823edd9a79de9f438317"
     },
     "wander-face.js": {
       "bytes": 17883,
@@ -94,20 +94,60 @@
       "sha256": "f76ebf3475cc6649e8d2f47a4337050655bf6a14c384a09ca4b1bf82befe74d7"
     },
     "shop-studio.js": {
-      "bytes": 73322,
-      "sha256": "0a7a0941d02ff596e4b8ff7da7914fee0a6b869b97331e67c164a01bee8da244"
+      "bytes": 73565,
+      "sha256": "1b04dcea1b96bacfb50e070776782191e7a154cb93710738f942350e42273c9f"
     },
     "shop-studio.css": {
       "bytes": 39936,
       "sha256": "9d50c57d01b3e9d6a3159cbee9ba3c90e6718d995338492099925381e9fec6aa"
     },
     "table-social.js": {
-      "bytes": 11906,
-      "sha256": "cf18921d91df60465a414df4a694dd6452c2af261b7f0790675a8e5051feac9f"
+      "bytes": 12164,
+      "sha256": "77ded23411ce801f91bdc2cbc515f674dfa21dc72591ba6a2187efa2e0486d27"
     },
     "status-drag.js": {
       "bytes": 27348,
       "sha256": "f6913c4e522165dfdb24ee0c6b835317d043e9eefd48a3bad2cf62ea286bed39"
+    },
+    "menu-order.js": {
+      "bytes": 2783,
+      "sha256": "ffaccf44bac5a94e48a9854b50ffd9103eff5353c571de10c96ead1fafd0e0f4"
+    },
+    "board-shop.js": {
+      "bytes": 9489,
+      "sha256": "0b9a9513329558e9c184df28b7ff31c4ce548b0df36b89bd5e700d9a7ce986cb"
+    },
+    "private-chat.js": {
+      "bytes": 9809,
+      "sha256": "e8556199b4626dc5c5ae285dc3020906d89eff8bc0f65bd6857eda7bfd024eea"
+    },
+    "menu-themes.js": {
+      "bytes": 9647,
+      "sha256": "236047df56128a40f02a1a99f9af3e5f3f88c61ff58f5dc7269d5d1597283a5e"
+    },
+    "yahtzee.js": {
+      "bytes": 13536,
+      "sha256": "cfc36a33a02bef60b2ce2da1b1a96f8b53727ad96a6f164d65b8cf7ccd7c9b79"
+    },
+    "atelier.js": {
+      "bytes": 10386,
+      "sha256": "4029ee6434e31c9525b81ff28a1c08a5c2f549e578f09302b790de07464f4920"
+    },
+    "classics.js": {
+      "bytes": 8667,
+      "sha256": "57ef33a18af585d1ba81ae9502b029f2da68e7d991944184f36470bae377e218"
+    },
+    "edition-render.js": {
+      "bytes": 21405,
+      "sha256": "2be6369294ec669e2906a8e35f91855d899cebb3927d8a5017d7e6e7260e95eb"
+    },
+    "craps.js": {
+      "bytes": 17201,
+      "sha256": "8e8040f628d58ca68345ec52b342ceaab7cb6d3852428df94cabafff4a45ce44"
+    },
+    "shop-preview.js": {
+      "bytes": 8319,
+      "sha256": "0042ce0711d3df428afd5adb375d1751549e90f43a78780711c79183629651ff"
     }
   }
 }

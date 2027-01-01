@@ -49,7 +49,7 @@
  }
  function paint(){
   const chosen=selected(wallet).id;grid.replaceChildren();
-  const order=[...themes].sort((a,b)=>Number(owned(wallet,b.id))-Number(owned(wallet,a.id)));
+  const order=FGMenuOrder.sorted(themes,theme=>theme.name);
   for(const t of order){
    const active=t.id===chosen,has=owned(wallet,t.id);
    const row=make('div','fg-menu-offer');row.append(swatch(t));const info=make('div');info.append(make('strong','',t.name),make('small','',active?'Equipped':has?'Owned':'Free'));
