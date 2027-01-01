@@ -17,11 +17,30 @@
   };
   const modes=new Set(['classic','twist','tournament','megawrap']);
   const tileGame=()=>gameState&&modes.has(gameState.mode);
+  const ownRack=()=>tileGame()&&gameState.status==='playing'?
+    gameState.players.find(player=>player.id===myPlayerId)?.rack:null;
+  const canArrangeRack=()=>Array.isArray(ownRack());
   const active=()=>tileGame()&&gameState.status==='playing'&&!gameState.tableWait&&
     !isHostDisconnected&&gameState.players[gameState.turnIndex]?.id===myPlayerId;
   const tabletop=$('tabletop-area'),board=$('board-sets-container'),rack=$('player-rack'),
     rackArea=$('rack-area');
   if(!tabletop||!board||!rack)return;
+  const rackGuide=document.createElement('p');
+  rackGuide.id='tile-rack-gesture-guide';
+  rackGuide.hidden=true;
+  rackGuide.textContent='A short click selects a single tile. Multiple single tiles can be selected allowing them to be dragged as a group, whether a valid set or not, by long clicking a selected tile. Groups and runs can be dragged by long clicking on one of the sets tiles.';
+  rack.before(rackGuide);
+  const desktopRack=matchMedia('(min-width:1024px) and (min-height:768px)');
+  function updateGuideRoom(){
+    const style=getComputedStyle(rackGuide);
+    const height=rackGuide.hidden?0:rackGuide.offsetHeight+
+      parseFloat(style.marginTop)+parseFloat(style.marginBottom);
+    const room=height+'px';
+    if(rackArea.style.getPropertyValue('--rack-guide-room')===room)return;
+    rackArea.style.setProperty('--rack-guide-room',room);
+    if(desktopRack.matches&&tileGame()&&gameState.status==='playing')fitTabletopCards();
+  }
+  new ResizeObserver(updateGuideRoom).observe(rackGuide);
   // A token protects a delayed group message from applying in a later turn.
   const save=saveTurnSnapshot,restore=restoreTurnSnapshot,sanitize=sanitizeStateForPlayer;
   function renewToken(){if(isHost&&tileGame())gameState.tilePlacementToken=crypto.randomUUID();}
@@ -160,34 +179,38 @@
 
   board.setAttribute('role','region');
   board.setAttribute('aria-description','Drag any unselected table tile to reposition its set. Select a tile first to move it individually. Select one or more rack tiles, then press Enter or Space here to start a set.');
-  rack.setAttribute('aria-description','Tap tiles to select them. Drag anywhere along the rack to keep a tile there, drop on open tabletop space, or insert between tiles in a group. Hold to select a group. Return original tabletop tiles before ending the turn.');
+  rack.setAttribute('aria-description','Select and arrange your rack at any time. Drawn tiles fill the first empty space from the left. On your turn, drop tiles on open tabletop space or insert them in a group.');
   let chosen=[], key=null, drag=null, gesture=null, blocked=null, blockUntil=0;
   const turnKey=()=>active() ? [gameState.code,gameState.tileRoundId,gameState.tilePlacementToken,gameState.turnIndex].join('|') : null;
+  const rackKey=()=>canArrangeRack()?JSON.stringify([gameState.code,gameState.tileRoundId,gameState.mode,myPlayerId]):null;
+  let selectionRackKey=null;
   function clearSelection(){chosen=[];selectedTile=null;}
   function reconcile(){
-    const now=turnKey();
-    if(!now||now!==key){clearSelection();key=now;}
+    const scope=rackKey(),now=turnKey();
+    if(!scope||scope!==selectionRackKey){clearSelection();selectionRackKey=scope;}
+    if(now!==key&&selectedTile?.source==='board')clearSelection();
+    key=now;
     if(selectedTile?.source==='board'&&selectedTile.tileIds){
       if(!selectedTile.tileIds.every((id,i)=>gameState.board.find(set=>set.uid===selectedTile.sourceSetUids[i])?.tiles.some(t=>t.id===id)))clearSelection();
     }
-    if(!selectedTile||selectedTile.source!=='rack')chosen=[];
     if(chosen.length){
-      const ids=new Set(gameState.players[gameState.turnIndex].rack.map(t=>t.id));
+      const ids=new Set((ownRack()||[]).map(t=>t.id));
       chosen=chosen.filter(id=>ids.has(id));
-      selectedTile=chosen.length?{source:'rack',tileId:chosen[0]}:null;
+      selectedTile=now&&chosen.length?{source:'rack',tileId:chosen[0]}:null;
     }
   }
   function payloadFrom(tile){
-    if(!tile?.dataset.piece||!tile.draggable)return null;
+    if(!tile?.dataset.piece)return null;
     const raw=tile.dataset.piece;
-    if(rack.contains(tile))return {source:'rack',tileId:raw};
-    if(board.contains(tile)){
+    if(rack.contains(tile))return canArrangeRack()&&ownRack().some(t=>t.id===raw)?{source:'rack',tileId:raw}:null;
+    if(tile.draggable&&board.contains(tile)){
       const slash=raw.indexOf('/');
       if(slash>=0)return {source:'board',setUid:Number(raw.slice(0,slash)),tileId:raw.slice(slash+1)};
     }
     return null;
   }
   let sortKind=null;
+  let sortRequested=false;
   const sortedSets=new Map();
   // Undo Turn restores the host's turn-start rack, not the client's visual
   // ordering. Save the complete rack as displayed before the first placement.
@@ -199,15 +222,18 @@
   // Rack coordinates belong to this browser and player. They never enter
   // the public layout or the network action.
   let spatialScope=null, rackPositions=new Map(), pendingRackDrop=null;
-  let pendingRackTurn=null;
+  let pendingRackTurn=null, previousRack=null;
+  const pendingDrawIds=new Set();
   const spatialKey='family-games-rack-layout';
   function syncRackScope(){
-    if(!tileGame()||gameState.status!=='playing'||!gameState.tileRoundId||!myPlayerId)return false;
-    const scope=JSON.stringify([gameState.code,gameState.tileRoundId,gameState.mode,myPlayerId]);
+    const scope=rackKey();
+    if(!scope||!gameState.tileRoundId)return false;
     if(scope!==spatialScope){
       spatialScope=scope;
       rackPositions=new Map();
       pendingRackDrop=null;
+      previousRack=null;pendingDrawIds.clear();
+      sortKind=null;sortRequested=false;sortedSets.clear();
       try{
         const saved=JSON.parse(sessionStorage.getItem(spatialKey));
         if(saved?.scope===scope)rackPositions=new Map(saved.positions);
@@ -263,7 +289,7 @@
   }
   function applyRackPositions(record=false){
     clearRackOffsets();
-    if(!tileGame()||(!rackPositions.size&&!pendingRackDrop)||sortKind)return;
+    if(!tileGame()||(!rackPositions.size&&!pendingRackDrop&&!pendingDrawIds.size))return;
     const g=rackGeometry(rackView());
     if(!g?.rows.length)return;
     const priority=new Set(pendingRackDrop?.keys()||[]);
@@ -271,8 +297,10 @@
       (priority.has(b.id)?2:rackPositions.has(b.id)?1:0)-(priority.has(a.id)?2:rackPositions.has(a.id)?1:0));
     const occupied=g.rows.map(()=>[]);
     const placements=new Map();
+    let extraRow=false;
     for(const tile of tiles){
-      const preferred=pendingRackDrop?.get(tile.id)||rackPositions.get(tile.id)||
+      const drawn=pendingDrawIds.has(tile.id);
+      const preferred=pendingRackDrop?.get(tile.id)||(drawn?{x:0,row:0}:rackPositions.get(tile.id))||
         rackCoordinate(tile.x,g.rows.findIndex(y=>Math.abs(y-tile.y)<5),tile.width,g);
       const desired=g.left+preferred.x*Math.max(0,g.right-g.left-tile.width);
       const desiredRow=clamp(preferred.row,0,g.rows.length-1);
@@ -281,7 +309,7 @@
         let start=g.left;
         for(const next of [...intervals,{left:g.right,right:g.right}]){
           const end=next.left-tile.width;
-          if(start<=end){
+          if(start<=end+0.05){
             const x=clamp(desired,start,end);
             const score=Math.abs(row-desiredRow)*(g.right-g.left+1)+Math.abs(x-desired);
             if(!best||score<best.score)best={x,row,score};
@@ -289,9 +317,16 @@
           start=next.right;
         }
       });
-      // In a densely packed rack at a new viewport size, keep the ordinary
-      // rack visible if the old freeform arrangement cannot fit.
-      if(!best)return;
+      if(!best){
+        if(tile.width>g.right-g.left+0.05)return;
+        // Preserve pinned tiles when the remaining spaces are too narrow.
+        // The same rack rail can expose a row beyond the natural flex wrap.
+        const step=g.rows.length>1?g.rows[1]-g.rows[0]:tile.height+2;
+        best={x:g.left,row:g.rows.length};
+        g.rows.push(g.rows.at(-1)+step);
+        occupied.push([]);
+        extraRow=true;
+      }
       const intervals=occupied[best.row];
       intervals.push({left:best.x,right:best.x+tile.width});
       intervals.sort((a,b)=>a.left-b.left);
@@ -302,10 +337,18 @@
       const scale=g.zoom/tile.scale;
       tile.node.style.setProperty('--rack-shift-x',(x-tile.x)*scale+'px');
       tile.node.style.setProperty('--rack-shift-y',(g.rows[row]-tile.y)*scale+'px');
-      if(record&&(!rackPositions.has(tile.id)||pendingRackDrop)){
+      if(record&&(!rackPositions.has(tile.id)||pendingRackDrop||pendingDrawIds.has(tile.id))){
         rackPositions.set(tile.id,rackCoordinate(x,row,tile.width,g));
+        pendingDrawIds.delete(tile.id);
         changed=true;
       }
+    }
+    if(extraRow&&rack.scrollHeight>rack.clientHeight+1){
+      const area=rackArea.getBoundingClientRect(),scale=rackArea.currentCSSZoom||1;
+      rackArea.style.setProperty('--tray-height',area.height/scale+'px');
+      rackArea.style.setProperty('--row-window',g.bounds.height/g.zoom+'px');
+      rackArea.dataset.rows='scroll';
+      showRackRail(rack.scrollTop);
     }
     if(changed)persistRackPositions();
   }
@@ -376,7 +419,7 @@
   }
   for(const [id,kind] of [['btn-sort-runs','run'],['btn-sort-groups','group']]){
     $(id)?.addEventListener('click',()=>{
-      sortKind=kind;
+      sortKind=kind;sortRequested=true;
       rackPositions.clear();
       pendingRackDrop=null;
       persistRackPositions();
@@ -385,9 +428,9 @@
     },true);
   }
   function layoutSortedRack(){
+    if(!tileGame()){sortKind=null;sortRequested=false;sortedSets.clear();return;}
+    if(!sortRequested)return;
     sortedSets.clear();
-    if(!tileGame()){sortKind=null;return;}
-    if(!sortKind)return;
     const player=gameState.players.find(p=>p.id===myPlayerId);
     if(!Array.isArray(player?.rack))return;
     const nodes=[...rack.querySelectorAll('.rummy-tile[data-piece]')];
@@ -457,28 +500,37 @@
     const placed=new Set(gameState.turnPlacedTileIds);
     return set?set.tiles.filter(t=>placed.has(t.id)).map(t=>t.id):[];
   }
-  function adjacentRackGroup(p){
-    if(p.source!=='rack')return null;
-    const nodes=spatiallyOrderedRack(),index=nodes.findIndex(n=>n.dataset.piece===p.tileId);
+  function adjacentRackSet(id){
+    const nodes=spatiallyOrderedRack();
+    const index=nodes.findIndex(node=>node.dataset.piece===id);
     if(index<0)return null;
-    const player=gameState.players[gameState.turnIndex];
-    const byId=new Map(player.rack.map(t=>[t.id,t]));
-    const tile=byId.get(p.tileId),r=nodes[index].getBoundingClientRect();
-    if(!tile||tile.jokerType||!Number.isFinite(tile.number)||!r.width||!r.height)return null;
-    const same=(i)=>{
-      const n=nodes[i],t=byId.get(n?.dataset.piece);
-      if(!n||!t||t.jokerType||t.number!==tile.number)return false;
-      const b=n.getBoundingClientRect();
-      return b.width>0&&b.height>0&&Math.abs((r.top+r.height/2)-(b.top+b.height/2))<Math.min(r.height,b.height)/2&&
-        Math.abs(r.left-b.left)<=Math.abs(i-index)*(Math.max(r.width,b.width)+6);
+    const bounds=nodes.map(node=>node.getBoundingClientRect());
+    const belongs=(a,b)=>{
+      const left=bounds[a],right=bounds[b];
+      return Math.abs(left.top-right.top)<Math.min(left.height,right.height)/2&&
+        right.left-left.right<=Math.max(6,left.width*.14);
     };
-    let first=index,last=index;
-    while(first>0&&same(first-1))first--;
-    while(last+1<nodes.length&&same(last+1))last++;
-    return last>first?nodes.slice(first,last+1).map(n=>n.dataset.piece):null;
+    let start=index,end=index;
+    while(start>0&&belongs(start-1,start))start--;
+    while(end+1<nodes.length&&belongs(end,end+1))end++;
+    const byId=new Map((ownRack()||[]).map(tile=>[tile.id,tile]));
+    const line=nodes.slice(start,end+1).map(node=>byId.get(node.dataset.piece));
+    const chosenIndex=index-start;
+    for(let size=line.length;size>=3;size--){
+      for(let first=Math.max(0,chosenIndex-size+1);first<=Math.min(chosenIndex,line.length-size);first++){
+        const candidate=line.slice(first,first+size);
+        if(candidate.every(Boolean)&&validateSet(candidate,gameState.mode).valid)
+          return candidate.map(tile=>tile.id);
+      }
+    }
+    return null;
   }
   function holdSet(p){
-    if(p.source==='rack')return adjacentRackGroup(p)||sortedSets.get(p.tileId);
+    if(p.source==='rack'){
+      const visible=new Set((ownRack()||[]).map(tile=>tile.id));
+      const sorted=sortedSets.get(p.tileId);
+      return sorted?.every(id=>visible.has(id))?sorted:adjacentRackSet(p.tileId);
+    }
     const ids=gameState.board.find(s=>s.uid===p.setUid)?.tiles.map(t=>t.id)||[];
     return ids.length>1&&ids.includes(p.tileId)?ids:null;
   }
@@ -490,12 +542,11 @@
     return ids?{...p,tileIds:[...ids]}:p;
   }
   function select(p){
-    if(!active()||!p)return;
+    if(!p||(p.source==='rack'?!canArrangeRack():!active()))return;
     reconcile();
     if(p.source==='rack'){
-      if(selectedTile?.source!=='rack')chosen=[];
       chosen=chosen.includes(p.tileId)?chosen.filter(id=>id!==p.tileId):[...chosen,p.tileId];
-      selectedTile=chosen.length?{source:'rack',tileId:chosen[0]}:null;
+      selectedTile=active()&&chosen.length?{source:'rack',tileId:chosen[0]}:null;
     }else{
       chosen=[];
       const previous=selectedTile?.source==='board'?selectedTile:null;
@@ -531,14 +582,15 @@
     return {x:clamp((x-(anchor?.x||0)+(anchor?.halfWidth||0))/innerWidth),
       y:clamp((y-(anchor?.y||0)+(anchor?.halfHeight||0))/innerHeight)};
   }
-  function destination(el,x,y,p,anchor=null){
+  function destination(el,x,y,p,anchor=null,allowedTurn=turnKey()){
     if(!el||!p)return null;
     if(rack.contains(el)||rackArea?.contains(el)){
+      if(p.source!=='rack'&&(!allowedTurn||allowedTurn!==turnKey()))return null;
       if(el.closest('button')&&!el.closest('.rummy-tile'))return null;
-      return {type:'return_to_rack',beforeId:beforeTile(rack,p,x,y),
+      return {type:'return_to_rack',beforeId:p.source==='board'?beforeTile(rack,p,x,y):null,
         rackPoint:{x:x-(anchor?.x||0),y:y-(anchor?.y||0)}};
     }
-    if(!tabletop.contains(el)||$('table-seats')?.contains(el)||$('castle-table')?.contains(el))return null;
+    if(!allowedTurn||allowedTurn!==turnKey()||!tabletop.contains(el)||$('table-seats')?.contains(el)||$('castle-table')?.contains(el))return null;
     if(board.contains(el)){
       const box=el.closest('#board-sets-container > div');
       const tiles=[...box?.querySelectorAll('.rummy-tile[data-piece]')||[]];
@@ -558,10 +610,24 @@
     return {type:'new_set',point:pointAt(x,y,anchor)};
   }
   function place(p,target){
-    if(!active()||!p||!target)return;
+    if(!p||!target)return;
     const kind={new_set:'table',move_to_set:'set',return_to_rack:'rack'}[target.type];
     if(!kind)return;
     const ids=p.tileIds?.length?p.tileIds:[p.tileId];
+    if(p.source==='rack'&&kind==='rack'){
+      if(!canArrangeRack()||!ids.every(id=>ownRack().some(tile=>tile.id===id)))return;
+      sortKind=null;sortedSets.clear();
+      if(rackUndo)rackUndo.pinned=null;
+      arrangeRackDrop(ids,target.rackPoint);
+      if(pendingRackDrop)applyRackPositions(true);
+      pendingRackDrop=null;
+      clearSelection();
+      maintainUndoRackOrder();
+      paintSelection();
+      return;
+    }
+    if(!active())return;
+    // A tabletop edit continues through the host's turn and ownership checks.
     const rackOrder=kind==='rack'?spatiallyOrderedRack().map(n=>n.dataset.piece):undefined;
     // A manual drop switches the rack back to its explicit visual order.
     if(kind==='rack'){
@@ -601,42 +667,46 @@
     return group;
   }
   function cleanDrag(){drag?.ghost?.remove();drag=null;clearHighlight();}
+  function canContinue(input){
+    if(input.payload.source!=='rack')return !!input.turn&&input.turn===turnKey();
+    const visible=ownRack();
+    return !!visible&&input.scope===rackKey()&&
+      (input.payload.tileIds||[input.payload.tileId]).every(id=>visible.some(t=>t.id===id));
+  }
   document.addEventListener('dragstart',e=>{
-    if(!active())return;
     reconcile();
     const tile=e.target.closest('.rummy-tile[data-piece]'),p=payloadFrom(tile);
-    if(!p)return;
+    if(!p||p.source==='board'&&!active())return;
     if (gesture) { e.preventDefault(); return; }
     const payload=gesture?.held ? gesture.payload : selectionPayload(p);
     cleanTouch();cleanDrag();
-    drag={payload,key:turnKey(),ghost:null,anchor:anchorFor(tile,payload,e)};
-    e.dataTransfer.setData('text/plain',p.tileId);e.dataTransfer.effectAllowed='move';
+    drag={payload,scope:rackKey(),turn:turnKey(),ghost:null,anchor:anchorFor(tile,payload,e)};
+    e.dataTransfer.setData('text/plain','tile-layout');e.dataTransfer.effectAllowed='move';
     if(drag.payload.tileIds?.length>1){
       const g=ghostFor(tile,drag.payload);g.style.left='-10000px';g.style.top='0';document.body.appendChild(g);
       drag.ghost=g;e.dataTransfer.setDragImage(g,15,15);
     }
   },true);
   document.addEventListener('dragover',e=>{
-    if(!active()||!drag||drag.key!==turnKey())return;
-    const d=destination(e.target,e.clientX,e.clientY,drag.payload,drag.anchor);
+    if(!drag||!canContinue(drag))return;
+    const d=destination(e.target,e.clientX,e.clientY,drag.payload,drag.anchor,drag.turn);
     highlight(e.target,d);
     if(!d)return;e.preventDefault();e.dataTransfer.dropEffect='move';
   },true);
   document.addEventListener('drop',e=>{
     if(!drag)return;
-    const d=active()&&drag.key===turnKey()?destination(e.target,e.clientX,e.clientY,drag.payload,drag.anchor):null,p=drag.payload;
+    const d=canContinue(drag)?destination(e.target,e.clientX,e.clientY,drag.payload,drag.anchor,drag.turn):null,p=drag.payload;
     e.preventDefault();e.stopImmediatePropagation();cleanDrag();if(d)place(p,d);
   },true);
   document.addEventListener('dragend',cleanDrag,true);
   document.addEventListener('click',e=>{
-    if(!active())return;
     const tile=e.target.closest('.rummy-tile[data-piece]'),p=payloadFrom(tile);
-    if(p){
+    if(p&&(p.source==='rack'||active())){
       e.preventDefault();e.stopImmediatePropagation();
       if(performance.now()<blockUntil&&blocked===tile.dataset.piece)return;
       select(p);return;
     }
-    if(!selectedTile)return;
+    if(!active()||!selectedTile)return;
     const sel=selectionPayload(selectedTile);
     // Existing accessible plus buttons place the full selection as well.
     const plus=e.target.closest('button');
@@ -650,6 +720,12 @@
       e.preventDefault();e.stopImmediatePropagation();place(sel,d);
     }
   },true);
+  rack.addEventListener('keydown',e=>{
+    if(!canArrangeRack()||e.repeat||!['Enter',' '].includes(e.key))return;
+    const tile=e.target.closest('.rummy-tile[data-piece]'),p=payloadFrom(tile);
+    if(!p)return;
+    e.preventDefault();e.stopImmediatePropagation();select(p);
+  },true);
   board.addEventListener('keydown',e=>{
     if(e.target!==board||e.repeat||!['Enter',' '].includes(e.key)||!active()||!selectedTile)return;
     e.preventDefault();const bounds=board.getBoundingClientRect();place(selectionPayload(selectedTile),{type:'new_set',point:pointAt(bounds.left+bounds.width/2,bounds.top+bounds.height/2)});
@@ -658,8 +734,7 @@
   function paintSelection(){
     const mine=active();
     board.classList.toggle('direct-placement-select',!!(mine&&selectedTile));
-    if(!mine)return;
-    const tableSelection=selectedTile?.source==='board'?selectedTile:null;
+    const tableSelection=mine&&selectedTile?.source==='board'?selectedTile:null;
     const tableIds=new Set(tableSelection?.tileIds||(tableSelection?[tableSelection.tileId]:[]));
     const order=new Map(chosen.map((id,i)=>[id,String(i+1)]));
     for(const tile of rack.querySelectorAll('.rummy-tile[data-piece]')){
@@ -670,6 +745,7 @@
       if(number)tile.dataset.selectionOrder=number;
       else delete tile.dataset.selectionOrder;
     }
+    if(!mine)return;
     for(const tile of board.querySelectorAll('.rummy-tile[data-piece]')){
       const picked=tableIds.size>0 && tableIds.has(payloadFrom(tile)?.tileId);
       if(tile.classList.contains('selected')===picked)continue;
@@ -732,6 +808,14 @@
   let rowStep = 0;
   rail.firstElementChild.onclick = () => rack.scrollBy(0,-rowStep);
   rail.lastElementChild.onclick = () => rack.scrollBy(0,rowStep);
+  function showRackRail(oldTop){
+    const height=rack.getBoundingClientRect().height;
+    rackArea.style.setProperty('--rail-height',height/(rackArea.currentCSSZoom||1)+'px');
+    rail.hidden=false;
+    thumb.max=rack.scrollHeight-rack.clientHeight;
+    rack.scrollTop=oldTop;
+    thumb.value=rack.scrollTop;
+  }
 
   function arrangeRack(oldTop) {
     const tile = rack.querySelector('.rummy-tile');
@@ -768,11 +852,7 @@
     }
     if (rack.scrollHeight > rack.clientHeight + 1) {
       rackArea.dataset.rows = 'scroll';
-      rackArea.style.setProperty('--rail-height', bounds(rack).height / scale + 'px');
-      rail.hidden = false;
-      thumb.max = rack.scrollHeight - rack.clientHeight;
-      rack.scrollTop = oldTop;
-      thumb.value = rack.scrollTop;
+      showRackRail(oldTop);
     }
   }
   const fitBeforePositioning = fitTabletopCards;
@@ -781,6 +861,7 @@
     const top = rack.scrollTop;
     rail.hidden = true;
     delete rackArea.dataset.rows;
+    if(tileGame())rack.style.setProperty('--normal-rack-end',getComputedStyle(rack).paddingRight);
     if (tileGame() && rack.childElementCount > 14) rack.dataset.measuring = '';
     fitBeforePositioning();
     delete rack.dataset.measuring;
@@ -797,7 +878,7 @@
       halfWidth:rect.width/2,halfHeight:rect.height/2};
   }
   document.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||!active())return;
+    if(!e.isPrimary||e.button!==0||!canArrangeRack())return;
     let tile=e.target.closest('.rummy-tile[data-piece]');
     // The deal layer temporarily removes hit testing from incoming rack
     // tiles. Honor a press in the actual rack slot and settle that tile.
@@ -809,31 +890,33 @@
       if(tile&&!window.FGDealMotion?.finishRackArrival(tile))return;
     }
     const p=payloadFrom(tile);
-    if(!p)return;
+    if(!p||p.source==='board'&&!active())return;
     reconcile();cleanTouch();blocked=null;blockUntil=0;
     const selected=selectionPayload(p);
-    const manual=selectedTile?.source===p.source&&(chosen.includes(p.tileId)||selectedTile.tileIds?.includes(p.tileId)||selectedTile.tileId===p.tileId);
-    const adjacent=p.source==='rack'&&!manual?adjacentRackGroup(p):null;
+    const manual=p.source==='rack'?chosen.includes(p.tileId):
+      selectedTile?.source==='board'&&(selectedTile.tileIds?.includes(p.tileId)||selectedTile.tileId===p.tileId);
     const sourceSet=p.source==='board'?gameState.board.find(s=>s.uid===p.setUid):null;
     const group=sourceSet?.tiles.map(t=>t.id);
     const payload=group&&!manual?{...p,tileIds:group,sourceSetUids:group.map(()=>p.setUid),whole:true}:selected;
-    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,tile,payload,single:p,key:turnKey(),ghost:null};
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,tile,payload,single:p,scope:rackKey(),turn:turnKey(),ghost:null};
     gesture.anchor=anchorFor(tile,payload,e);
     tile.classList.add('direct-tile-pressed');
-    const set=manual?(selected.tileIds||[p.tileId]):adjacent||holdSet(p);
-    if(set?.length>1){
-      const press=gesture;
-      press.holdTimer=setTimeout(()=>{
-        if(gesture!==press||press.key!==turnKey())return;
-        chosen=p.source==='rack'?[...set]:[];
-        selectedTile=p.source==='rack'?p:{...p,tileIds:[...set],sourceSetUids:selected.sourceSetUids||set.map(()=>p.setUid)};
-        press.payload=selectionPayload(p);
-        press.payload.whole=!!group&&group.length===set.length&&group.every((id,i)=>id===set[i]);
-        press.anchor=anchorFor(tile,press.payload,e);
-        press.held=true;press.keepSelection=!!adjacent||!!group;
-        paintSelection();
-      },500);
-    }
+    const press=gesture;
+    press.holdTimer=setTimeout(()=>{
+      if(gesture!==press||!canContinue(press))return;
+      // Explicit multi-selection takes priority, including a draft that
+      // is not a legal meld. One selected tile still finds its natural set.
+      const set=selected.tileIds?.length>1?selected.tileIds:holdSet(p);
+      if(!set||set.length<2)return;
+      chosen=p.source==='rack'?[...set]:[];
+      selectedTile=p.source==='rack'?(active()?p:null):{...p,tileIds:[...set],sourceSetUids:selected.tileIds?.length>1?
+        selected.sourceSetUids:set.map(()=>p.setUid)};
+      press.payload=selectionPayload(p);
+      press.payload.whole=!!group&&group.length===set.length&&group.every((id,i)=>id===set[i]);
+      press.anchor=anchorFor(tile,press.payload,e);
+      press.held=true;
+      paintSelection();
+    },500);
     e.preventDefault();
   },true);
   document.addEventListener('contextmenu',e=>{
@@ -841,34 +924,37 @@
   },true);
   document.addEventListener('pointermove',e=>{
     if(!gesture||gesture.id!==e.pointerId)return;
-    if(!active()||gesture.key!==turnKey()){cleanTouch();return;}
+    if(!canContinue(gesture)){cleanTouch();return;}
     if(!gesture.ghost&&Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<(e.pointerType==='mouse'?5:8))return;
     clearTimeout(gesture.holdTimer);
     if(!gesture.ghost){
-      try{gesture.tile.setPointerCapture(e.pointerId)}catch{}
-      const g=ghostFor(gesture.tile,gesture.payload);
+      const surface=gesture.payload.source==='rack'?rack:board;
+      try{surface.setPointerCapture(e.pointerId)}catch{}
+      const source=gesture.tile.isConnected?gesture.tile:
+        rackView().find(node=>node.dataset.piece===gesture.payload.tileId);
+      if(!source){cleanTouch();return;}
+      const g=ghostFor(source,gesture.payload);
       g.style.transform='translate(-'+gesture.anchor.x+'px,-'+gesture.anchor.y+'px)';
       document.body.appendChild(g);gesture.ghost=g;
     }
     e.preventDefault();
     gesture.ghost.style.left=e.clientX+'px';gesture.ghost.style.top=e.clientY+'px';
     const el=document.elementFromPoint(e.clientX,e.clientY);
-    highlight(el,destination(el,e.clientX,e.clientY,gesture.payload,gesture.anchor));
+    highlight(el,destination(el,e.clientX,e.clientY,gesture.payload,gesture.anchor,gesture.turn));
   },{capture:true,passive:false});
   document.addEventListener('pointerup',e=>{
     if(!gesture||gesture.id!==e.pointerId)return;
-    const {ghost,payload,tile,single,held,keepSelection,anchor,key:gkey}=gesture;
+    const {ghost,payload,tile,single,held,anchor,turn}=gesture;
     const el=document.elementFromPoint(e.clientX,e.clientY);
-    const valid=active()&&gkey===turnKey(),d=ghost&&valid?destination(el,e.clientX,e.clientY,payload,anchor):null;
+    const valid=canContinue(gesture),d=ghost&&valid?destination(el,e.clientX,e.clientY,payload,anchor,turn):null;
     cleanTouch();blocked=tile.dataset.piece;blockUntil=performance.now()+350;e.preventDefault();
     if(ghost){if(d)place(payload,d);}
-    else if(valid&&held){if(!keepSelection)clearSelection();paintSelection();}
-    else if(valid)select(single);
+    else if(valid&&!held)select(single);
   },true);
   document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)cleanTouch();},true);
   window.addEventListener('blur',cleanTouch);
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&active()&&selectedTile){clearSelection();paintSelection();}
+    if(e.key==='Escape'&&canArrangeRack()&&(selectedTile||chosen.length)){clearSelection();paintSelection();}
   },true);
   const roster=$('table-seats');
   let dockedSeat=null;
@@ -952,21 +1038,49 @@
   }
   const render=renderGameTable;
   renderGameTable=function(...args){
+    rackGuide.hidden=!tileGame()||gameState.status!=='playing';
     reconcile();
-    const result=render.apply(this,args);
     const currentRack=syncRackScope();
+    const currentIds=new Set((ownRack()||[]).map(tile=>tile.id));
+    const newDraws=new Set();
+    if(currentRack&&previousRack){
+      for(const id of currentIds){
+        if(!previousRack.ids.has(id)&&!previousRack.board.has(id)&&!pendingRackDrop?.has(id))
+          newDraws.add(id);
+      }
+      if(newDraws.size&&!rackPositions.size)rememberRackPositions();
+      for(const id of newDraws)pendingDrawIds.add(id);
+      for(const id of pendingDrawIds)if(!currentIds.has(id))pendingDrawIds.delete(id);
+    }
+    const result=render.apply(this,args);
     layoutSortedRack();
     locateSets();
     if(currentRack){
       // Wait for every returned tile to be present in the rendered rack.
-      const ids=new Set(rackView().map(node=>node.dataset.piece));
+      const nodes=rackView(),ids=new Set(nodes.map(node=>node.dataset.piece));
+      for(const node of nodes){
+        if(!currentIds.has(node.dataset.piece))continue;
+        node.draggable=true;
+        node.tabIndex=0;
+        node.setAttribute('role','button');
+        if(!node.hasAttribute('aria-pressed'))node.setAttribute('aria-pressed','false');
+      }
       const drop=pendingRackTurn===turnKey()?pendingRackDrop:null;
       pendingRackDrop=drop;
       if(drop&&![...drop.keys()].every(id=>ids.has(id)))pendingRackDrop=null;
+      if(sortRequested){
+        rememberRackPositions();
+        persistRackPositions();
+        sortRequested=false;
+      }
       maintainUndoRackOrder();
       applyRackPositions(true);
       pendingRackDrop=drop&&!pendingRackDrop?drop:null;
-    }else maintainUndoRackOrder();
+      previousRack={ids:currentIds,board:new Set(gameState.board.flatMap(set=>set.tiles.map(tile=>tile.id)))};
+    }else{
+      previousRack=null;
+      maintainUndoRackOrder();
+    }
     updateTurnLabel();
     dockLocalSeat();
     board.tabIndex=active()?0:-1;

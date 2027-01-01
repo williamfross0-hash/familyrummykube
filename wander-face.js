@@ -160,7 +160,7 @@
   const reduced=root.matchMedia('(prefers-reduced-motion: reduce)');
   const records=new Map(),atlasCache=new Map(),observed=new WeakSet();
   const world=newWorld(hash(String(Date.now())));
-  let stateDirty=true,frameId=0,scope='';
+  let stateDirty=true,frameId=0,scope='',hasActors=false;
   const previousPaint=paintFace;
   paintFace=function(card,item){
     // A freshly faced card is the only source of rank-art identity.
@@ -200,12 +200,15 @@
     return table;
   }
   const topModal=()=>[...document.querySelectorAll('dialog:modal')].at(-1);
-  function displayable(r){
-    if(document.hidden||reduced.matches||!r.visible||!r.table)return false;
+  function visibleCards(cards){
+    if(cards.length<2||document.hidden||reduced.matches)return [];
+    const visible=cards.filter(r=>r.visible&&r.table&&!r.card.matches(physicalBack));
+    if(!visible.length)return visible;
+    // The same overlays apply to the whole synchronous paint pass.
     const modal=topModal();
-    if(modal)return modal.contains(r.card);
+    if(modal)return visible.filter(r=>modal.contains(r.card));
     const shop=document.getElementById('modal-shop');
-    return !shop||shop.hidden||shop.classList.contains('hidden')||!shop.offsetWidth;
+    return !shop||shop.hidden||shop.classList.contains('hidden')||!shop.offsetWidth?visible:[];
   }
   function keepAtlas(art){
     let item=atlasCache.get(art.asset);
@@ -317,6 +320,14 @@
     frameId=0;
     if(stateDirty){
       stateDirty=false;current=refresh(now);
+      // Some face-up combinations have only native/local artwork. Keep
+      // their registration, but never run a wandering world with no source.
+      hasActors=current.some(r=>r.activeSource);
+      if(!hasActors){
+        sizes.clear();
+        for(const r of current)clearPaint(r);
+        return;
+      }
       sizes=new Map(current.map(r=>{
         const rect=r.card.getBoundingClientRect();
         // Measure the source card in its actual layout. Shop uses a larger
@@ -327,7 +338,7 @@
         return [r.id,{width:rect.width,height:rect.height*.72,scale}];
       }));
     }
-    const visible=current.length>1?current.filter(r=>displayable(r)&&!r.card.matches(physicalBack)):[];
+    const visible=visibleCards(current);
     if(!visible.length){
       for(const r of current)clearPaint(r);
       return;
@@ -344,7 +355,7 @@
     }
     wake();
   }
-  function wake(){if(!frameId&&!document.hidden)frameId=requestAnimationFrame(tick);}
+  function wake(){if(!frameId&&!document.hidden&&(stateDirty||hasActors))frameId=requestAnimationFrame(tick);}
   let scheduled=false;
   new MutationObserver(rows=>{
     if(rows.some(row=>row.target.nodeName!=='CANVAS'&&

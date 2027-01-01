@@ -26,3 +26,7 @@ Explained the rack-slot grab during dealing, placement on open felt beside the s
 ## Full-length tile rack
 
 Explained placing tiles in empty space anywhere along the rack, including gaps and the far end.
+
+## Rack placement at any time
+
+Explained private rack arrangement between turns and how newly drawn tiles fill the leftmost space.

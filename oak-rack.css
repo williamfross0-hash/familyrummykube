@@ -533,7 +533,7 @@
 }
 #screen-game[data-piece-type="tile"] #rack-area[data-rows] #player-rack::-webkit-scrollbar {display:none}
 #screen-game[data-piece-type="tile"] #rack-area[data-rows] #player-rack > .rummy-tile {scroll-snap-align:start}
-#screen-game[data-piece-type="tile"] #rack-area[data-rows="scroll"] #player-rack {padding-right:32px}
+#screen-game[data-piece-type="tile"] #rack-area[data-rows="scroll"] #player-rack {padding-right:var(--normal-rack-end, 4px)}
 #rack-area .rack-scroll {
   position:absolute;right:5px;bottom:5px;z-index:3;
   box-sizing:border-box;width:27px;height:var(--rail-height);
@@ -579,4 +579,23 @@
   position:relative;
   left:var(--rack-shift-x, auto);
   top:var(--rack-shift-y, auto);
+}
+
+#rack-area #tile-rack-gesture-guide:not([hidden]) {
+  flex:none;
+  margin:.2rem 0 .32rem;
+  padding:.24rem .4rem;
+  border-radius:.3rem;
+  background:#16322cf2;
+  color:#fff9e9;
+  font:500 clamp(11px,1.05vw,14px)/1.25 system-ui,sans-serif;
+  text-align:start;
+  overflow-wrap:anywhere;
+}
+
+/* Reserve the desktop guide height separately, so the rack keeps its tile scale. */
+@media (min-width:1024px) and (min-height:768px) {
+  #screen-game[data-piece-type="tile"] #rack-area:not([data-rows]) {
+    height:calc(16% + var(--rack-selection-room, 0px) + var(--rack-guide-room, 0px));
+  }
 }
