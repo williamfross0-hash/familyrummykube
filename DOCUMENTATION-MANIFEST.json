@@ -1,45 +1,45 @@
 {
   "edition": "6.0 Development",
-  "verifiedFeatureBase": "dfe54f6f85500559ec6b71461278565c73d8aad8",
+  "verifiedFeatureBase": "46a81f98734f9eb96db0e1d1634baafc736564bd",
   "gameRev": 803,
   "selectorEntries": 81,
   "pdfPages": 97,
   "files": {
     "Family-Games-Illustrated-Player-Guide.pdf": {
-      "bytes": 6897345,
-      "sha256": "8e11841e4b94df399e2aa6fa05e70d745c8da7227a9ab211487c1651cca9d4c2"
+      "bytes": 6470848,
+      "sha256": "3e19c23f1b36e2350f7ed8a0b25ef42256e98af20dc74a685ca4616657637dc1"
     },
     "README.md": {
       "bytes": 1238,
       "sha256": "d081a6b1eeb0ace7967d468c9c82460c1581a06828faf08c9ff0e6b55455902e"
     },
     "QUICK-START.md": {
-      "bytes": 3504,
-      "sha256": "5237316d2f76a826b4ef40651325ee210b0b4196d9701224df0623793c61cc7c"
+      "bytes": 3547,
+      "sha256": "aa7815c592576696c16e51ad04bfe8ff704a17b0c873e7f3d10caec7de2078a8"
     },
     "FAQ.md": {
-      "bytes": 5219,
-      "sha256": "161c35031dfbe085c12ad091627d4fe2cd6e3c3f747e28b6dfcfe60b20a924cd"
+      "bytes": 5262,
+      "sha256": "d0b2b88c35006854bace011cb0724cb4eb57f9fc88dacd18dd3d7745716a9c01"
     },
     "GAME-SELECTOR.md": {
       "bytes": 2698,
       "sha256": "5c4a371bd574473e9a27b1d33a3dd75db26b627875d0a6a59ed58d6b620909ec"
     },
     "DOCUMENTATION-CHANGELOG.md": {
-      "bytes": 2710,
-      "sha256": "3acce56d3550301f53e79aab918cc954ffc4bb3e68800dc67631a59ef942e910"
+      "bytes": 2850,
+      "sha256": "2f8fb7bd78c684eb706cb86b880b0caf8170db3a3866dbaecda56027e018a8f5"
     },
     "DRAG-CONTROLS.md": {
-      "bytes": 9732,
-      "sha256": "ea8b361a2cf8d2d2250cb9cecd0efe1dca203b5417bcaeef241cf2fc3e7dd6e2"
+      "bytes": 9741,
+      "sha256": "1dbaf1b68dd729be482b5f610dac31d8a289feaf4e3d104f5a020678ffb4f783"
     },
     "qa/release.md": {
       "bytes": 9257,
       "sha256": "ba226fe7af9bfbdcb9a0b3544d683efaf52c6cc781e7160ad5707be95d5c27e2"
     },
     "game-help.js": {
-      "bytes": 38634,
-      "sha256": "35dd500c7064b56fe433dc0b61fd180385404c1a7ce7469835da3353a6dc352d"
+      "bytes": 37381,
+      "sha256": "ec403c636ec585e3e10d1c6da03c8170041e21f7e655708131812ab67948599f"
     },
     "family-tools.js": {
       "bytes": 29475,
@@ -50,12 +50,12 @@
       "sha256": "233947df5b125564554ee87e34387ca0dc2acbc205a1f6fa62a4178f3f89e4d7"
     },
     "unlock.js": {
-      "bytes": 30192,
-      "sha256": "3a889b78f54c4f0faccff3b730ca88ec42f41bfc2240eaec9457a764a8d0ff2e"
+      "bytes": 30250,
+      "sha256": "2beea163aa34c7a69bb383faf303f619e8fd13450ccf293cab75cc66160a7731"
     },
     "index.html": {
-      "bytes": 3163,
-      "sha256": "3e2450c44e0445ff7f51e94f02d8664c4c66800c0664823edd9a79de9f438317"
+      "bytes": 3188,
+      "sha256": "9a73b570ef94e311e4a97c8b92d85ed21c9ecaedf2f6b8f899fc58479b359046"
     },
     "wander-face.js": {
       "bytes": 17883,
@@ -70,16 +70,16 @@
       "sha256": "3a5337351505982e962d968ca26136c88a6b71300b6188f7c02f8a3e921cdd20"
     },
     "tile-placement.js": {
-      "bytes": 64773,
-      "sha256": "ab2d0ab06326f993c39a7e433eaca71f57bf3a2358cbf8a81d4f535b54edfdab"
+      "bytes": 67175,
+      "sha256": "1302d4b7e205a5bf10d23490a72b9fe8037511cbd6d2b07657f561d7e2a2d9f3"
     },
     "tile-layout.js": {
-      "bytes": 6268,
-      "sha256": "dc97b149102d39485857924a2427bd6aff4b033cea8053ca6b90ee37d5b7281a"
+      "bytes": 11561,
+      "sha256": "800302ca285c513a792c9f5706328ebad6421ae6f956402ab5a859dfe74c220f"
     },
     "tile-turns.js": {
-      "bytes": 20274,
-      "sha256": "321292394cb70dfe33168260bbe85574091cfd4eefa6ca4b741093121961d12c"
+      "bytes": 20633,
+      "sha256": "4e808956d6d95ca58a439db457704d66f31ff0195980c33a85d62a99585eb540"
     },
     "oak-rack.css": {
       "bytes": 28443,

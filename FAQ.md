@@ -20,7 +20,7 @@ There are 13 Peek choices and 13 Poke effects. Rocket Launcher requires compatib
 
 ## How do I arrange tiles and see whose turn it is?
 
-Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. End Turn keeps legal sets in place and returns unfinished tiles from your rack. Extra rack rows use the gold arrows or scrollbar on the right. The rack and playing area stay in place. If the tabletop fills up, scroll it or use its arrows to reach other sets. The table and tile size stay fixed during play. The rack and table use the same tile size. HD and larger desktop screens use the same size in CSS pixels. The layout fits again when you resize or rotate the screen. Drag a player’s name or rack-count icon to move both together. This works for your own status and opponents. Double-click either part to reset its position. Your placements are visible only on your screen. The active player’s name lights up on each player’s table, including when a bot takes its turn. Games and phases with no single active player, such as Jigsaw Puzzles, have no turn highlight.
+Arrange your own rack at any time. Drag tiles to the far ends or leave gaps. An End Turn draw fills the leftmost space big enough for a tile. Tabletop moves still follow the turn and meld rules. End Turn keeps legal sets in place and returns unfinished tiles from your rack. Use the gold arrows or scrollbar to reach extra rack rows. The rack shrinks and the scrollbar disappears as those rows empty. If the tabletop fills up, scroll it or use its arrows to reach other sets. The table and tile size stay fixed during play. The rack and table use the same tile size. HD and larger desktop screens use the same size in CSS pixels. The layout fits again when you resize or rotate the screen. Drag a player’s name or rack-count icon to move both together. This works for your own status and opponents. Double-click either part to reset its position. Your placements are visible only on your screen. The active player’s name lights up on each player’s table, including when a bot takes its turn. Games and phases with no single active player, such as Jigsaw Puzzles, have no turn highlight.
 
 ## Why are figures moving between cards?
 
@@ -40,6 +40,6 @@ Choose **How to Play & Modes** or **Help** in play, then choose **Illustrated Pl
 
 [Quick start](QUICK-START.md) · [Illustrated guide](Family-Games-Illustrated-Player-Guide.pdf)
 
-Drop compatible tiles close together to link them, even before a run or group is complete. Short-click a linked tile to move it on its own. Drop it back in a compatible spot to relink it. A second long press in place deselects the group. Tiles you placed stay put. New draws and returned draft tiles fill the leftmost available gaps.
+Short-click to toggle one tile. Hold a selected tile to move the selection. Hold a tile in a consecutive run or group to move the set. Nearby drops snap into place. Moving a tile away leaves its space open. End Turn counts valid sets in their existing order. Tiles you placed stay put. New draws and returned draft tiles fill the leftmost available gaps.
 
 Named game, Help and Shop choices are listed alphabetically. Shop still lets you filter to Owned or Equipped.

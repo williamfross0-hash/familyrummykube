@@ -50,3 +50,7 @@ Updated in-game Help, Quick Start, FAQ, drag controls and illustrated guide page
 ## Alphabetical menus
 
 Updated named game, Help, Shop and recipient choices, Shop filters, and illustrated guide pages 7 and 85.
+
+## Rummy Kube free drafting
+
+Updated the tile controls and illustrated guide for individual toggles, held sets and position-only snapping.

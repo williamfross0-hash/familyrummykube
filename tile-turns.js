@@ -97,7 +97,16 @@
     return true;
   }
 
+  function recognizeDraftRows(){
+    if(!window.FGTileLayout?.splitDraftRows)return;
+    const layout=window.FGTileLayout.splitDraftRows(
+      gameState.board,gameState.nextSetUid,tiles=>validateSet(tiles,gameState.mode));
+    gameState.board=layout.board;
+    gameState.nextSetUid=layout.nextSetUid;
+  }
+
   window.settleTileDraftsForEndTurn=function(player){
+    recognizeDraftRows();
     const incomplete=gameState.board.some(set=>!validateSet(set.tiles,gameState.mode).valid)||
       !!window.FGTileLayout?.heldPieces(turnSnapshot,player.rack).length;
     // A true result selects the normal draw path, which restores the
@@ -114,6 +123,7 @@
     const cfg = GAME_MODES[gameState.mode];
     if (!player) return false;
     const round = gameState.tileRoundId, seat = gameState.turnIndex;
+    recognizeDraftRows();
     const partial = !legalMove(player,cfg) && recoverIndependentSets(player);
     if (legalMove(player,cfg)) {
       const message = partial ? 'Valid independent sets kept; unfinished moves returned or restored.' : 'Valid play accepted automatically.';
