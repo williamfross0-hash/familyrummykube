@@ -27,6 +27,7 @@
   if(!tabletop||!board||!rack)return;
   const rackLayers=document.createElement('style');
   rackLayers.textContent=`
+    #board-sets-container [data-fg-preview-source] {visibility:hidden!important}
     #screen-game[data-fg-rummy-layout] #rack-area[data-rack-expanded] {
       z-index:80;
     }
@@ -196,6 +197,81 @@
   rack.setAttribute('aria-description','Select and arrange your rack at any time. Drawn tiles fill the first empty space from the left. On your turn, drop tiles on open tabletop space or insert them in a group.');
   let chosen=[], key=null, drag=null, gesture=null, blocked=null, blockUntil=0;
   const turnKey=()=>active() ? [gameState.code,gameState.tileRoundId,gameState.tilePlacementToken,gameState.turnIndex].join('|') : null;
+  const preview=window.FGDragPreview;
+  const previewKind='rummy-table';
+  function previewScope(){
+    return tileGame()&&gameState.status==='playing'&&gameState.tilePlacementToken?
+      [gameState.mode,gameState.tileRoundId,gameState.tilePlacementToken,gameState.turnIndex].join('/') : null;
+  }
+  preview?.register(previewKind,{
+    scope:previewScope,
+    valid(actor,ids){
+      if(gameState.players[gameState.turnIndex]?.id!==actor||!ids.length||ids.length>48||
+         new Set(ids).size!==ids.length||ids.some(id=>typeof id!=='string'||!id||id.length>64))return false;
+      return ids.every(id=>gameState.board.some(set=>set.tiles.some(tile=>tile.id===id)));
+    }
+  });
+
+  let remoteTiles=null,remoteFrame=0;
+  function clearRemoteTiles(){
+    remoteTiles?.element.remove();
+    remoteTiles?.nodes.forEach(node=>node.removeAttribute('data-fg-preview-source'));
+    remoteTiles=null;
+  }
+  function drawRemoteTiles(){
+    remoteFrame=0;
+    const frame=preview.frames(previewKind)[0];
+    if(!frame){clearRemoteTiles();return;}
+    const key=JSON.stringify(frame.ref);
+    if(remoteTiles?.key!==key||remoteTiles.nodes.some(node=>!node.isConnected)){
+      clearRemoteTiles();
+      const byId=new Map([...board.querySelectorAll('.rummy-tile[data-piece]')].map(node=>
+        [node.dataset.piece.slice(node.dataset.piece.indexOf('/')+1),node]));
+      const nodes=frame.ref.map(id=>byId.get(id));
+      if(nodes.some(node=>!node))return;
+      const box=nodes[0].getBoundingClientRect();
+      if(!box.width||!box.height)return;
+      const element=document.createElement('div');
+      element.className='tile-group-ghost';
+      element.setAttribute('aria-hidden','true');
+      element.dataset.fgRemote='rummy-table';
+      element.style.cssText='position:fixed;left:0;top:0;pointer-events:none;will-change:transform';
+      for(const node of nodes){
+        const rect=node.getBoundingClientRect();
+        const clone=node.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.removeAttribute('data-incoming');
+        clone.removeAttribute('data-piece');
+        clone.classList.remove('selected');
+        Object.assign(clone.style,{position:'absolute',margin:0,
+          width:rect.width+'px',height:rect.height+'px',
+          left:(rect.left-box.left)+'px',top:(rect.top-box.top)+'px'});
+        element.appendChild(clone);
+        node.setAttribute('data-fg-preview-source','');
+      }
+      document.body.appendChild(element);
+      remoteTiles={key,element,nodes,halfWidth:box.width/2,halfHeight:box.height/2};
+    }
+    remoteTiles.element.style.transform='translate3d('+(innerWidth*frame.x-remoteTiles.halfWidth)+'px,'+
+      (innerHeight*frame.y-remoteTiles.halfHeight)+'px,0)';
+    if(frame.animating)scheduleRemoteTiles();
+  }
+  function scheduleRemoteTiles(){if(!remoteFrame)remoteFrame=requestAnimationFrame(drawRemoteTiles);}
+  if(preview){
+    preview.subscribe(()=>{if(remoteTiles||tileGame())scheduleRemoteTiles();});
+    new MutationObserver(()=>{if(remoteTiles)scheduleRemoteTiles();}).observe(board,{childList:true,subtree:true});
+  }
+  function sendPublicDrag(input,x,y,hit){
+    if(!preview||input.payload.source!=='board')return;
+    if(!tabletop.contains(hit)||rackArea?.contains(hit)){
+      if(input.preview)preview.end(input.preview);
+      input.preview=null;
+      return;
+    }
+    const p=pointAt(x,y,input.anchor);
+    if(input.preview)preview.move(input.preview,p.x,p.y);
+    else input.preview=preview.begin(previewKind,input.payload.tileIds||[input.payload.tileId],p.x,p.y);
+  }
   const rackKey=()=>canArrangeRack()?JSON.stringify([gameState.code,gameState.tileRoundId,gameState.mode,myPlayerId]):null;
   let selectionRackKey=null;
   function clearSelection(){chosen=[];selectedTile=null;}
@@ -840,7 +916,7 @@
     }
     return group;
   }
-  function cleanDrag(){drag?.ghost?.remove();drag=null;clearHighlight();}
+  function cleanDrag(){if(drag?.preview)preview.end(drag.preview);drag?.ghost?.remove();drag=null;clearHighlight();}
   function canContinue(input){
     if(input.payload.source!=='rack')return !!input.turn&&input.turn===turnKey();
     const visible=ownRack();
@@ -863,6 +939,7 @@
   },true);
   document.addEventListener('dragover',e=>{
     if(!drag||!canContinue(drag))return;
+    sendPublicDrag(drag,e.clientX,e.clientY,e.target);
     const d=destination(e.target,e.clientX,e.clientY,drag.payload,drag.anchor,drag.turn);
     highlight(e.target,d);
     if(!d)return;e.preventDefault();e.dataTransfer.dropEffect='move';
@@ -947,7 +1024,7 @@
     const note=rackArea.querySelector(':scope > .action-prompt');
     if(note && note.textContent!==status.textContent)note.textContent=status.textContent;
   }
-  function cleanTouch(){clearTimeout(gesture?.holdTimer);cancelAnimationFrame(gesture?.frame);gesture?.ghost?.remove();gesture?.tile?.classList.remove('direct-tile-pressed');gesture=null;clearHighlight();}
+  function cleanTouch(){if(gesture?.preview)preview.end(gesture.preview);clearTimeout(gesture?.holdTimer);cancelAnimationFrame(gesture?.frame);gesture?.ghost?.remove();gesture?.tile?.classList.remove('direct-tile-pressed');gesture=null;clearHighlight();}
   // Anchor to the viewport so turn labels and rack heights cannot shift the
   // tile. Fit only the visible tile bounds into each viewer's tabletop.
   function locateSets(){
@@ -1251,6 +1328,7 @@
       if(gesture!==press)return;
       const {x,y}=press.pointer;
       const el=document.elementFromPoint(x,y);
+      sendPublicDrag(press,x,y,el);
       highlight(el,destination(el,x,y,press.payload,press.anchor,press.turn));
       press.ghost.style.transform='translate3d('+(x-press.anchor.x)+'px,'+
         (y-press.anchor.y)+'px,0)';
